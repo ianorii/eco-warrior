@@ -89,6 +89,7 @@ public class TachievementRepositories {
 
         try(PreparedStatement stmt = database.getConnection().prepareStatement(query)) {
             // eksekusi query
+            stmt.setString(1, username);
             stmt.executeUpdate();
         }
     }
