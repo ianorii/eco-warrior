@@ -13,13 +13,20 @@ import model.Tachievement;
 public class TachievementRepositories {
     private Database database;
     
-    // constructori
+    // constructor
     public TachievementRepositories(Database database) {
         this.database = database;
     }
 
+    /*
+    Beberapa method dijadikan fungsi boolean agar program utama dapat
+    mengidentifikasi apakah proses CRUD berhasil dilakukan/tidak
+    * true : proses berhasil
+    * false : proses gagal
+    */
+
     // Create : menambahkan data ke dalam database
-    public void insert(Tachievement tachievement) throws SQLException {
+    public boolean insert(Tachievement tachievement) {
         // query insert
         String query = "INSERT INTO tachievement VALUES (?, ?, ?, ?)";
 
@@ -32,11 +39,15 @@ public class TachievementRepositories {
 
             // eksekusi query setelah data didapatkan
             stmt.executeUpdate();
+        } catch(SQLException e) {
+            System.err.println("Failed insert : " + e.getMessage());
+            return false;
         }
+        return true;
     }
 
     // READ : ambil data pada database
-    public List<Tachievement> read() throws SQLException {
+    public List<Tachievement> read() {
         // list yang akan menampung data
         List<Tachievement> dTachievements = new ArrayList<>();
         
@@ -59,13 +70,15 @@ public class TachievementRepositories {
 
                 dTachievements.add(t);
             }
+        } catch(SQLException e) {
+            System.err.println("Failed read : " + e.getMessage());
         }
 
         return dTachievements;
     }
 
     // UPDATE : mengedit data pada database
-    public void update(String username, Tachievement tachievement) throws SQLException {
+    public boolean update(String username, Tachievement tachievement) {
         // query update
         String query = "UPDATE tachievement SET username = ?, destroyer = ?, fire = ?, achievement = ? WHERE username = ?";
 
@@ -79,11 +92,15 @@ public class TachievementRepositories {
 
             // eksekusi query setelah data didapatkan
             stmt.executeUpdate();
+        } catch(SQLException e) {
+            System.err.println("Failed update : " + e.getMessage());
+            return false;
         }
+        return true;
     }
 
     // DELETE : menghapus data dari tabel
-    public void delete(String username) throws SQLException {
+    public boolean delete(String username) {
         // query delete
         String query = "DELETE FROM tachievement WHERE username = ?";
 
@@ -91,6 +108,10 @@ public class TachievementRepositories {
             // eksekusi query
             stmt.setString(1, username);
             stmt.executeUpdate();
+        } catch(SQLException e) {
+            System.err.println("Failed delete : " + e.getMessage());
+            return false;
         }
+        return true;
     }
 }
