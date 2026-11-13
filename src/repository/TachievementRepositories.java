@@ -4,6 +4,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 import java.util.ArrayList;
 
 // library
@@ -75,6 +76,35 @@ public class TachievementRepositories {
         }
 
         return dTachievements;
+    }
+
+    // READ by Username
+    public Optional<Tachievement> readByUsername(String username) {
+        // query select by username
+        String query = "SELECT * FROM tachievement WHERE username = ?";
+
+        try(PreparedStatement stmt = database.getConnection().prepareStatement(query)) {
+            stmt.setString(1, username);
+
+            try(ResultSet res = stmt.executeQuery()) {
+                if(res.next()) {
+                    // jika data ditemukan
+                    Tachievement t = new Tachievement(
+                        res.getString("username"),
+                        res.getInt("destroyer"),
+                        res.getInt("fire"),
+                        res.getInt("achievement")
+                    );
+
+                    // mengembalikan data yang ditemukan
+                    return Optional.of(t);
+                }
+            }
+        } catch(SQLException e) {
+            System.err.println("Failed find : " + e.getMessage());
+        }
+        // mengembalikan kosong jika data yang dicari tidak ada
+        return Optional.empty();
     }
 
     // UPDATE : mengedit data pada database
