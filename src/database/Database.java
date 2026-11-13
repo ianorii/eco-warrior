@@ -16,7 +16,7 @@ public class Database {
     private Properties props;       // atribut untuk baca db.properties
 
     // constructor
-    public Database() throws SQLException{
+    public Database() throws SQLException {
         props = new Properties();
 
         // membaca file db.properties lalu memasukkan ke dalam props
