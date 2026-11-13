@@ -12,7 +12,7 @@ public class Main {
             Tachievement a = new Tachievement("rian", 0, 1, 1);
             TachievementRepositories conn = new TachievementRepositories(db);
     
-            conn.insertTachievement(a);
+            conn.insert(a);
         } catch (SQLException e) {
             System.err.println("ERROR : " + e.getMessage());
             e.printStackTrace();
