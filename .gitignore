@@ -1,1 +1,10 @@
+# Abaikan folder hasil kompilasi & file .class
 bin/
+*.class
+
+# Abaikan folder pengaturan IDE lokal
+.vscode/
+.idea/
+
+# Abaikan file konfigurasi rahasia (password database lokal)
+config/db.properties
