@@ -18,6 +18,7 @@ import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.util.List;
 
+import model.GameConfig;
 import model.Tachievement;
 import presenter.AchievementPresenter;
 
@@ -37,7 +38,7 @@ public class MainPanel extends JFrame {
         initListener();
 
         setTitle("Eco Warrior");
-        setSize(1000, 750);
+        setSize(GameConfig.getInt("game.width"), GameConfig.getInt("game.height"));
         setLocationRelativeTo(null);
         setContentPane(mainPanel);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
