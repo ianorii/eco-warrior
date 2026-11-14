@@ -5,12 +5,10 @@ import java.io.IOException;
 import java.util.Properties;
 
 public class GameConfig {
-    private Properties props;   // atribut untuk baca config
+    // atribut untuk baca config
+    private static Properties props = new Properties();
 
-    // constructor
-    public GameConfig() {
-        props = new Properties();
-
+    static {
         // membaca file game.properties
         try(FileInputStream fls = new FileInputStream("config/game.properties")) {
             props.load(fls);
@@ -18,5 +16,15 @@ public class GameConfig {
             System.err.println("ERROR : failed access game.propeties " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    // method untuk mengambil data bertipe string dari config
+    public static String get(String key) {
+        return props.getProperty(key);
+    }
+
+    // method untuk mengambil data bertipe integer dari config
+    public static int getInt(String key) {
+        return Integer.parseInt(props.getProperty(key));
     }
 }
