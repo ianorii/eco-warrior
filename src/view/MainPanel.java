@@ -37,7 +37,7 @@ public class MainPanel extends JFrame {
         initComponents();
         initListener();
 
-        setTitle("Eco Warrior");
+        setTitle(GameConfig.get("game.title"));
         setSize(GameConfig.getInt("game.width"), GameConfig.getInt("game.height"));
         setLocationRelativeTo(null);
         setContentPane(mainPanel);
