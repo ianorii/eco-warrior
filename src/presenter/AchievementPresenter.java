@@ -3,15 +3,15 @@ package presenter;
 import java.util.List;
 
 import model.Tachievement;
-import repository.TachievementRepositories;
-import view.AchievementTable;
+import model.TachievementDAO;
+import view.MainPanel;
 
 public class AchievementPresenter {
-    private AchievementTable view;
-    private TachievementRepositories repo;
+    private MainPanel view;
+    private TachievementDAO repo;
 
     // constructor
-    public AchievementPresenter(AchievementTable view, TachievementRepositories repo) {
+    public AchievementPresenter(MainPanel view, TachievementDAO repo) {
         this.view = view;
         this.repo = repo;
 

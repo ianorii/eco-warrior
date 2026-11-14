@@ -7,9 +7,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.ArrayList;
 
-// library
-import database.Database;
-
 public class TachievementDAO {
     private Database database;
     
