@@ -21,7 +21,7 @@ import java.util.List;
 import model.Tachievement;
 import presenter.AchievementPresenter;
 
-public class AchievementTable extends JFrame {
+public class MainPanel extends JFrame {
     private JPanel mainPanel;
     private JLabel titleLabel;
     private JTextField usernameField;
@@ -32,7 +32,7 @@ public class AchievementTable extends JFrame {
 
     private AchievementPresenter presenter;
 
-    public AchievementTable() {
+    public MainPanel() {
         initComponents();
         initListener();
 
