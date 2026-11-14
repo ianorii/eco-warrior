@@ -10,13 +10,11 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.border.Border;
 import javax.swing.table.DefaultTableModel;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.List;
 
@@ -72,17 +70,20 @@ public class AchievementTable extends JFrame {
     }
 
     private void initComponents() {
+        // panel utama
         mainPanel = new JPanel(new BorderLayout(0, 10));
         mainPanel.setBorder(BorderFactory.createEmptyBorder(20, 40, 20, 40));
 
-        // Bagian Atas (Row 0, Row 1, Row 2)
+        // Bagian Atas
         JPanel topPanel = new JPanel();
         topPanel.setLayout(new BoxLayout(topPanel, BoxLayout.Y_AXIS));
 
+        // label heaader tabel
         titleLabel = new JLabel("Eco Warrior");
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         topPanel.add(titleLabel);
 
+        // panel input username
         JPanel panel1 = new JPanel(new BorderLayout(10, 0));
         JLabel label1 = new JLabel("Username");
         panel1.setBorder(BorderFactory.createEmptyBorder(0,40, 0, 0));
@@ -93,19 +94,21 @@ public class AchievementTable extends JFrame {
         panel1.add(usernameField, BorderLayout.CENTER);
         topPanel.add(panel1);
 
+        // masukan top panel ke panel utama
         topPanel.add(Box.createRigidArea(new Dimension(0, 10)));
         mainPanel.add(topPanel, BorderLayout.NORTH);
 
-        // Bagian Tengah (Row 3)
+        // panel tabel dan scroll tabel
         JScrollPane scrollPane1 = new JScrollPane();
         achievementTable = new JTable();
         scrollPane1.setViewportView(achievementTable);
         mainPanel.add(scrollPane1, BorderLayout.CENTER);
 
-        // Bagian Bawah (Row 4 & Row 5)
+        // panel bawah untuk button
         JPanel bottomPanel = new JPanel();
         bottomPanel.setLayout(new BoxLayout(bottomPanel, BoxLayout.Y_AXIS));
 
+        // button di panel paling bawah
         JPanel panel2 = new JPanel(new GridLayout(1, 3, 10, 0));
         playButton = new JButton("Play");
         settingButton = new JButton("Setting");
@@ -120,14 +123,21 @@ public class AchievementTable extends JFrame {
 
     // mtehod untuk listener button
     public void initListener() {
-        // litener button play
+        // litener play button
         playButton.addActionListener(e -> {
             presenter.onPlayClicked(usernameField.getText().trim());
         });
 
-        // listener exit
+        // listener settings button
+        settingButton.addActionListener(e -> {
+            presenter.onSettingClicked();
+        });
+
+        // listener exit button
         exitButton.addActionListener(e -> {
-            System.exit(0);
+            presenter.onExitClicked();
         });
     }
+
+    // TODO : ketika baris pada tabel di-klik
 }

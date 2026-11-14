@@ -46,8 +46,22 @@ public class AchievementPresenter {
         }
 
         if(flag) {
+            /*
+            jika username tidak ada
+            instansiasi Tachivement ke dalam database
+            */
             repo.insert(new Tachievement(username, 0, 0, 0));
             loadTable();
         }
+    }
+
+    // method ketika settings di-klik
+    public void onSettingClicked() {
+        // TODO : navigasi ke JFrame settings
+    }
+
+    // method ketika exit di-klik
+    public void onExitClicked() {
+        System.exit(0);
     }
 }
