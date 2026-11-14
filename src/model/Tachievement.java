@@ -1,13 +1,13 @@
 package model;
 
 public class Tachievement {
-    // atribut sesuai kolom pada database
+    // Atribut sesuai kolom pada database
     private String username;
     private int destroyer;
     private int fire;
     private int achievement;
 
-    // constructor
+    // Constructor
     public Tachievement(String username, int destroyer, int fire, int achievement) {
         this.username = username;
         this.destroyer = destroyer;
@@ -15,7 +15,7 @@ public class Tachievement {
         this.achievement = achievement;
     }
 
-    // setter and getter for username
+    // Setter and getter for username
     public void setUsername(String username) {
         this.username = username;
     }
@@ -23,7 +23,7 @@ public class Tachievement {
         return this.username;
     }
 
-    // setter and getter for destroyer
+    // Setter and getter for destroyer
     public void setDestroyer(int destroyer) {
         this.destroyer = destroyer;
     }
@@ -31,7 +31,7 @@ public class Tachievement {
         return this.destroyer;
     }
 
-    // setter and getter for fire
+    // Setter and getter for fire
     public void setFire(int fire) {
         this.fire = fire;
     }
@@ -39,7 +39,7 @@ public class Tachievement {
         return this.fire;
     }
 
-    // setter and getter for achievement
+    // Setter and getter for achievement
     public void setAchievement(int achievement) {
         this.achievement = achievement;
     }

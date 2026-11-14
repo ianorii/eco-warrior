@@ -5,11 +5,11 @@ import java.io.IOException;
 import java.util.Properties;
 
 public class GameConfig {
-    // atribut untuk baca config
+    // Atribut untuk baca config
     private static Properties props = new Properties();
 
     static {
-        // membaca file game.properties
+        // Membaca file game.properties
         try(FileInputStream fls = new FileInputStream("config/game.properties")) {
             props.load(fls);
         } catch(IOException e) {
@@ -18,12 +18,12 @@ public class GameConfig {
         }
     }
 
-    // method untuk mengambil data bertipe string dari config
+    // Method untuk mengambil data bertipe string dari config
     public static String get(String key) {
         return props.getProperty(key);
     }
 
-    // method untuk mengambil data bertipe integer dari config
+    // Method untuk mengambil data bertipe integer dari config
     public static int getInt(String key) {
         return Integer.parseInt(props.getProperty(key));
     }

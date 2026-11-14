@@ -45,17 +45,17 @@ public class MainPanel extends JFrame {
         setVisible(true);
     }
 
-    // setter presenter
+    // Setter presenter
     public void setPresenter(AchievementPresenter presenter) {
         this.presenter = presenter;
     }
 
-    // method menampilkan table
+    // Method menampilkan table
     public void setTable(Object[] cols, List<Tachievement> list) {
-        // membuat object tabel berdasarkan cols
+        // Membuat object tabel berdasarkan cols
         DefaultTableModel table = new DefaultTableModel(null, cols);
 
-        // memasukan data dari list ke dalam tabel
+        // Memasukan data dari list ke dalam tabel
         for (Tachievement t : list) {
             Object[] row = new Object[4];
             row[0] = t.getUsername();
@@ -66,12 +66,13 @@ public class MainPanel extends JFrame {
             table.addRow(row);
         }
 
-        // membuat tabel
+        // Membuat tabel
         achievementTable.setModel(table);
     }
 
+    // Inisialisasi dan penataan komponen tampilan (UI)
     private void initComponents() {
-        // panel utama
+        // Panel utama
         mainPanel = new JPanel(new BorderLayout(0, 10));
         mainPanel.setBorder(BorderFactory.createEmptyBorder(20, 40, 20, 40));
 
@@ -79,12 +80,12 @@ public class MainPanel extends JFrame {
         JPanel topPanel = new JPanel();
         topPanel.setLayout(new BoxLayout(topPanel, BoxLayout.Y_AXIS));
 
-        // label heaader tabel
+        // Label heaader tabel
         titleLabel = new JLabel("Eco Warrior");
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         topPanel.add(titleLabel);
 
-        // panel input username
+        // Panel input username
         JPanel panel1 = new JPanel(new BorderLayout(10, 0));
         JLabel label1 = new JLabel("Username");
         panel1.setBorder(BorderFactory.createEmptyBorder(0,40, 0, 0));
@@ -95,21 +96,21 @@ public class MainPanel extends JFrame {
         panel1.add(usernameField, BorderLayout.CENTER);
         topPanel.add(panel1);
 
-        // masukan top panel ke panel utama
+        // Masukan top panel ke panel utama
         topPanel.add(Box.createRigidArea(new Dimension(0, 10)));
         mainPanel.add(topPanel, BorderLayout.NORTH);
 
-        // panel tabel dan scroll tabel
+        // Panel tabel dan scroll tabel
         JScrollPane scrollPane1 = new JScrollPane();
         achievementTable = new JTable();
         scrollPane1.setViewportView(achievementTable);
         mainPanel.add(scrollPane1, BorderLayout.CENTER);
 
-        // panel bawah untuk button
+        // Panel bawah untuk button
         JPanel bottomPanel = new JPanel();
         bottomPanel.setLayout(new BoxLayout(bottomPanel, BoxLayout.Y_AXIS));
 
-        // button di panel paling bawah
+        // Button di panel paling bawah
         JPanel panel2 = new JPanel(new GridLayout(1, 3, 10, 0));
         playButton = new JButton("Play");
         settingButton = new JButton("Setting");
@@ -122,19 +123,19 @@ public class MainPanel extends JFrame {
         mainPanel.add(bottomPanel, BorderLayout.SOUTH);
     }
 
-    // mtehod untuk listener button
+    // Mtehod untuk listener button
     public void initListener() {
-        // litener play button
+        // Litener play button
         playButton.addActionListener(e -> {
             presenter.onPlayClicked(usernameField.getText().trim());
         });
 
-        // listener settings button
+        // Listener settings button
         settingButton.addActionListener(e -> {
             presenter.onSettingClicked();
         });
 
-        // listener exit button
+        // Listener exit button
         exitButton.addActionListener(e -> {
             presenter.onExitClicked();
         });
