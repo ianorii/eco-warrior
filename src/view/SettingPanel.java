@@ -1,16 +1,16 @@
 package view;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 
-import javax.swing.JFrame;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import model.GameConfig;
 import presenter.SettingPresenter;
 
-public class SettingPanel extends JFrame {
-    private JPanel mainPanel;
+public class SettingPanel extends JPanel {
     private JLabel titleLabel;
 
     private SettingPresenter presenter;
@@ -18,18 +18,28 @@ public class SettingPanel extends JFrame {
     // Constructor
     public SettingPanel() {
         initComponents();
+    }
 
-        setTitle(GameConfig.get("game.title"));
-        setSize(GameConfig.getInt("game.width"), GameConfig.getInt("game.height"));
-        setLocationRelativeTo(null);
-        setContentPane(mainPanel);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setVisible(true);
+    // Setter presenter
+    public void setPresenter(SettingPresenter presenter) {
+        this.presenter = presenter;
     }
 
     // Inisialisasi dan penataan komponen tampilan (UI)
     private void initComponents() {
         // Panel utama
-        mainPanel = new JPanel(new BorderLayout(0, 10));
+        setLayout(new BorderLayout(0, 10));
+        setBorder(BorderFactory.createEmptyBorder(20, 40, 20, 40));
+
+        // Bagian atas
+        JPanel topPanel = new JPanel();
+        topPanel.setLayout(new BoxLayout(topPanel, BoxLayout.Y_AXIS));
+
+        // label header tabel
+        titleLabel = new JLabel("Eco Warrior");
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        topPanel.add(titleLabel);
+
+        add(topPanel, BorderLayout.NORTH);
     }
 }
