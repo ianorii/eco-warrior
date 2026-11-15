@@ -4,14 +4,17 @@ import java.util.List;
 
 import model.Tachievement;
 import model.TachievementDAO;
-import view.MainPanel;
+import view.MainFrame;
+import view.MenuPanel;
 
-public class AchievementPresenter {
-    private MainPanel view;
+public class MenuPresenter {
+    private MainFrame frame;
+    private MenuPanel view;
     private TachievementDAO repo;
 
     // Constructor
-    public AchievementPresenter(MainPanel view, TachievementDAO repo) {
+    public MenuPresenter(MainFrame frame, MenuPanel view, TachievementDAO repo) {
+        this.frame = frame;
         this.view = view;
         this.repo = repo;
 
@@ -57,7 +60,7 @@ public class AchievementPresenter {
 
     // Method ketika settings di-klik
     public void onSettingClicked() {
-        // TODO : navigasi ke JFrame settings
+        frame.showPage("SETTING");
     }
 
     // Method ketika exit di-klik
