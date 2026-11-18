@@ -22,13 +22,13 @@ import javax.swing.table.DefaultTableModel; // Model tabel sederhana berbasis ba
 
 import model.Tachievement;  // Model data achievement yang ditampilkan pada tabel
 
-import java.awt.BorderLayout;   // Layout utama : atas, tengah, bawah
-import java.awt.Component;      // Untuk mengatur alignment komponen
-import java.awt.Dimension;      // Menentukan ukuran komponen
-import java.awt.GridLayout;     // Layout baris tombol (3 kolom)
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.List;          // Menampung data achievement dari presenter
+import java.awt.BorderLayout;       // Layout utama : atas, tengah, bawah
+import java.awt.Component;          // Untuk mengatur alignment komponen
+import java.awt.Dimension;          // Menentukan ukuran komponen
+import java.awt.GridLayout;         // Layout baris tombol (3 kolom)
+import java.awt.event.MouseAdapter; // Listener klik tabel
+import java.awt.event.MouseEvent;   // Listener klik tabel
+import java.util.List;              // Menampung data achievement dari presenter
 
 import presenter.MenuPresenter; // Presenter yang menangani aksi pada halaman menu
 
