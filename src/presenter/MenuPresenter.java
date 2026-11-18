@@ -106,4 +106,11 @@ public class MenuPresenter {
     public void onExitClicked() {
         System.exit(0);
     }
+
+    /**
+     * Method ketika baris tabel di-klik : mengisi kolom username dengan data tersebut.
+     */
+    public void onMouseClicked(String username) {
+        view.getUsernameField().setText(username);
+    }
 }

@@ -26,6 +26,8 @@ import java.awt.BorderLayout;   // Layout utama : atas, tengah, bawah
 import java.awt.Component;      // Untuk mengatur alignment komponen
 import java.awt.Dimension;      // Menentukan ukuran komponen
 import java.awt.GridLayout;     // Layout baris tombol (3 kolom)
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;          // Menampung data achievement dari presenter
 
 import presenter.MenuPresenter; // Presenter yang menangani aksi pada halaman menu
@@ -46,6 +48,10 @@ public class MenuPanel extends JPanel {
     public MenuPanel() {
         initComponent();
         initListener();
+    }
+
+    public JTextField getUsernameField() {
+        return usernameField;
     }
 
     /**
@@ -152,6 +158,16 @@ public class MenuPanel extends JPanel {
         // Listener ketika exit di-klik : minta presenter menutup aplikasi
         exitButton.addActionListener(e -> {
             presenter.onExitClicked();
+        });
+
+        // Listener ketika data pada tabel di-klik
+        achievementTable.addMouseListener(new MouseAdapter() {
+            @Override 
+            public void mouseClicked(MouseEvent e) {
+                int selectedIdx = achievementTable.getSelectedRow();
+                String selectedUsername = achievementTable.getModel().getValueAt(selectedIdx, 0).toString();
+                presenter.onMouseClicked(selectedUsername);
+            }
         });
     }
 }
