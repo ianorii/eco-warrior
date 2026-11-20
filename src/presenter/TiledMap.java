@@ -221,12 +221,4 @@ public class TiledMap {
         Matcher m = Pattern.compile(startRegex + "([\\s\\S]*?)" + endRegex).matcher(text);
         return m.find() ? m.group(1) : "";
     }
-
-    public int getScreenWidth() {
-        return mapWidth * tileWidth;
-    }
-
-    public int getScreenHeight() {
-        return mapHeight * tileHeight;
-    }
 }

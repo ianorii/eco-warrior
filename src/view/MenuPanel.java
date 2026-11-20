@@ -63,7 +63,7 @@ public class MenuPanel extends JPanel {
         this.presenter = presenter;
     }
 
-    /**
+    /** 
      * Method menampilkan table.
      *
      * @param cols nama-nama kolom tabel
@@ -107,7 +107,7 @@ public class MenuPanel extends JPanel {
         // Panel input username (label di kiri, text field di tengah)
         JPanel panel1 = new JPanel(new BorderLayout(10, 0));
         JLabel label1 = new JLabel("Username");
-        panel1.setBorder(BorderFactory.createEmptyBorder(0, 40, 0, 0));
+        panel1.setBorder(BorderFactory.createEmptyBorder(0, 40, 0, 40));
 
         usernameField = new JTextField();
         usernameField.setPreferredSize(new Dimension(0, 24));
