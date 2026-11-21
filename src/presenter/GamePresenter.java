@@ -18,7 +18,8 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 public class GamePresenter {
-    private static final long ANIM_PERIOD_MS = 100;   // Periode animasi (~10 FPS)
+    private static final int ANIM_FPS = 10;                            // Seluruh animasi berjalan 10 FPS
+    private static final long ANIM_PERIOD_MS = 1000 / ANIM_FPS;        // 100 ms per tick
 
     private GameView view;            // View (interface) yang dikendalikan presenter
     private TiledMap model;           // Model peta dan kumpulan sprite

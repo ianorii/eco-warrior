@@ -39,9 +39,6 @@ public class TiledMap {
     // Path gambar sprite sheet busa air (dimuat oleh renderer di view)
     private String waterFoamImagePath;
 
-    // Counter tick untuk mengatur ritme animasi yang berbeda antara air dan pohon
-    private int animTick = 0;
-
     /**
      * Class inner untuk menyimpan data satu layer peta.
      */
@@ -294,21 +291,17 @@ public class TiledMap {
 
     /**
      * Memperbarui frame animasi untuk sprite air dan pohon.
-     * Dipanggil berkala oleh timer pada GamePresenter.
+     * Dipanggil setiap tick oleh GamePresenter (10 FPS / 100 ms),
+     * sehingga seluruh animasi berjalan pada 10 frame per detik.
      */
     public void updateAnimation() {
-        animTick++;
-
-        // Efek busa air diperbarui setiap tick untuk aliran gelombang yang halus
+        // Efek busa air dan pohon diperbarui setiap tick (10 FPS)
         for (WaterFoam foam : waterFoamSprites) {
             foam.update();
         }
 
-        // Efek goyangan pohon diperbarui setiap 2 tick agar goyangan dedaunan tampak lembut dan alami
-        if (animTick % 2 == 0) {
-            for (Tree tree : treeSprites) {
-                tree.update();
-            }
+        for (Tree tree : treeSprites) {
+            tree.update();
         }
     }
 
