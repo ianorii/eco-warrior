@@ -3,46 +3,41 @@ Project    : Eco Warrior
 Filename   : TiledMap.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Class untuk membaca dan mengelola peta permainan berformat
-             Tiled (.tmj), tileset, efek animasi busa air (water foam),
-             serta sprite pohon yang dianimasikan
+Description: Model peta permainan berformat Tiled (.tmj): layer, tileset,
+             serta state sprite (busa air & pohon). Class ini hanya menyimpan
+             data dan state animasi, tanpa detail rendering/Graphics2D.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
-package presenter;
+package model;
 
-import javax.imageio.ImageIO;           // Untuk membaca file gambar tileset menjadi BufferedImage
-import java.awt.Graphics2D;             // Kelas dasar grafis AWT untuk menggambar
-import java.awt.image.BufferedImage;    // Tipe gambar yang bisa digambar ke canvas
 import java.io.File;                    // Representasi file/folder
 import java.nio.file.Files;             // Utilitas untuk membaca isi file .tmj
 import java.nio.file.Paths;             // Membuat Path dari lokasi file .tmj
 import java.util.ArrayList;             // Implementasi List
-import java.util.Collections;           // Untuk sorting daftar sprite pohon
+import java.util.Collections;           // Untuk sorting daftar pohon
 import java.util.HashSet;               // Menghindari duplikasi posisi pohon
 import java.util.List;                  // Interface kumpulan data
 import java.util.Set;                   // Interface himpunan unik
 import java.util.regex.Matcher;         // Untuk mencocokkan pola regex
 import java.util.regex.Pattern;         // Untuk menyusun pola regex
 
-import model.GameConfig;                // Konfigurasi lokasi peta & folder aset
-
 public class TiledMap {
     // Ukuran peta dalam satuan tile
     public int mapWidth, mapHeight;
 
-    // Ukuran satu tile dalam satuan pixel
+    // Ukuran satu tile dalam satuan piksel
     public int tileWidth, tileHeight;
 
     // Struktur penyimpanan layer dan tileset
     private List<Layer> layers = new ArrayList<>();
     private List<Tileset> tilesets = new ArrayList<>();
 
-    // Kumpulan sprite animasi (efek busa air & pohon)
-    private List<WaterFoamSprite> waterFoamSprites = new ArrayList<>();
-    private List<TreeSprite> treeSprites = new ArrayList<>();
+    // Kumpulan state sprite animasi (efek busa air & pohon)
+    private List<WaterFoam> waterFoamSprites = new ArrayList<>();
+    private List<Tree> treeSprites = new ArrayList<>();
 
-    // Gambar sprite sheet busa air
-    private BufferedImage waterFoamImage;
+    // Path gambar sprite sheet busa air (dimuat oleh renderer di view)
+    private String waterFoamImagePath;
 
     // Counter tick untuk mengatur ritme animasi yang berbeda antara air dan pohon
     private int animTick = 0;
@@ -68,13 +63,13 @@ public class TiledMap {
     public static class Tileset {
         public int firstGid;               // GID pertama milik tileset ini
         public int columns;                // Jumlah kolom tile di dalam gambar tileset
-        public BufferedImage image;        // Gambar tileset yang sudah dimuat
         public String name;                // Nama tileset
+        public String imagePath;           // Lokasi gambar tileset (dibaca renderer)
     }
 
     /**
-     * Constructor : membaca file peta Tiled (.tmj), seluruh tileset,
-     * serta mendeteksi efek air pinggiran dan sprite pohon.
+     * Constructor : membaca file peta Tiled (.tmj) dan seluruh metadata tileset,
+     * lalu membangun state efek air pinggiran dan pohon.
      * Lokasi peta dan folder aset dibaca langsung dari GameConfig.
      */
     public TiledMap() {
@@ -109,16 +104,11 @@ public class TiledMap {
                 Matcher imgM = Pattern.compile("\"image\"\\s*:\\s*\"([^\"]+)\"").matcher(obj);
                 if (imgM.find()) {
                     String relPath = imgM.group(1).replace("\\/", "/");
-                    File imgFile = new File(tmjDir, relPath);
-                    if (!imgFile.exists()) {
-                        imgFile = new File(assetsBaseFolder, relPath);
-                    }
-                    if (!imgFile.exists()) {
-                        imgFile = new File(assetsBaseFolder, "image/" + relPath);
-                    }
+                    File imgFile = resolveImageFile(tmjDir, assetsBaseFolder, relPath);
 
                     if (imgFile.exists()) {
-                        ts.image = ImageIO.read(imgFile);
+                        // Model hanya menyimpan lokasi gambar; pemuatan gambar dilakukan view
+                        ts.imagePath = imgFile.getPath();
                     } else {
                         System.err.println("Gambar tileset tidak ditemukan: " + imgFile.getPath());
                     }
@@ -127,20 +117,14 @@ public class TiledMap {
                 tilesets.add(ts);
             }
 
-            // 3. Muat sprite sheet busa air (Water Foam.png)
+            // 3. Tentukan path sprite sheet busa air (Water Foam.png)
             Tileset foamTs = findTilesetByName("Water Foam");
-            if (foamTs != null && foamTs.image != null) {
-                waterFoamImage = foamTs.image;
+            if (foamTs != null && foamTs.imagePath != null) {
+                waterFoamImagePath = foamTs.imagePath;
             } else {
-                File foamFile = new File(tmjDir, "Terrain/Tileset/Water Foam.png");
-                if (!foamFile.exists()) {
-                    foamFile = new File(assetsBaseFolder, "image/Terrain/Tileset/Water Foam.png");
-                }
-                if (!foamFile.exists()) {
-                    foamFile = new File(assetsBaseFolder, "Terrain/Tileset/Water Foam.png");
-                }
+                File foamFile = resolveWaterFoamFile(tmjDir, assetsBaseFolder);
                 if (foamFile.exists()) {
-                    waterFoamImage = ImageIO.read(foamFile);
+                    waterFoamImagePath = foamFile.getPath();
                 } else {
                     System.err.println("Water Foam sprite tidak ditemukan: " + foamFile.getPath());
                 }
@@ -169,10 +153,10 @@ public class TiledMap {
                 }
             }
 
-            // 5. Inisialisasi efek busa air berdasarkan layer "water foam"
+            // 5. Inisialisasi state efek busa air berdasarkan layer "water foam"
             initWaterFoamSprites();
 
-            // 6. Inisialisasi sprite pohon
+            // 6. Inisialisasi state sprite pohon
             initTreeSprites();
 
         } catch (Exception e) {
@@ -181,12 +165,41 @@ public class TiledMap {
     }
 
     /**
-     * Menginisialisasi sprite busa air berdasarkan layer "water foam".
+     * Mencari file gambar tileset secara relatif terhadap file .tmj,
+     * dengan beberapa fallback ke folder aset.
+     */
+    private File resolveImageFile(File tmjDir, String assetsBaseFolder, String relPath) {
+        File imgFile = new File(tmjDir, relPath);
+        if (!imgFile.exists()) {
+            imgFile = new File(assetsBaseFolder, relPath);
+        }
+        if (!imgFile.exists()) {
+            imgFile = new File(assetsBaseFolder, "image/" + relPath);
+        }
+        return imgFile;
+    }
+
+    /**
+     * Mencari file sprite sheet busa air dengan beberapa kemungkinan lokasi.
+     */
+    private File resolveWaterFoamFile(File tmjDir, String assetsBaseFolder) {
+        File foamFile = new File(tmjDir, "Terrain/Tileset/Water Foam.png");
+        if (!foamFile.exists()) {
+            foamFile = new File(assetsBaseFolder, "image/Terrain/Tileset/Water Foam.png");
+        }
+        if (!foamFile.exists()) {
+            foamFile = new File(assetsBaseFolder, "Terrain/Tileset/Water Foam.png");
+        }
+        return foamFile;
+    }
+
+    /**
+     * Menginisialisasi state busa air berdasarkan layer "water foam".
      * Efek diletakkan pada setiap baris dan kolom yang memiliki value (> 0).
      * Jika value 0, maka tidak diletakkan efek water foam.
      */
     private void initWaterFoamSprites() {
-        if (waterFoamImage == null) return;
+        if (waterFoamImagePath == null) return;
 
         // Cari layer yang bernama "water foam" (case-insensitive)
         Layer foamLayer = findLayerByName("water foam");
@@ -204,8 +217,8 @@ public class TiledMap {
                         int screenY = r * tileHeight - 32;
 
                         // Variasi frame awal agar gelombang bergerak dinamis
-                        int initialFrame = (c * 3 + r * 5) % 16;
-                        waterFoamSprites.add(new WaterFoamSprite(waterFoamImage, screenX, screenY, initialFrame));
+                        int initialFrame = (c * 3 + r * 5) % WaterFoam.TOTAL_FRAMES;
+                        waterFoamSprites.add(new WaterFoam(screenX, screenY, initialFrame));
                     }
                 }
             }
@@ -214,10 +227,10 @@ public class TiledMap {
 
     /**
      * Membaca posisi pohon dari layer Tree, Tile Layer 10, Tile Layer 11,
-     * lalu menginstansiasi TreeSprite untuk setiap pohon di peta.
+     * lalu membuat state Tree untuk setiap pohon di peta.
      */
     private void initTreeSprites() {
-        // Ambil gambar tileset untuk Tree1, Tree2, Tree3, Tree4
+        // Ambil metadata tileset untuk Tree1, Tree2, Tree3, Tree4
         Tileset tsTree1 = findTilesetByName("Tree1");
         Tileset tsTree2 = findTilesetByName("Tree2");
         Tileset tsTree3 = findTilesetByName("Tree3");
@@ -234,38 +247,33 @@ public class TiledMap {
 
                         // Deteksi titik awal (top-left) setiap jenis pohon
                         String treeType = null;
-                        BufferedImage treeImg = null;
                         int width = 96;
                         int height = 128;
 
-                        if (tsTree1 != null && gid == tsTree1.firstGid) {
+                        if (isTreeStart(tsTree1, gid)) {
                             treeType = "Tree1";
-                            treeImg = tsTree1.image;
                             height = 128;
-                        } else if (tsTree2 != null && gid == tsTree2.firstGid) {
+                        } else if (isTreeStart(tsTree2, gid)) {
                             treeType = "Tree2";
-                            treeImg = tsTree2.image;
                             height = 128;
-                        } else if (tsTree3 != null && gid == tsTree3.firstGid) {
+                        } else if (isTreeStart(tsTree3, gid)) {
                             treeType = "Tree3";
-                            treeImg = tsTree3.image;
                             height = 96;
-                        } else if (tsTree4 != null && gid == tsTree4.firstGid) {
+                        } else if (isTreeStart(tsTree4, gid)) {
                             treeType = "Tree4";
-                            treeImg = tsTree4.image;
                             height = 96;
                         }
 
-                        if (treeType != null && treeImg != null) {
+                        if (treeType != null) {
                             String key = treeType + "_" + c + "_" + r;
                             if (!registeredTrees.contains(key)) {
                                 registeredTrees.add(key);
 
                                 int screenX = c * tileWidth;
                                 int screenY = r * tileHeight;
-                                int initialFrame = (c + r) % 8;
+                                int initialFrame = (c + r) % Tree.TOTAL_FRAMES;
 
-                                treeSprites.add(new TreeSprite(treeType, treeImg, screenX, screenY, width, height, initialFrame));
+                                treeSprites.add(new Tree(treeType, screenX, screenY, width, height, initialFrame));
                             }
                         }
                     }
@@ -278,6 +286,13 @@ public class TiledMap {
     }
 
     /**
+     * Mengecek apakah GID tertentu adalah tile awal dari sebuah tileset pohon.
+     */
+    private boolean isTreeStart(Tileset tileset, int gid) {
+        return tileset != null && tileset.imagePath != null && gid == tileset.firstGid;
+    }
+
+    /**
      * Memperbarui frame animasi untuk sprite air dan pohon.
      * Dipanggil berkala oleh timer pada GamePresenter.
      */
@@ -285,127 +300,14 @@ public class TiledMap {
         animTick++;
 
         // Efek busa air diperbarui setiap tick untuk aliran gelombang yang halus
-        for (WaterFoamSprite foam : waterFoamSprites) {
+        for (WaterFoam foam : waterFoamSprites) {
             foam.update();
         }
 
         // Efek goyangan pohon diperbarui setiap 2 tick agar goyangan dedaunan tampak lembut dan alami
         if (animTick % 2 == 0) {
-            for (TreeSprite tree : treeSprites) {
+            for (Tree tree : treeSprites) {
                 tree.update();
-            }
-        }
-    }
-
-    /**
-     * Method untuk menggambar seluruh peta ke panel:
-     * 1. Air dasar (Tile Layer 1)
-     * 2. Efek busa air (Water Foam Sprite pada koordinat yang ditentukan layer "water foam")
-     * 3. Daratan dan tangga (Ground & Ladders)
-     * 4. Bangunan (Bulding & House)
-     * 5. Sprite pohon beranimasi (Tree Sprites)
-     *
-     * @param g2d objek grafis yang dipakai untuk menggambar
-     */
-    public void draw(Graphics2D g2d) {
-        // 1. Gambar layer dasar air (Tile Layer 1)
-        if (!layers.isEmpty()) {
-            drawTileLayer(g2d, layers.get(0));
-        }
-
-        // 2. Gambar efek sprite busa air
-        for (WaterFoamSprite foam : waterFoamSprites) {
-            foam.draw(g2d);
-        }
-
-        // 3. Gambar layer daratan, tangga, dan bangunan
-        for (int i = 1; i < layers.size(); i++) {
-            Layer layer = layers.get(i);
-            String name = layer.name != null ? layer.name : "";
-
-            // Abaikan layer "water foam" pada penggambaran tile standar karena sudah digambar sebagai sprite animasi
-            if (name.trim().equalsIgnoreCase("water foam")) {
-                continue;
-            }
-
-            // Layer pohon (Tree, Tile Layer 10, Tile Layer 11) ditangani khusus
-            if (name.equals("Tree") || name.equals("Tile Layer 10") || name.equals("Tile Layer 11")) {
-                // Pada layer "Tree", tetap gambar tile selain pohon (misalnya House3 GID 304..309)
-                if (name.equals("Tree")) {
-                    drawNonTreeTiles(g2d, layer);
-                }
-                continue;
-            }
-
-            // Gambar layer standar (daratan, tangga, bangunan)
-            drawTileLayer(g2d, layer);
-        }
-
-        // 4. Gambar seluruh sprite pohon di atas daratan secara terurut kedalamannya
-        for (TreeSprite tree : treeSprites) {
-            tree.draw(g2d);
-        }
-    }
-
-    /**
-     * Menggambar satu layer tile biasa ke panel.
-     */
-    private void drawTileLayer(Graphics2D g2d, Layer layer) {
-        int[] data = layer.data;
-        for (int row = 0; row < mapHeight; row++) {
-            for (int col = 0; col < mapWidth; col++) {
-                int gid = data[row * mapWidth + col] & 0x1FFFFFFF;
-                if (gid == 0) continue;
-
-                Tileset ts = findTileset(gid);
-                if (ts == null || ts.image == null) continue;
-
-                int localId = gid - ts.firstGid;
-                int srcX = (localId % ts.columns) * tileWidth;
-                int srcY = (localId / ts.columns) * tileHeight;
-
-                int destX = col * tileWidth;
-                int destY = row * tileHeight;
-
-                g2d.drawImage(
-                    ts.image,
-                    destX, destY, destX + tileWidth, destY + tileHeight,
-                    srcX, srcY, srcX + tileWidth, srcY + tileHeight,
-                    null
-                );
-            }
-        }
-    }
-
-    /**
-     * Menggambar tile pada layer pohon yang bukan merupakan pohon (misalnya bangunan House3).
-     */
-    private void drawNonTreeTiles(Graphics2D g2d, Layer layer) {
-        int[] data = layer.data;
-        for (int row = 0; row < mapHeight; row++) {
-            for (int col = 0; col < mapWidth; col++) {
-                int gid = data[row * mapWidth + col] & 0x1FFFFFFF;
-                if (gid == 0) continue;
-
-                // GID pohon dimulai dari 310 (Tree1); abaikan jika merupakan tile pohon
-                if (gid >= 310) continue;
-
-                Tileset ts = findTileset(gid);
-                if (ts == null || ts.image == null) continue;
-
-                int localId = gid - ts.firstGid;
-                int srcX = (localId % ts.columns) * tileWidth;
-                int srcY = (localId / ts.columns) * tileHeight;
-
-                int destX = col * tileWidth;
-                int destY = row * tileHeight;
-
-                g2d.drawImage(
-                    ts.image,
-                    destX, destY, destX + tileWidth, destY + tileHeight,
-                    srcX, srcY, srcX + tileWidth, srcY + tileHeight,
-                    null
-                );
             }
         }
     }
@@ -420,18 +322,6 @@ public class TiledMap {
             }
         }
         return null;
-    }
-
-    /**
-     * Mencari tileset yang sesuai dengan GID tertentu.
-     */
-    private Tileset findTileset(int gid) {
-        Tileset found = null;
-        for (Tileset ts : tilesets) {
-            if (gid >= ts.firstGid) found = ts;
-            else break;
-        }
-        return found;
     }
 
     /**
@@ -478,23 +368,58 @@ public class TiledMap {
         return mapHeight * tileHeight;
     }
 
-    // Getter daftar seluruh objek sprite busa air yang aktif
-    public List<WaterFoamSprite> getWaterFoamSprites() {
+    // Getter lebar peta dalam satuan tile
+    public int getMapWidth() {
+        return mapWidth;
+    }
+
+    // Getter tinggi peta dalam satuan tile
+    public int getMapHeight() {
+        return mapHeight;
+    }
+
+    // Getter ukuran satu tile (piksel)
+    public int getTileWidth() {
+        return tileWidth;
+    }
+
+    // Getter ukuran satu tile (piksel)
+    public int getTileHeight() {
+        return tileHeight;
+    }
+
+    // Getter daftar layer peta
+    public List<Layer> getLayers() {
+        return layers;
+    }
+
+    // Getter daftar tileset (metadata + path gambar)
+    public List<Tileset> getTilesets() {
+        return tilesets;
+    }
+
+    // Getter path sprite sheet busa air
+    public String getWaterFoamImagePath() {
+        return waterFoamImagePath;
+    }
+
+    // Getter daftar state sprite busa air yang aktif
+    public List<WaterFoam> getWaterFoamSprites() {
         return waterFoamSprites;
     }
 
-    // Setter daftar objek sprite busa air
-    public void setWaterFoamSprites(List<WaterFoamSprite> waterFoamSprites) {
+    // Setter daftar state sprite busa air
+    public void setWaterFoamSprites(List<WaterFoam> waterFoamSprites) {
         this.waterFoamSprites = waterFoamSprites;
     }
 
-    // Getter daftar seluruh objek sprite pohon yang aktif
-    public List<TreeSprite> getTreeSprites() {
+    // Getter daftar state sprite pohon yang aktif
+    public List<Tree> getTreeSprites() {
         return treeSprites;
     }
 
-    // Setter daftar objek sprite pohon
-    public void setTreeSprites(List<TreeSprite> treeSprites) {
+    // Setter daftar state sprite pohon
+    public void setTreeSprites(List<Tree> treeSprites) {
         this.treeSprites = treeSprites;
     }
 }

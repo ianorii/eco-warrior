@@ -12,7 +12,8 @@ import model.TachievementDAO;   // DAO untuk operasi CRUD tabel tachievement
 
 import presenter.GamePresenter; // Presenter yang mengatur gameplay dan animasi map
 import presenter.MenuPresenter; // Presenter yang mengatur logika halaman menu
-import presenter.TiledMap;      // Class untuk membaca dan menggambar peta Tiled
+
+import model.TiledMap;          // Model peta Tiled (layer, tileset, state sprite)
 import view.GamePanel;          // Panel untuk menampilkan arena permainan
 import view.MainFrame;          // Frame utama aplikasi
 import view.MenuPanel;          // Panel untuk halaman menu utama

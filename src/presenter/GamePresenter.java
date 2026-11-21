@@ -10,7 +10,8 @@ Description: Class presenter untuk mengatur logika permainan, siklus animasi
 
 package presenter;
 
-import java.awt.Graphics2D;
+import model.TiledMap;
+
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -92,17 +93,6 @@ public class GamePresenter {
         if (animTask != null) {
             animTask.cancel(false);
             animTask = null;
-        }
-    }
-
-    /**
-     * Meminta model peta untuk menggambar seluruh layer beserta sprite ke canvas.
-     *
-     * @param g2d objek Graphics2D dari view
-     */
-    public void draw(Graphics2D g2d) {
-        if (model != null) {
-            model.draw(g2d);
         }
     }
 

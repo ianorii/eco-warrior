@@ -1,19 +1,17 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Project    : Eco Warrior
-Filename   : WaterFoamSprite.java
+Filename   : WaterFoam.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Class sprite untuk menampilkan dan menganimasikan efek
-             busa air (water foam) di pinggiran daratan yang bersentuhan
-             dengan air
+Description: Model state satu efek busa air (posisi, ukuran, dan frame
+             animasi aktif). Tidak mengandung detail rendering.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
-package presenter;
+package model;
 
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
+public class WaterFoam {
+    public static final int TOTAL_FRAMES = 16;
 
-public class WaterFoamSprite {
     // Posisi gambar di layar (dalam pixel)
     private int x, y;
 
@@ -21,52 +19,27 @@ public class WaterFoamSprite {
     private int width = 96;
     private int height = 96;
 
-    // Sprite sheet water foam dan konfigurasi frame
-    private BufferedImage spriteSheet;
+    // Frame animasi aktif
     private int frameIndex;
-    private final int totalFrames = 16;
-    private final int frameWidth = 96;
-    private final int frameHeight = 96;
 
     /**
-     * Constructor : membuat sprite busa air pada koordinat layar tertentu.
+     * Constructor : membuat state busa air pada koordinat layar tertentu.
      *
-     * @param spriteSheet  gambar sprite sheet Water Foam.png (1536x96)
      * @param x            posisi X di layar
      * @param y            posisi Y di layar
      * @param initialFrame frame awal animasi agar tidak serempak kaku
      */
-    public WaterFoamSprite(BufferedImage spriteSheet, int x, int y, int initialFrame) {
-        this.spriteSheet = spriteSheet;
+    public WaterFoam(int x, int y, int initialFrame) {
         this.x = x;
         this.y = y;
-        this.frameIndex = Math.abs(initialFrame) % totalFrames;
+        this.frameIndex = Math.abs(initialFrame) % TOTAL_FRAMES;
     }
 
     /**
      * Menggeser frame animasi ke frame berikutnya (looping 0..15).
      */
     public void update() {
-        frameIndex = (frameIndex + 1) % totalFrames;
-    }
-
-    /**
-     * Menggambar frame aktif sprite busa air ke canvas panel.
-     *
-     * @param g2d objek Graphics2D untuk menggambar
-     */
-    public void draw(Graphics2D g2d) {
-        if (spriteSheet == null) return;
-
-        int srcX = frameIndex * frameWidth;
-        int srcY = 0;
-
-        g2d.drawImage(
-            spriteSheet,
-            x, y, x + width, y + height,
-            srcX, srcY, srcX + frameWidth, srcY + frameHeight,
-            null
-        );
+        frameIndex = (frameIndex + 1) % TOTAL_FRAMES;
     }
 
     // Getter posisi koordinat X sprite di layar
@@ -109,14 +82,13 @@ public class WaterFoamSprite {
         this.height = height;
     }
 
-    // Getter indeks frame animasi aktif saat ini
+    // Getter indeks frame animasi aktif
     public int getFrameIndex() {
         return frameIndex;
     }
 
     // Setter indeks frame animasi aktif (di-modulo totalFrames agar selalu dalam rentang valid)
     public void setFrameIndex(int frameIndex) {
-        this.frameIndex = Math.abs(frameIndex) % totalFrames;
+        this.frameIndex = Math.abs(frameIndex) % TOTAL_FRAMES;
     }
 }
-

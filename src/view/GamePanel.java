@@ -11,12 +11,12 @@ package view;
 
 import presenter.GamePresenter;
 import presenter.GameView;
-import presenter.TiledMap;
+
+import model.GameConfig;
+import model.TiledMap;
 
 import javax.imageio.ImageIO;
 import javax.swing.JPanel;
-
-import model.GameConfig;
 
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -33,6 +33,7 @@ import java.util.Map;
 public class GamePanel extends JPanel implements GameView {
     private GamePresenter presenter;  // Presenter pengatur logika & render
     private TiledMap tiledMap;        // Referensi peta (fallback jika presenter belum diset)
+    private MapRenderer mapRenderer;  // Renderer peta di sisi view
     private final Map<JenisCursor, Cursor> cursorCache = new EnumMap<>(JenisCursor.class); // Cache kursor per jenis
 
     /**
@@ -63,6 +64,7 @@ public class GamePanel extends JPanel implements GameView {
     @Override
     public void setPresenter(GamePresenter presenter) {
         this.presenter = presenter;
+        this.mapRenderer = null;   // renderer dibuat ulang untuk model presenter terbaru
         if (presenter != null && presenter.getModel() != null) {
             TiledMap map = presenter.getModel();
             setPreferredSize(new Dimension(map.getScreenWidth(), map.getScreenHeight()));
@@ -77,6 +79,7 @@ public class GamePanel extends JPanel implements GameView {
     // Setter peta permainan TiledMap
     public void setTiledMap(TiledMap tiledMap) {
         this.tiledMap = tiledMap;
+        this.mapRenderer = null;   // renderer dibuat ulang untuk model terbaru
         if (tiledMap != null) {
             setPreferredSize(new Dimension(tiledMap.getScreenWidth(), tiledMap.getScreenHeight()));
         }
@@ -172,7 +175,7 @@ public class GamePanel extends JPanel implements GameView {
 
     /**
      * Method yang dipanggil otomatis saat panel digambar ulang.
-     * Strict view: hanya meneruskan perintah render ke presenter atau fallback ke map.
+     * View mengambil state model lalu mendelegasikan penggambaran ke MapRenderer.
      *
      * @param g objek grafis dari sistem
      */
@@ -181,13 +184,15 @@ public class GamePanel extends JPanel implements GameView {
         // Membersihkan panel terlebih dahulu (standar Swing)
         super.paintComponent(g);
 
-        Graphics2D g2d = (Graphics2D) g;
+        TiledMap map = (presenter != null) ? presenter.getModel() : tiledMap;
+        if (map == null) return;
 
-        // Delegasi penggambaran sepenuhnya ke presenter
-        if (presenter != null) {
-            presenter.draw(g2d);
-        } else if (tiledMap != null) {
-            tiledMap.draw(g2d);
+        // Buat renderer sekali untuk model yang sedang ditampilkan
+        if (mapRenderer == null || mapRenderer.getMap() != map) {
+            mapRenderer = new MapRenderer(map);
         }
+
+        Graphics2D g2d = (Graphics2D) g;
+        mapRenderer.draw(g2d);
     }
 }

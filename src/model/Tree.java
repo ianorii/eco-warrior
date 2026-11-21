@@ -1,18 +1,17 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Project    : Eco Warrior
-Filename   : TreeSprite.java
+Filename   : Tree.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Class sprite untuk menampilkan dan menganimasikan pohon
-             (swaying tree) menggunakan sprite sheet dari assets
+Description: Model state satu pohon beranimasi (posisi, ukuran, tipe,
+             dan frame animasi aktif). Tidak mengandung detail rendering.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
-package presenter;
+package model;
 
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
+public class Tree implements Comparable<Tree> {
+    public static final int TOTAL_FRAMES = 8;
 
-public class TreeSprite implements Comparable<TreeSprite> {
     // Posisi gambar di layar (dalam pixel)
     private int x, y;
 
@@ -23,57 +22,33 @@ public class TreeSprite implements Comparable<TreeSprite> {
     // Tipe pohon (Tree1, Tree2, Tree3, Tree4)
     private String treeType;
 
-    // Sprite sheet pohon dan konfigurasi frame
-    private BufferedImage spriteSheet;
+    // Frame animasi aktif
     private int frameIndex;
-    private final int totalFrames = 8;
-    private final int frameWidth = 96;
 
     /**
-     * Constructor : membuat sprite pohon pada koordinat layar tertentu.
+     * Constructor : membuat state pohon pada koordinat layar tertentu.
      *
      * @param treeType     nama tipe pohon (Tree1..Tree4)
-     * @param spriteSheet  gambar sprite sheet pohon (768x128 atau 768x96)
      * @param x            posisi X di layar
      * @param y            posisi Y di layar
      * @param width        lebar sprite pohon (biasanya 96px)
      * @param height       tinggi sprite pohon (128px atau 96px)
      * @param initialFrame frame awal animasi agar tidak bergoyang serentak
      */
-    public TreeSprite(String treeType, BufferedImage spriteSheet, int x, int y, int width, int height, int initialFrame) {
+    public Tree(String treeType, int x, int y, int width, int height, int initialFrame) {
         this.treeType = treeType;
-        this.spriteSheet = spriteSheet;
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
-        this.frameIndex = Math.abs(initialFrame) % totalFrames;
+        this.frameIndex = Math.abs(initialFrame) % TOTAL_FRAMES;
     }
 
     /**
      * Menggeser frame animasi pohon ke frame berikutnya (looping 0..7).
      */
     public void update() {
-        frameIndex = (frameIndex + 1) % totalFrames;
-    }
-
-    /**
-     * Menggambar frame aktif sprite pohon ke canvas panel.
-     *
-     * @param g2d objek Graphics2D untuk menggambar
-     */
-    public void draw(Graphics2D g2d) {
-        if (spriteSheet == null) return;
-
-        int srcX = frameIndex * frameWidth;
-        int srcY = 0;
-
-        g2d.drawImage(
-            spriteSheet,
-            x, y, x + width, y + height,
-            srcX, srcY, srcX + frameWidth, srcY + height,
-            null
-        );
+        frameIndex = (frameIndex + 1) % TOTAL_FRAMES;
     }
 
     /**
@@ -81,7 +56,7 @@ public class TreeSprite implements Comparable<TreeSprite> {
      * agar pohon di bagian bawah (depan) digambar di atas pohon di bagian atas (belakang).
      */
     @Override
-    public int compareTo(TreeSprite other) {
+    public int compareTo(Tree other) {
         if (this.y != other.y) {
             return Integer.compare(this.y, other.y);
         }
@@ -145,7 +120,6 @@ public class TreeSprite implements Comparable<TreeSprite> {
 
     // Setter indeks frame animasi aktif (di-modulo totalFrames agar selalu dalam rentang valid)
     public void setFrameIndex(int frameIndex) {
-        this.frameIndex = Math.abs(frameIndex) % totalFrames;
+        this.frameIndex = Math.abs(frameIndex) % TOTAL_FRAMES;
     }
 }
-
