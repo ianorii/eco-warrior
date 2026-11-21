@@ -4,71 +4,94 @@ Filename   : GamePresenter.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
 Description: Class presenter untuk mengatur logika permainan, siklus animasi
-             sprite peta (efek air & pohon), dan koordinasi tampilan ke view
+             sprite peta (efek air & pohon), dan koordinasi tampilan ke view.
+             Presenter bergantung pada interface GameView, bukan GamePanel.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package presenter;
 
-import view.GamePanel;
-
-import javax.swing.Timer;
 import java.awt.Graphics2D;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 public class GamePresenter {
-    private GamePanel view;       // View yang dikendalikan presenter ini
-    private TiledMap model;       // Model peta dan kumpulan sprite
-    private Timer animTimer;      // Timer siklus animasi (game loop sederhana)
+    private static final long ANIM_PERIOD_MS = 100;   // Periode animasi (~10 FPS)
+
+    private GameView view;            // View (interface) yang dikendalikan presenter
+    private TiledMap model;           // Model peta dan kumpulan sprite
+    private ScheduledExecutorService animScheduler;   // Penjadwal siklus animasi
+    private ScheduledFuture<?> animTask;              // Tugas animasi yang sedang berjalan
 
     /**
      * Constructor : menghubungkan presenter dengan view dan map model,
      * serta memulai timer animasi peta.
      *
-     * @param view  panel tampilan arena permainan
+     * @param view  view halaman permainan (implementasi GameView)
      * @param model objek peta permainan TiledMap
      */
-    public GamePresenter(GamePanel view, TiledMap model) {
+    public GamePresenter(GameView view, TiledMap model) {
         this.view = view;
         this.model = model;
 
-        // Pasangkan presenter ke view
+        // Pasangkan presenter ke view dan terapkan kursor permainan
         if (view != null) {
             view.setPresenter(this);
+            view.changeCursor(GameView.JenisCursor.NORMAL);
         }
 
-        // Inisialisasi dan jalankan timer animasi (~10 FPS / 100ms)
+        // Inisialisasi dan jalankan timer animasi
         initAnimation();
     }
 
     /**
-     * Menyiapkan timer animasi untuk memutakhirkan frame sprite busa air dan pohon.
+     * Menyiapkan penjadwal animasi untuk memutakhirkan frame sprite
+     * busa air dan pohon secara berkala.
      */
     private void initAnimation() {
-        animTimer = new Timer(100, e -> {
-            if (model != null) {
-                model.updateAnimation();
-            }
-            if (view != null) {
-                view.repaint();
-            }
+        // Thread daemon agar tidak menahan aplikasi saat ditutup
+        animScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "game-animation");
+            thread.setDaemon(true);
+            return thread;
         });
-        animTimer.start();
+
+        startAnimation();
+    }
+
+    /**
+     * Satu siklus animasi : perbarui model lalu minta view menggambar ulang.
+     */
+    private void tick() {
+        if (model != null) {
+            model.updateAnimation();
+        }
+        if (view != null) {
+            view.refresh();
+        }
     }
 
     /**
      * Memulai timer animasi jika belum berjalan.
      */
     public void startAnimation() {
-        if (animTimer != null && !animTimer.isRunning()) {
-            animTimer.start();
+        if (animScheduler == null || (animTask != null && !animTask.isDone())) {
+            return;
         }
+
+        animTask = animScheduler.scheduleAtFixedRate(
+            this::tick, 0, ANIM_PERIOD_MS, TimeUnit.MILLISECONDS
+        );
     }
 
     /**
      * Menghentikan timer animasi (misalnya saat jeda atau keluar permainan).
      */
     public void stopAnimation() {
-        if (animTimer != null && animTimer.isRunning()) {
-            animTimer.stop();
+        if (animTask != null) {
+            animTask.cancel(false);
+            animTask = null;
         }
     }
 
@@ -93,13 +116,13 @@ public class GamePresenter {
         this.model = model;
     }
 
-    // Getter view GamePanel yang dikendalikan presenter
-    public GamePanel getView() {
+    // Getter view yang dikendalikan presenter
+    public GameView getView() {
         return view;
     }
 
-    // Setter view GamePanel
-    public void setView(GamePanel view) {
+    // Setter view
+    public void setView(GameView view) {
         this.view = view;
     }
 }
