@@ -14,19 +14,18 @@ import java.awt.Dimension;     // Menentukan ukuran area konten
 import javax.swing.JFrame;     // Jendela utama aplikasi
 import javax.swing.JPanel;     // Panel penampung semua halaman
 
+import model.GameConfig;       // Konfigurasi aplikasi (judul & ukuran jendela)
+
 public class MainFrame extends JFrame {
     private CardLayout cardLayout;  // Pengatur perpindahan halaman
     private JPanel container;       // Panel yang menampung seluruh halaman
 
     /**
      * Constructor : mengatur judul, ukuran, dan layout frame utama.
-     *
-     * @param title  judul jendela
-     * @param width  lebar jendela
-     * @param height tinggi jendela
+     * Judul dan ukuran dibaca langsung dari GameConfig.
      */
-    public MainFrame(String title, int width, int height) {
-        setTitle(title);                                        // Menetapkan judul jendela
+    public MainFrame() {
+        setTitle(GameConfig.get("game.title"));                 // Menetapkan judul jendela
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);         // Program berhenti saat jendela ditutup
 
         // Menyiapkan container dengan CardLayout sebagai content pane
@@ -35,7 +34,10 @@ public class MainFrame extends JFrame {
 
         // Ukuran dari config adalah ukuran AREA KONTEN (peta), bukan ukuran luar jendela.
         // Jadi ukuran ini dipasang pada container, bukan pada frame.
-        container.setPreferredSize(new Dimension(width, height));
+        container.setPreferredSize(new Dimension(
+            GameConfig.getInt("game.width"),
+            GameConfig.getInt("game.height")
+        ));
         setContentPane(container);
 
         // pack() menghitung ukuran luar jendela = area konten + title bar + border,

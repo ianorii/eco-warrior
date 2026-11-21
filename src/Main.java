@@ -8,7 +8,6 @@ Description: Entry point program Eco Warrior, menginisialisasi database,
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 import model.Database;          // Class untuk membuka koneksi ke database MySQL
-import model.GameConfig;        // Class untuk membaca konfigurasi dari game.properties
 import model.TachievementDAO;   // DAO untuk operasi CRUD tabel tachievement
 
 import presenter.GamePresenter; // Presenter yang mengatur gameplay dan animasi map
@@ -43,18 +42,14 @@ public class Main {
 
         TachievementDAO conn = new TachievementDAO(db);
 
-        TiledMap tiledMap = new TiledMap(GameConfig.get("game.map"), GameConfig.get("game.assets"));
+        TiledMap tiledMap = new TiledMap();
 
         MenuPanel menu = new MenuPanel();           // Halaman menu utama
         SettingPanel setting = new SettingPanel();  // Halaman pengaturan
         GamePanel game = new GamePanel(tiledMap);   // Halaman permainan
 
-        // Membuat frame utama dengan judul dan ukuran dari game.properties
-        MainFrame mainFrame = new MainFrame(
-            GameConfig.get("game.title"),
-            GameConfig.getInt("game.width"),
-            GameConfig.getInt("game.height")
-        );
+        // Membuat frame utama (judul & ukuran dibaca sendiri dari GameConfig)
+        MainFrame mainFrame = new MainFrame();
 
         // Mendaftarkan halaman ke dalam frame beserta nama halamannya
         mainFrame.addPage(menu, "MENU");

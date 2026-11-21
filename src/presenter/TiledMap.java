@@ -24,6 +24,8 @@ import java.util.Set;                   // Interface himpunan unik
 import java.util.regex.Matcher;         // Untuk mencocokkan pola regex
 import java.util.regex.Pattern;         // Untuk menyusun pola regex
 
+import model.GameConfig;                // Konfigurasi lokasi peta & folder aset
+
 public class TiledMap {
     // Ukuran peta dalam satuan tile
     public int mapWidth, mapHeight;
@@ -73,11 +75,12 @@ public class TiledMap {
     /**
      * Constructor : membaca file peta Tiled (.tmj), seluruh tileset,
      * serta mendeteksi efek air pinggiran dan sprite pohon.
-     *
-     * @param tmjPath           lokasi file .tmj
-     * @param assetsBaseFolder  folder cadangan jika gambar tileset tidak ditemukan
+     * Lokasi peta dan folder aset dibaca langsung dari GameConfig.
      */
-    public TiledMap(String tmjPath, String assetsBaseFolder) {
+    public TiledMap() {
+        String tmjPath = GameConfig.get("game.map");
+        String assetsBaseFolder = GameConfig.get("game.assets");
+
         try {
             // Membaca seluruh isi file .tmj sebagai teks
             String content = new String(Files.readAllBytes(Paths.get(tmjPath)));
