@@ -11,6 +11,7 @@ import model.Database;          // Class untuk membuka koneksi ke database MySQL
 import model.GameConfig;        // Class untuk membaca konfigurasi dari game.properties
 import model.TachievementDAO;   // DAO untuk operasi CRUD tabel tachievement
 
+import presenter.GamePresenter; // Presenter yang mengatur gameplay dan animasi map
 import presenter.MenuPresenter; // Presenter yang mengatur logika halaman menu
 import presenter.TiledMap;      // Class untuk membaca dan menggambar peta Tiled
 import view.GamePanel;          // Panel untuk menampilkan arena permainan
@@ -63,6 +64,9 @@ public class Main {
         // Menyambungkan menu dengan presenter dan menampilkan tabel achievement
         MenuPresenter presenter = new MenuPresenter(mainFrame, menu, conn);
         presenter.loadTable();
+
+        // Menyambungkan game view dengan game presenter untuk menangani logika & animasi map
+        GamePresenter gamePresenter = new GamePresenter(game, tiledMap);
 
         // Menampilkan halaman menu sebagai halaman pertama
         mainFrame.showPage("MENU");
