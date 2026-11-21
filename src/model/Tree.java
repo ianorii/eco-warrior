@@ -23,32 +23,32 @@ public class Tree implements Comparable<Tree> {
     private String treeType;
 
     // Frame animasi aktif
-    private int frameIndex;
+    private int frameIdx;
 
     /**
      * Constructor : membuat state pohon pada koordinat layar tertentu.
      *
-     * @param treeType     nama tipe pohon (Tree1..Tree4)
-     * @param x            posisi X di layar
-     * @param y            posisi Y di layar
-     * @param width        lebar sprite pohon (biasanya 96px)
-     * @param height       tinggi sprite pohon (128px atau 96px)
-     * @param initialFrame frame awal animasi agar tidak bergoyang serentak
+     * @param treeType        nama tipe pohon (Tree1..Tree4)
+     * @param x               posisi X di layar
+     * @param y               posisi Y di layar
+     * @param width           lebar sprite pohon (biasanya 96px)
+     * @param height          tinggi sprite pohon (128px atau 96px)
+     * @param initialFrameIdx frame awal animasi agar tidak bergoyang serentak
      */
-    public Tree(String treeType, int x, int y, int width, int height, int initialFrame) {
+    public Tree(String treeType, int x, int y, int width, int height, int initialFrameIdx) {
         this.treeType = treeType;
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
-        this.frameIndex = Math.abs(initialFrame) % TOTAL_FRAMES;
+        this.frameIdx = Math.abs(initialFrameIdx) % TOTAL_FRAMES;
     }
 
     /**
      * Menggeser frame animasi pohon ke frame berikutnya (looping 0..7).
      */
     public void update() {
-        frameIndex = (frameIndex + 1) % TOTAL_FRAMES;
+        frameIdx = (frameIdx + 1) % TOTAL_FRAMES;
     }
 
     /**
@@ -114,12 +114,17 @@ public class Tree implements Comparable<Tree> {
     }
 
     // Getter indeks frame animasi aktif saat ini
-    public int getFrameIndex() {
-        return frameIndex;
+    public int getFrameIdx() {
+        return frameIdx;
+    }
+
+    // Jumlah frame pada satu siklus animasi pohon
+    public int getTotalFrames() {
+        return TOTAL_FRAMES;
     }
 
     // Setter indeks frame animasi aktif (di-modulo totalFrames agar selalu dalam rentang valid)
-    public void setFrameIndex(int frameIndex) {
-        this.frameIndex = Math.abs(frameIndex) % TOTAL_FRAMES;
+    public void setFrameIdx(int frameIdx) {
+        this.frameIdx = Math.abs(frameIdx) % TOTAL_FRAMES;
     }
 }

@@ -4,12 +4,14 @@ Filename   : MapRenderer.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
 Description: Renderer peta di sisi view. Memuat gambar tileset/sprite sheet
-             dari path yang disediakan model TiledMap, lalu menggambar layer
-             beserta sprite ke Graphics2D.
+             dari path yang disediakan model TiledMap, lalu menggambar layer,
+             sprite pohon, busa air, serta karakter ke Graphics2D.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package view;
 
+import model.Character;
+import model.GameConfig;
 import model.TiledMap;
 import model.TiledMap.Layer;
 import model.TiledMap.Tileset;
@@ -20,6 +22,7 @@ import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,7 @@ public class MapRenderer {
     // Cache gambar berdasarkan path agar tileset yang sama tidak dimuat berulang
     private final Map<String, BufferedImage> imageCache = new HashMap<>();
     private final Map<String, BufferedImage> treeImages = new HashMap<>();
+    private final Map<Character.Animation, BufferedImage> characterImages = new EnumMap<>(Character.Animation.class);
     private BufferedImage waterFoamImage;
 
     /**
@@ -52,7 +56,7 @@ public class MapRenderer {
     }
 
     /**
-     * Memuat seluruh gambar tileset, sprite sheet pohon, dan busa air.
+     * Memuat seluruh gambar tileset, sprite sheet pohon, busa air, dan karakter.
      */
     private void loadImages() {
         if (map == null) return;
@@ -65,6 +69,16 @@ public class MapRenderer {
         }
 
         waterFoamImage = loadImage(map.getWaterFoamImagePath());
+        loadCharacterImages();
+    }
+
+    /**
+     * Memuat sprite sheet animasi karakter (Warrior Blue).
+     */
+    private void loadCharacterImages() {
+        characterImages.put(Character.Animation.IDLE, loadImage(GameConfig.get("game.characterIdle")));
+        characterImages.put(Character.Animation.RUN, loadImage(GameConfig.get("game.characterRun")));
+        characterImages.put(Character.Animation.ATTACK, loadImage(GameConfig.get("game.characterAttack")));
     }
 
     /**
@@ -92,15 +106,25 @@ public class MapRenderer {
     }
 
     /**
-     * Menggambar seluruh peta ke canvas:
-     * 1. Air dasar (layer pertama)
-     * 2. Efek busa air
-     * 3. Layer daratan, tangga, bangunan
-     * 4. Sprite pohon beranimasi (sudah terurut berdasarkan kedalaman)
+     * Menggambar seluruh peta ke canvas tanpa karakter.
      *
      * @param g2d objek grafis tujuan
      */
     public void draw(Graphics2D g2d) {
+        draw(g2d, null);
+    }
+
+    /**
+     * Menggambar seluruh peta beserta karakter ke canvas:
+     * 1. Air dasar (layer pertama)
+     * 2. Efek busa air
+     * 3. Layer daratan, tangga, bangunan
+     * 4. Sprite pohon dan karakter dengan depth sorting (z-ordering berdasarkan posisi Y)
+     *
+     * @param g2d       objek grafis tujuan
+     * @param character state karakter yang akan digambar (boleh null)
+     */
+    public void draw(Graphics2D g2d, Character character) {
         if (map == null) return;
 
         List<Layer> layers = map.getLayers();
@@ -138,10 +162,47 @@ public class MapRenderer {
             drawTileLayer(g2d, layer);
         }
 
-        // 4. Gambar seluruh sprite pohon secara terurut kedalamannya
+        // 4. Gambar seluruh sprite pohon dan karakter secara terurut kedalamannya (z-order)
+        boolean characterDrawn = (character == null);
         for (Tree tree : map.getTreeSprites()) {
+            // Gambar karakter jika posisinya berada di belakang pohon saat ini
+            if (!characterDrawn && (character.getY() + 64 <= tree.getY() + tree.getHeight())) {
+                drawCharacter(g2d, character);
+                characterDrawn = true;
+            }
             SpriteRenderer.drawTree(g2d, tree, treeImages.get(tree.getTreeType()));
         }
+
+        // Jika karakter berada di paling depan (atau belum digambar)
+        if (!characterDrawn) {
+            drawCharacter(g2d, character);
+        }
+    }
+
+    /**
+     * Menggambar karakter menggunakan CharacterRenderer.
+     *
+     * @param g2d       objek grafis tujuan
+     * @param character state karakter yang akan digambar
+     */
+    public void drawCharacter(Graphics2D g2d, Character character) {
+        if (character == null) return;
+
+        BufferedImage sheet = characterImages.get(character.getAnimation());
+        if (sheet == null) {
+            sheet = characterImages.get(Character.Animation.IDLE);
+        }
+        CharacterRenderer.draw(g2d, character, sheet);
+    }
+
+    /**
+     * Mengambil sprite sheet animasi karakter dari cache.
+     *
+     * @param animation jenis animasi
+     * @return BufferedImage sprite sheet
+     */
+    public BufferedImage getCharacterImage(Character.Animation animation) {
+        return characterImages.get(animation);
     }
 
     /**

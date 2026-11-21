@@ -3,8 +3,9 @@ Project    : Eco Warrior
 Filename   : GamePanel.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Class panel untuk menampilkan dan menggambar peta
-             permainan pada layar (strict view, tanpa logika)
+Description: Class panel untuk menampilkan dan menggambar peta serta
+             karakter permainan pada layar (strict view, tanpa logika permainan).
+             Meneruskan input keyboard ke presenter.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package view;
@@ -12,13 +13,24 @@ package view;
 import presenter.GamePresenter;
 import presenter.GameView;
 
+import model.Character;
 import model.TiledMap;
 
+import javax.swing.AbstractAction;
+import javax.swing.ActionMap;
+import javax.swing.InputMap;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
 
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.event.ActionEvent;
+import java.awt.event.HierarchyEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 public class GamePanel extends JPanel implements GameView {
     private GamePresenter presenter;  // Presenter pengatur logika & render
@@ -26,10 +38,10 @@ public class GamePanel extends JPanel implements GameView {
     private MapRenderer mapRenderer;  // Renderer peta di sisi view
 
     /**
-     * Constructor default.
+     * Constructor default : inisialisasi panel dan event listener input.
      */
     public GamePanel() {
-        // Strict view: inisialisasi awal panel kosong
+        initInputListener();
     }
 
     /**
@@ -42,6 +54,92 @@ public class GamePanel extends JPanel implements GameView {
         if (tiledMap != null) {
             setPreferredSize(new Dimension(tiledMap.getScreenWidth(), tiledMap.getScreenHeight()));
         }
+        initInputListener();
+    }
+
+    /**
+     * Menyiapkan listener input keyboard pada panel.
+     * Strict view: tidak memproses logika game, hanya meneruskan event ke presenter.
+     */
+    private void initInputListener() {
+        setFocusable(true);
+
+        // Minta fokus otomatis saat panel beralih tampil di layar (misal setelah klik Play dari Menu)
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+                requestFocusInWindow();
+            }
+        });
+
+        // Minta fokus saat area arena game diklik mouse
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                requestFocusInWindow();
+            }
+        });
+
+        // KeyListener standar saat panel memiliki fokus keyboard
+        addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (presenter != null) {
+                    presenter.handleKeyPressed(e.getKeyCode());
+                }
+            }
+
+            @Override
+            public void keyReleased(KeyEvent e) {
+                if (presenter != null) {
+                    presenter.handleKeyReleased(e.getKeyCode());
+                }
+            }
+        });
+
+        // Key Bindings (WHEN_IN_FOCUSED_WINDOW) sebagai jaminan agar kontrol SELALU merespons
+        bindKey("MOVE_UP", KeyEvent.VK_UP, false);
+        bindKey("MOVE_DOWN", KeyEvent.VK_DOWN, false);
+        bindKey("MOVE_LEFT", KeyEvent.VK_LEFT, false);
+        bindKey("MOVE_RIGHT", KeyEvent.VK_RIGHT, false);
+        bindKey("MOVE_W", KeyEvent.VK_W, false);
+        bindKey("MOVE_S", KeyEvent.VK_S, false);
+        bindKey("MOVE_A", KeyEvent.VK_A, false);
+        bindKey("MOVE_D", KeyEvent.VK_D, false);
+        bindKey("ATTACK_SPACE", KeyEvent.VK_SPACE, false);
+        bindKey("ATTACK_J", KeyEvent.VK_J, false);
+
+        bindKey("RELEASE_UP", KeyEvent.VK_UP, true);
+        bindKey("RELEASE_DOWN", KeyEvent.VK_DOWN, true);
+        bindKey("RELEASE_LEFT", KeyEvent.VK_LEFT, true);
+        bindKey("RELEASE_RIGHT", KeyEvent.VK_RIGHT, true);
+        bindKey("RELEASE_W", KeyEvent.VK_W, true);
+        bindKey("RELEASE_S", KeyEvent.VK_S, true);
+        bindKey("RELEASE_A", KeyEvent.VK_A, true);
+        bindKey("RELEASE_D", KeyEvent.VK_D, true);
+        bindKey("RELEASE_SPACE", KeyEvent.VK_SPACE, true);
+        bindKey("RELEASE_J", KeyEvent.VK_J, true);
+    }
+
+    /**
+     * Mendaftarkan satu keybinding pada level window.
+     */
+    private void bindKey(String actionKey, int keyCode, boolean onKeyRelease) {
+        InputMap inputMap = getInputMap(WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actionMap = getActionMap();
+
+        inputMap.put(KeyStroke.getKeyStroke(keyCode, 0, onKeyRelease), actionKey);
+        actionMap.put(actionKey, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (presenter != null && isShowing()) {
+                    if (onKeyRelease) {
+                        presenter.handleKeyReleased(keyCode);
+                    } else {
+                        presenter.handleKeyPressed(keyCode);
+                    }
+                }
+            }
+        });
     }
 
     // Getter presenter pengendali permainan
@@ -80,7 +178,6 @@ public class GamePanel extends JPanel implements GameView {
         repaint();
     }
 
-
     /**
      * Method yang dipanggil otomatis saat panel digambar ulang.
      * View mengambil state model lalu mendelegasikan penggambaran ke MapRenderer.
@@ -101,6 +198,7 @@ public class GamePanel extends JPanel implements GameView {
         }
 
         Graphics2D g2d = (Graphics2D) g;
-        mapRenderer.draw(g2d);
+        Character character = (presenter != null) ? presenter.getCharacter() : null;
+        mapRenderer.draw(g2d, character);
     }
 }

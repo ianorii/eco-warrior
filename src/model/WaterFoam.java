@@ -20,26 +20,26 @@ public class WaterFoam {
     private int height = 96;
 
     // Frame animasi aktif
-    private int frameIndex;
+    private int frameIdx;
 
     /**
      * Constructor : membuat state busa air pada koordinat layar tertentu.
      *
-     * @param x            posisi X di layar
-     * @param y            posisi Y di layar
-     * @param initialFrame frame awal animasi agar tidak serempak kaku
+     * @param x               posisi X di layar
+     * @param y               posisi Y di layar
+     * @param initialFrameIdx frame awal animasi agar tidak serempak kaku
      */
-    public WaterFoam(int x, int y, int initialFrame) {
+    public WaterFoam(int x, int y, int initialFrameIdx) {
         this.x = x;
         this.y = y;
-        this.frameIndex = Math.abs(initialFrame) % TOTAL_FRAMES;
+        this.frameIdx = Math.abs(initialFrameIdx) % TOTAL_FRAMES;
     }
 
     /**
      * Menggeser frame animasi ke frame berikutnya (looping 0..15).
      */
     public void update() {
-        frameIndex = (frameIndex + 1) % TOTAL_FRAMES;
+        frameIdx = (frameIdx + 1) % TOTAL_FRAMES;
     }
 
     // Getter posisi koordinat X sprite di layar
@@ -83,12 +83,17 @@ public class WaterFoam {
     }
 
     // Getter indeks frame animasi aktif
-    public int getFrameIndex() {
-        return frameIndex;
+    public int getFrameIdx() {
+        return frameIdx;
+    }
+
+    // Jumlah frame pada satu siklus animasi busa air
+    public int getTotalFrames() {
+        return TOTAL_FRAMES;
     }
 
     // Setter indeks frame animasi aktif (di-modulo totalFrames agar selalu dalam rentang valid)
-    public void setFrameIndex(int frameIndex) {
-        this.frameIndex = Math.abs(frameIndex) % TOTAL_FRAMES;
+    public void setFrameIdx(int frameIdx) {
+        this.frameIdx = Math.abs(frameIdx) % TOTAL_FRAMES;
     }
 }

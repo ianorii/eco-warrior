@@ -214,8 +214,8 @@ public class TiledMap {
                         int screenY = r * tileHeight - 32;
 
                         // Variasi frame awal agar gelombang bergerak dinamis
-                        int initialFrame = (c * 3 + r * 5) % WaterFoam.TOTAL_FRAMES;
-                        waterFoamSprites.add(new WaterFoam(screenX, screenY, initialFrame));
+                        int initialFrameIdx = (c * 3 + r * 5) % WaterFoam.TOTAL_FRAMES;
+                        waterFoamSprites.add(new WaterFoam(screenX, screenY, initialFrameIdx));
                     }
                 }
             }
@@ -268,9 +268,9 @@ public class TiledMap {
 
                                 int screenX = c * tileWidth;
                                 int screenY = r * tileHeight;
-                                int initialFrame = (c + r) % Tree.TOTAL_FRAMES;
+                                int initialFrameIdx = (c + r) % Tree.TOTAL_FRAMES;
 
-                                treeSprites.add(new Tree(treeType, screenX, screenY, width, height, initialFrame));
+                                treeSprites.add(new Tree(treeType, screenX, screenY, width, height, initialFrameIdx));
                             }
                         }
                     }
