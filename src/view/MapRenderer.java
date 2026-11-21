@@ -40,6 +40,14 @@ public class MapRenderer {
     private final Map<Character.Animation, BufferedImage> characterImages = new EnumMap<>(Character.Animation.class);
     private BufferedImage waterFoamImage;
 
+    // Sprite sheet karakter per arah dan aksi
+    private BufferedImage characterIdleRight;
+    private BufferedImage characterIdleLeft;
+    private BufferedImage characterRunRight;
+    private BufferedImage characterRunLeft;
+    private BufferedImage characterAttackRight;
+    private BufferedImage characterAttackLeft;
+
     /**
      * Constructor : menyimpan referensi model dan memuat seluruh gambar yang dibutuhkan.
      *
@@ -73,12 +81,51 @@ public class MapRenderer {
     }
 
     /**
-     * Memuat sprite sheet animasi karakter (Warrior Blue).
+     * Memuat sprite sheet animasi karakter (hadapan kanan dan kiri) dari config.
      */
     private void loadCharacterImages() {
-        characterImages.put(Character.Animation.IDLE, loadImage(GameConfig.get("game.characterIdle")));
-        characterImages.put(Character.Animation.RUN, loadImage(GameConfig.get("game.characterRun")));
-        characterImages.put(Character.Animation.ATTACK, loadImage(GameConfig.get("game.characterAttack")));
+        String base = GameConfig.get("game.character");
+        if (base == null || base.isBlank()) {
+            base = "assets/image/Units/Blue Units/Warrior/";
+        }
+
+        // Jalur sprite hadap kanan
+        String idleRightPath = GameConfig.get("game.characterIdleRight");
+        if (idleRightPath == null || idleRightPath.isBlank()) idleRightPath = base + "Warrior_Idle.png";
+
+        String runRightPath = GameConfig.get("game.characterRunRight");
+        if (runRightPath == null || runRightPath.isBlank()) runRightPath = GameConfig.get("game.characterRun");
+        if (runRightPath == null || runRightPath.isBlank()) runRightPath = base + "Warrior_Run.png";
+
+        String attackRightPath = GameConfig.get("game.characterAttackRight");
+        if (attackRightPath == null || attackRightPath.isBlank()) attackRightPath = GameConfig.get("game.characterAttack");
+        if (attackRightPath == null || attackRightPath.isBlank()) attackRightPath = base + "Warrior_Attack1.png";
+
+        // Jalur sprite hadap kiri (hasil mirror)
+        String idleLeftPath = GameConfig.get("game.characterIdleLeft");
+        if (idleLeftPath == null || idleLeftPath.isBlank()) idleLeftPath = base + "Warrior_IdleLeft.png";
+
+        String runLeftPath = GameConfig.get("game.characterRunLeft");
+        if (runLeftPath == null || runLeftPath.isBlank()) runLeftPath = base + "Warrior_RunLeft.png";
+
+        String attackLeftPath = GameConfig.get("game.characterAttackLeft");
+        if (attackLeftPath == null || attackLeftPath.isBlank()) attackLeftPath = base + "Warrior_Attack1Left.png";
+
+        // Muat gambar ke memori
+        characterIdleRight = loadImage(idleRightPath);
+        characterIdleLeft = loadImage(idleLeftPath);
+        characterRunRight = loadImage(runRightPath);
+        characterRunLeft = loadImage(runLeftPath);
+        characterAttackRight = loadImage(attackRightPath);
+        characterAttackLeft = loadImage(attackLeftPath);
+
+        // Petakan ke enum animasi
+        characterImages.put(Character.Animation.IDLE, characterIdleRight);
+        characterImages.put(Character.Animation.IDLE_LEFT, characterIdleLeft);
+        characterImages.put(Character.Animation.RUN, characterRunRight);
+        characterImages.put(Character.Animation.RUN_LEFT, characterRunLeft);
+        characterImages.put(Character.Animation.ATTACK, characterAttackRight);
+        characterImages.put(Character.Animation.ATTACK_LEFT, characterAttackLeft);
     }
 
     /**
@@ -203,6 +250,36 @@ public class MapRenderer {
      */
     public BufferedImage getCharacterImage(Character.Animation animation) {
         return characterImages.get(animation);
+    }
+
+    // Getter sprite sheet karakter idle kanan
+    public BufferedImage getCharacterIdleRight() {
+        return characterIdleRight;
+    }
+
+    // Getter sprite sheet karakter idle kiri
+    public BufferedImage getCharacterIdleLeft() {
+        return characterIdleLeft;
+    }
+
+    // Getter sprite sheet karakter lari kanan
+    public BufferedImage getCharacterRunRight() {
+        return characterRunRight;
+    }
+
+    // Getter sprite sheet karakter lari kiri
+    public BufferedImage getCharacterRunLeft() {
+        return characterRunLeft;
+    }
+
+    // Getter sprite sheet karakter serang kanan
+    public BufferedImage getCharacterAttackRight() {
+        return characterAttackRight;
+    }
+
+    // Getter sprite sheet karakter serang kiri
+    public BufferedImage getCharacterAttackLeft() {
+        return characterAttackLeft;
     }
 
     /**

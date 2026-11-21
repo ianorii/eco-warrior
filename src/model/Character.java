@@ -3,49 +3,55 @@ Project    : Eco Warrior
 Filename   : Character.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Model state karakter (posisi koordinat di layar, jenis animasi,
-             frame animasi aktif, dan pergerakan). Class ini murni model data
-             tanpa logika rendering grafis.
+Description: Model data state karakter (posisi koordinat di layar, jenis animasi,
+             frame animasi aktif, dan pergerakan)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package model;
 
 public class Character {
     public enum Animation {
-        IDLE(8, 100),
-        RUN(6, 100),
-        ATTACK(4, 100);
+        IDLE(8, 100, false),
+        IDLE_LEFT(8, 100, true),
+        RUN(6, 100, false),
+        RUN_LEFT(6, 100, true),
+        ATTACK(4, 100, false),
+        ATTACK_LEFT(4, 100, true);
 
-        private final int totalFrames;
-        private final int frameDurationMs;
+        private final int totalFrames;      // Jumlah frame dalam satu siklus animasi
+        private final int frameDurationMs;  // Durasi tiap frame (milidetik)
+        private final boolean reversed;     // True jika potongan frame dibaca terbalik dari kanan ke kiri
 
         Animation(int totalFrames, int frameDurationMs) {
-            this.totalFrames = totalFrames;
-            this.frameDurationMs = frameDurationMs;
+            this(totalFrames, frameDurationMs, false);
         }
 
-        // Getter jumlah total frame pada animasi ini
+        Animation(int totalFrames, int frameDurationMs, boolean reversed) {
+            this.totalFrames = totalFrames;
+            this.frameDurationMs = frameDurationMs;
+            this.reversed = reversed;
+        }
+
+        // Getter total frame animasi
         public int getTotalFrames() {
             return totalFrames;
         }
 
-        // Getter durasi tiap frame dalam milidetik
+        // Getter durasi tiap frame (ms)
         public int getFrameDurationMs() {
             return frameDurationMs;
         }
+
+        // Getter status pembacaan frame terbalik
+        public boolean isReversed() {
+            return reversed;
+        }
     }
 
-    // Posisi koordinat karakter di layar (dalam piksel)
-    private int x, y;
-
-    // Animasi aktif saat ini
-    private Animation animation = Animation.IDLE;
-
-    // Indeks frame animasi aktif saat ini
-    private int frameIdx = 0;
-
-    // Akumulasi waktu untuk pergantian frame (dalam milidetik)
-    private int frameTimerMs = 0;
+    private int x, y;                           // Posisi koordinat karakter di layar
+    private Animation animation = Animation.IDLE; // Animasi karakter yang sedang aktif
+    private int frameIdx = 0;                   // Indeks frame animasi yang sedang berjalan
+    private int frameTimerMs = 0;               // Akumulasi waktu transisi frame (ms)
 
     /**
      * Constructor default : inisialisasi karakter pada koordinat (0, 0).
@@ -78,9 +84,9 @@ public class Character {
     }
 
     /**
-     * Mengganti animasi aktif dan mengulang frame dari awal.
+     * Mengganti animasi aktif dan mereset frame ke awal.
      *
-     * @param animation animasi baru (null diabaikan)
+     * @param animation jenis animasi baru
      */
     public void setAnimation(Animation animation) {
         if (animation != null && this.animation != animation) {
@@ -91,14 +97,14 @@ public class Character {
     }
 
     /**
-     * Memperbarui frame animasi karakter untuk 1 siklus tick.
+     * Memperbarui frame animasi karakter untuk satu siklus tick.
      */
     public void update() {
         update(animation.getFrameDurationMs());
     }
 
     /**
-     * Memperbarui frame animasi berdasarkan waktu yang berlalu.
+     * Memperbarui frame animasi berdasarkan selang waktu yang berlalu.
      *
      * @param deltaMs waktu berlalu sejak update terakhir (ms)
      */
@@ -120,7 +126,7 @@ public class Character {
         return frameIdx;
     }
 
-    // Setter indeks frame animasi aktif (di-modulo totalFrames agar selalu dalam rentang valid)
+    // Setter indeks frame animasi aktif
     public void setFrameIdx(int frameIdx) {
         this.frameIdx = Math.abs(frameIdx) % animation.getTotalFrames();
     }
@@ -150,11 +156,18 @@ public class Character {
         this.y = y;
     }
 
+    // Getter status apakah karakter sedang menghadap ke kiri
+    public boolean isFacingLeft() {
+        return animation == Animation.IDLE_LEFT ||
+               animation == Animation.RUN_LEFT ||
+               animation == Animation.ATTACK_LEFT;
+    }
+
     /**
-     * Memindahkan posisi karakter sejauh dx dan dy.
+     * Memindahkan posisi karakter sebesar dx dan dy.
      *
-     * @param dx pergeseran horizontal dalam piksel
-     * @param dy pergeseran vertikal dalam piksel
+     * @param dx pergeseran horizontal (pixel)
+     * @param dy pergeseran vertikal (pixel)
      */
     public void move(int dx, int dy) {
         x += dx;

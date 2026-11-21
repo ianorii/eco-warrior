@@ -20,11 +20,11 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 public class GamePresenter {
-    private static final int ANIM_FPS = 10;                            // Seluruh animasi berjalan 10 FPS
-    private static final long ANIM_PERIOD_MS = 1000 / ANIM_FPS;        // 100 ms per tick
-    private static final int MOVE_SPEED = 10;                          // Kecepatan langkah karakter (pixel per tick)
+    private static final int ANIM_FPS = 10;                            // Animasi berjalan 10 FPS
+    private static final long ANIM_PERIOD_MS = 1000 / ANIM_FPS;        // Periode per tick (100 ms)
+    private static final int MOVE_SPEED = 8;                           // Kecepatan langkah karakter (pixel per tick)
 
-    private GameView view;                            // View (interface) yang dikendalikan presenter
+    private GameView view;                            // View yang dikendalikan presenter
     private TiledMap model;                           // Model peta dan kumpulan sprite lingkungan
     private Character character;                      // Model karakter pemain
     private ScheduledExecutorService animScheduler;   // Penjadwal siklus animasi
@@ -37,11 +37,14 @@ public class GamePresenter {
     private boolean keyRight = false;
     private boolean keyAttack = false;
 
+    // Arah hadap horizontal karakter (true = menghadap ke kiri)
+    private boolean facingLeft = false;
+
     /**
      * Constructor : menghubungkan presenter dengan view dan map model,
      * membuat karakter pada posisi default daratan, serta memulai timer animasi.
      *
-     * @param view  view halaman permainan (implementasi GameView)
+     * @param view  view halaman permainan
      * @param model objek peta permainan TiledMap
      */
     public GamePresenter(GameView view, TiledMap model) {
@@ -86,7 +89,6 @@ public class GamePresenter {
 
     /**
      * Satu siklus animasi : perbarui pergerakan, model peta, dan karakter lalu minta view menggambar ulang.
-     * Pergerakan HANYA dihitung di sini agar kecepatan konstan dan tidak terpengaruh auto-repeat OS.
      */
     private void tick() {
         if (model != null) {
@@ -102,16 +104,22 @@ public class GamePresenter {
     }
 
     /**
-     * Memperbarui posisi koordinat dan animasi karakter berdasarkan tombol yang aktif ditekan.
-     * Dipanggil secara periodik oleh tick().
+     * Memperbarui posisi koordinat dan animasi karakter berdasarkan tombol aktif.
      */
     private void updateMovement() {
         if (character == null) return;
 
-        // Prioritas animasi serangan
+        // Aksi serangan
         if (keyAttack) {
-            character.setAnimation(Character.Animation.ATTACK);
+            character.setAnimation(facingLeft ? Character.Animation.ATTACK_LEFT : Character.Animation.ATTACK);
             return;
+        }
+
+        // Perbarui arah hadap saat tombol horizontal ditekan
+        if (keyLeft && !keyRight) {
+            facingLeft = true;
+        } else if (keyRight && !keyLeft) {
+            facingLeft = false;
         }
 
         int dx = 0;
@@ -133,11 +141,13 @@ public class GamePresenter {
 
             character.setX(newX);
             character.setY(newY);
-            character.setAnimation(Character.Animation.RUN);
+
+            character.setAnimation(facingLeft ? Character.Animation.RUN_LEFT : Character.Animation.RUN);
         } else {
-            // Jika tidak ada tombol arah ditekan dan tidak sedang menyerang, kembali ke animasi IDLE
-            if (character.getAnimation() != Character.Animation.IDLE) {
-                character.setAnimation(Character.Animation.IDLE);
+            // Kembali ke animasi idle sesuai arah hadap karakter
+            Character.Animation targetIdle = facingLeft ? Character.Animation.IDLE_LEFT : Character.Animation.IDLE;
+            if (character.getAnimation() != targetIdle) {
+                character.setAnimation(targetIdle);
             }
         }
     }
@@ -167,7 +177,6 @@ public class GamePresenter {
 
     /**
      * Menangani input tombol ditekan dari view.
-     * Hanya mencatat state boolean agar pergerakan tidak berakselerasi karena auto-repeat OS.
      *
      * @param keyCode kode tombol keyboard (KeyEvent.VK_*)
      */
@@ -184,10 +193,12 @@ public class GamePresenter {
             case KeyEvent.VK_A:
             case KeyEvent.VK_LEFT:
                 keyLeft = true;
+                facingLeft = true;
                 break;
             case KeyEvent.VK_D:
             case KeyEvent.VK_RIGHT:
                 keyRight = true;
+                facingLeft = false;
                 break;
             case KeyEvent.VK_SPACE:
             case KeyEvent.VK_J:
@@ -229,9 +240,9 @@ public class GamePresenter {
                 break;
         }
 
-        // Jika semua tombol arah sudah dilepas, langsung kembalikan ke animasi IDLE
+        // Jika semua tombol dilepas, kembalikan animasi ke IDLE sesuai arah hadap
         if (!keyUp && !keyDown && !keyLeft && !keyRight && !keyAttack && character != null) {
-            character.setAnimation(Character.Animation.IDLE);
+            character.setAnimation(facingLeft ? Character.Animation.IDLE_LEFT : Character.Animation.IDLE);
             if (view != null) {
                 view.refresh();
             }

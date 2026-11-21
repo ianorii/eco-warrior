@@ -4,8 +4,8 @@ Filename   : CharacterRenderer.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
 Description: Renderer karakter di sisi view. Menggambar frame animasi aktif
-             dari sprite sheet ke posisi karakter di layar. Detail pemotongan
-             sprite sheet didelegasikan ke SpriteRenderer.
+             dari sprite sheet ke posisi karakter di layar. Mendukung pembacaan
+             terbalik dari kanan ke kiri untuk sprite sheet hadap kiri.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package view;
@@ -23,13 +23,28 @@ public final class CharacterRenderer {
 
     /**
      * Menggambar karakter dengan sprite sheet milik animasi yang sedang aktif.
-     * Sheet diasumsikan berisi frame berjajar horizontal (satu baris).
      *
      * @param g2d       objek grafis tujuan
      * @param character state karakter yang akan digambar
-     * @param sheet     sprite sheet untuk animasi aktif (IDLE/RUN/ATTACK)
+     * @param sheet     sprite sheet untuk animasi aktif
      */
     public static void draw(Graphics2D g2d, Character character, BufferedImage sheet) {
+        if (character == null || sheet == null) return;
+
+        Character.Animation animation = character.getAnimation();
+        boolean reversed = (animation != null && animation.isReversed());
+        draw(g2d, character, sheet, reversed);
+    }
+
+    /**
+     * Menggambar karakter dengan opsi arah pembacaan frame sprite.
+     *
+     * @param g2d       objek grafis tujuan
+     * @param character state karakter yang akan digambar
+     * @param sheet     sprite sheet yang akan digambar
+     * @param reversed  true jika potongan frame dibaca dari kanan ke kiri
+     */
+    public static void draw(Graphics2D g2d, Character character, BufferedImage sheet, boolean reversed) {
         if (character == null || sheet == null) return;
 
         Character.Animation animation = character.getAnimation();
@@ -40,9 +55,15 @@ public final class CharacterRenderer {
         int frameWidth = sheet.getWidth() / totalFrames;
         int frameHeight = sheet.getHeight();
 
+        int frameCol = character.getFrameIdx();
+        // Balik urutan kolom untuk sprite sheet hasil mirror
+        if (reversed) {
+            frameCol = (totalFrames - 1) - frameCol;
+        }
+
         SpriteRenderer.drawFrame(
             g2d, sheet,
-            character.getFrameIdx(), 0,
+            frameCol, 0,
             frameWidth, frameHeight,
             character.getX(), character.getY(),
             frameWidth, frameHeight
