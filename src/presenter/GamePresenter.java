@@ -36,10 +36,9 @@ public class GamePresenter {
         this.view = view;
         this.model = model;
 
-        // Pasangkan presenter ke view dan terapkan kursor permainan
+        // Pasangkan presenter ke view
         if (view != null) {
             view.setPresenter(this);
-            view.changeCursor(GameView.JenisCursor.NORMAL);
         }
 
         // Inisialisasi dan jalankan timer animasi

@@ -11,12 +11,6 @@ Description: Interface (port) view halaman permainan. Presenter hanya
 package presenter;
 
 public interface GameView {
-    enum JenisCursor {
-            NORMAL,
-            GALI_GROUND,
-            SERANG
-    }
-
     /**
      * Menghubungkan presenter dengan view.
      *
@@ -29,11 +23,4 @@ public interface GameView {
      * Implementasi Swing cukup memanggil repaint().
      */
     void refresh();
-
-    /**
-     * Mengubah jenis kursor yang ditampilkan view.
-     *
-     * @param jenis jenis kursor yang diinginkan
-     */
-    void changeCursor(JenisCursor jenis);
 }
