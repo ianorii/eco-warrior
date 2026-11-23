@@ -40,6 +40,15 @@ public class GamePresenter {
     // Arah hadap horizontal karakter (true = menghadap ke kiri)
     private boolean facingLeft = false;
 
+    // Region aktif tempat karakter berdiri (1 = Walkable1, 2 = Walkable2, 3 = Walkable3, 99 = Connect)
+    private int activeRegion = TiledMap.REGION_NONE;
+
+    // State serangan bergantian (1 = Serangan 1, 2 = Serangan 2)
+    private int attackIndex = 1;               // Urutan serangan aktif/berikutnya (1 atau 2)
+    private boolean isAttacking = false;       // True jika karakter sedang mengeksekusi animasi serangan
+    private int attackTicks = 0;               // Durasi tick serangan saat ini (1 tick = 1 frame)
+    private boolean attackComboQueued = false; // Antrean serangan jika tombol ditekan beruntun saat menyerang
+
     /**
      * Constructor : menghubungkan presenter dengan view dan map model,
      * membuat karakter pada posisi default daratan, serta memulai timer animasi.
@@ -62,6 +71,18 @@ public class GamePresenter {
         this.view = view;
         this.model = model;
         this.character = (character != null) ? character : new Character(320, 260);
+
+        // Jika peta memiliki layer walkable dan posisi awal tidak berada di area walkable,
+        // cari posisi walkable terdekat agar karakter tidak terjebak
+        if (this.model != null && this.model.hasWalkableLayer()) {
+            this.activeRegion = this.model.getPixelRegion(this.character.getX() + 48, this.character.getY() + 63);
+            if (this.activeRegion == TiledMap.REGION_NONE) {
+                int[] safePos = this.model.findNearestWalkablePosition(this.character.getX(), this.character.getY());
+                this.character.setX(safePos[0]);
+                this.character.setY(safePos[1]);
+                this.activeRegion = this.model.getPixelRegion(this.character.getX() + 48, this.character.getY() + 63);
+            }
+        }
 
         // Pasangkan presenter ke view
         if (view != null) {
@@ -104,14 +125,59 @@ public class GamePresenter {
     }
 
     /**
+     * Memulai satu siklus animasi serangan secara bergantian (serangan 1 <-> serangan 2).
+     */
+    private void startAttack() {
+        if (character == null) return;
+        isAttacking = true;
+        attackTicks = 0;
+        attackComboQueued = false;
+
+        Character.Animation anim;
+        if (attackIndex == 1) {
+            anim = facingLeft ? Character.Animation.ATTACK1_LEFT : Character.Animation.ATTACK1;
+            attackIndex = 2; // Serangan berikutnya adalah serangan 2
+        } else {
+            anim = facingLeft ? Character.Animation.ATTACK2_LEFT : Character.Animation.ATTACK2;
+            attackIndex = 1; // Serangan berikutnya kembali ke serangan 1
+        }
+
+        character.setAnimation(anim);
+        character.setFrameIdx(0);
+    }
+
+    /**
      * Memperbarui posisi koordinat dan animasi karakter berdasarkan tombol aktif.
      */
     private void updateMovement() {
         if (character == null) return;
 
-        // Aksi serangan
+        // Penanganan animasi serangan
+        if (isAttacking) {
+            attackTicks++;
+            // Setiap animasi serangan memiliki 4 frame (4 tick @ 100ms)
+            if (attackTicks >= 4) {
+                if (keyAttack || attackComboQueued) {
+                    // Lanjutkan ke serangan berikutnya secara bergantian
+                    startAttack();
+                } else {
+                    // Siklus serangan selesai, kembalikan ke status bergerak atau diam
+                    isAttacking = false;
+                    attackTicks = 0;
+                    attackComboQueued = false;
+                    if (keyUp || keyDown || keyLeft || keyRight) {
+                        character.setAnimation(facingLeft ? Character.Animation.RUN_LEFT : Character.Animation.RUN);
+                    } else {
+                        character.setAnimation(facingLeft ? Character.Animation.IDLE_LEFT : Character.Animation.IDLE);
+                    }
+                }
+            }
+            return;
+        }
+
+        // Pemicu serangan jika tombol serang aktif dan belum mulai menyerang
         if (keyAttack) {
-            character.setAnimation(facingLeft ? Character.Animation.ATTACK_LEFT : Character.Animation.ATTACK);
+            startAttack();
             return;
         }
 
@@ -130,17 +196,44 @@ public class GamePresenter {
         if (keyRight) dx += MOVE_SPEED;
 
         if (dx != 0 || dy != 0) {
-            int newX = character.getX() + dx;
-            int newY = character.getY() + dy;
+            int currentX = character.getX();
+            int currentY = character.getY();
 
             // Batasi agar karakter tidak keluar dari batas layar
             int maxW = (model != null) ? model.getScreenWidth() - 96 : 1024 - 96;
             int maxH = (model != null) ? model.getScreenHeight() - 96 : 768 - 96;
-            newX = Math.max(0, Math.min(maxW, newX));
-            newY = Math.max(0, Math.min(maxH, newY));
 
-            character.setX(newX);
-            character.setY(newY);
+            int stepX = Integer.signum(dx);
+            int stepY = Integer.signum(dy);
+
+            // Gerak bertahap pada sumbu X (mendukung sliding di tepi rintangan dan tangga)
+            for (int i = 0; i < Math.abs(dx); i++) {
+                int nextX = currentX + stepX;
+                if (nextX >= 0 && nextX <= maxW && (model == null || model.isCharacterMoveAllowed(nextX, currentY, activeRegion))) {
+                    currentX = nextX;
+                    if (model != null) {
+                        activeRegion = model.resolveActiveRegion(currentX, currentY, activeRegion);
+                    }
+                } else {
+                    break;
+                }
+            }
+
+            // Gerak bertahap pada sumbu Y (mendukung sliding di tepi rintangan dan tangga)
+            for (int i = 0; i < Math.abs(dy); i++) {
+                int nextY = currentY + stepY;
+                if (nextY >= 0 && nextY <= maxH && (model == null || model.isCharacterMoveAllowed(currentX, nextY, activeRegion))) {
+                    currentY = nextY;
+                    if (model != null) {
+                        activeRegion = model.resolveActiveRegion(currentX, currentY, activeRegion);
+                    }
+                } else {
+                    break;
+                }
+            }
+
+            character.setX(currentX);
+            character.setY(currentY);
 
             character.setAnimation(facingLeft ? Character.Animation.RUN_LEFT : Character.Animation.RUN);
         } else {
@@ -203,6 +296,11 @@ public class GamePresenter {
             case KeyEvent.VK_SPACE:
             case KeyEvent.VK_J:
                 keyAttack = true;
+                if (!isAttacking) {
+                    startAttack();
+                } else {
+                    attackComboQueued = true;
+                }
                 break;
             default:
                 break;
@@ -240,8 +338,8 @@ public class GamePresenter {
                 break;
         }
 
-        // Jika semua tombol dilepas, kembalikan animasi ke IDLE sesuai arah hadap
-        if (!keyUp && !keyDown && !keyLeft && !keyRight && !keyAttack && character != null) {
+        // Jika semua tombol dilepas dan tidak sedang menyerang, kembalikan animasi ke IDLE sesuai arah hadap
+        if (!keyUp && !keyDown && !keyLeft && !keyRight && !keyAttack && !isAttacking && character != null) {
             character.setAnimation(facingLeft ? Character.Animation.IDLE_LEFT : Character.Animation.IDLE);
             if (view != null) {
                 view.refresh();
@@ -306,5 +404,30 @@ public class GamePresenter {
     // Setter view
     public void setView(GameView view) {
         this.view = view;
+    }
+
+    // Getter region aktif karakter saat ini
+    public int getActiveRegion() {
+        return activeRegion;
+    }
+
+    // Setter region aktif karakter
+    public void setActiveRegion(int activeRegion) {
+        this.activeRegion = activeRegion;
+    }
+
+    // Getter urutan serangan berikutnya (1 atau 2)
+    public int getAttackIndex() {
+        return attackIndex;
+    }
+
+    // Setter urutan serangan
+    public void setAttackIndex(int attackIndex) {
+        this.attackIndex = attackIndex;
+    }
+
+    // Getter status apakah animasi serangan sedang berlangsung
+    public boolean isAttacking() {
+        return isAttacking;
     }
 }

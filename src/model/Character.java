@@ -16,7 +16,11 @@ public class Character {
         RUN(6, 100, false),
         RUN_LEFT(6, 100, true),
         ATTACK(4, 100, false),
-        ATTACK_LEFT(4, 100, true);
+        ATTACK_LEFT(4, 100, true),
+        ATTACK1(4, 100, false),
+        ATTACK1_LEFT(4, 100, true),
+        ATTACK2(4, 100, false),
+        ATTACK2_LEFT(4, 100, true);
 
         private final int totalFrames;      // Jumlah frame dalam satu siklus animasi
         private final int frameDurationMs;  // Durasi tiap frame (milidetik)
@@ -160,7 +164,19 @@ public class Character {
     public boolean isFacingLeft() {
         return animation == Animation.IDLE_LEFT ||
                animation == Animation.RUN_LEFT ||
-               animation == Animation.ATTACK_LEFT;
+               animation == Animation.ATTACK_LEFT ||
+               animation == Animation.ATTACK1_LEFT ||
+               animation == Animation.ATTACK2_LEFT;
+    }
+
+    // Getter status apakah karakter sedang dalam animasi menyerang
+    public boolean isAttacking() {
+        return animation == Animation.ATTACK ||
+               animation == Animation.ATTACK_LEFT ||
+               animation == Animation.ATTACK1 ||
+               animation == Animation.ATTACK1_LEFT ||
+               animation == Animation.ATTACK2 ||
+               animation == Animation.ATTACK2_LEFT;
     }
 
     /**

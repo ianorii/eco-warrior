@@ -47,6 +47,10 @@ public class MapRenderer {
     private BufferedImage characterRunLeft;
     private BufferedImage characterAttackRight;
     private BufferedImage characterAttackLeft;
+    private BufferedImage characterAttackRight1;
+    private BufferedImage characterAttackRight2;
+    private BufferedImage characterAttackLeft1;
+    private BufferedImage characterAttackLeft2;
 
     /**
      * Constructor : menyimpan referensi model dan memuat seluruh gambar yang dibutuhkan.
@@ -97,9 +101,16 @@ public class MapRenderer {
         if (runRightPath == null || runRightPath.isBlank()) runRightPath = GameConfig.get("game.characterRun");
         if (runRightPath == null || runRightPath.isBlank()) runRightPath = base + "Warrior_Run.png";
 
-        String attackRightPath = GameConfig.get("game.characterAttackRight");
-        if (attackRightPath == null || attackRightPath.isBlank()) attackRightPath = GameConfig.get("game.characterAttack");
-        if (attackRightPath == null || attackRightPath.isBlank()) attackRightPath = base + "Warrior_Attack1.png";
+        // Jalur sprite serangan 1 hadap kanan
+        String attackRight1Path = GameConfig.get("game.characterAttackRight1");
+        if (attackRight1Path == null || attackRight1Path.isBlank()) attackRight1Path = GameConfig.get("game.characterAttackRight");
+        if (attackRight1Path == null || attackRight1Path.isBlank()) attackRight1Path = GameConfig.get("game.characterAttack");
+        if (attackRight1Path == null || attackRight1Path.isBlank()) attackRight1Path = base + "Warrior_Attack1.png";
+
+        // Jalur sprite serangan 2 hadap kanan (dukung typo game.characterAttackRigh2)
+        String attackRight2Path = GameConfig.get("game.characterAttackRight2");
+        if (attackRight2Path == null || attackRight2Path.isBlank()) attackRight2Path = GameConfig.get("game.characterAttackRigh2");
+        if (attackRight2Path == null || attackRight2Path.isBlank()) attackRight2Path = base + "Warrior_Attack2.png";
 
         // Jalur sprite hadap kiri (hasil mirror)
         String idleLeftPath = GameConfig.get("game.characterIdleLeft");
@@ -108,24 +119,40 @@ public class MapRenderer {
         String runLeftPath = GameConfig.get("game.characterRunLeft");
         if (runLeftPath == null || runLeftPath.isBlank()) runLeftPath = base + "Warrior_RunLeft.png";
 
-        String attackLeftPath = GameConfig.get("game.characterAttackLeft");
-        if (attackLeftPath == null || attackLeftPath.isBlank()) attackLeftPath = base + "Warrior_Attack1Left.png";
+        // Jalur sprite serangan 1 hadap kiri
+        String attackLeft1Path = GameConfig.get("game.characterAttackLeft1");
+        if (attackLeft1Path == null || attackLeft1Path.isBlank()) attackLeft1Path = GameConfig.get("game.characterAttackLeft");
+        if (attackLeft1Path == null || attackLeft1Path.isBlank()) attackLeft1Path = base + "Warrior_Attack1Left.png";
+
+        // Jalur sprite serangan 2 hadap kiri
+        String attackLeft2Path = GameConfig.get("game.characterAttackLeft2");
+        if (attackLeft2Path == null || attackLeft2Path.isBlank()) attackLeft2Path = base + "Warrior_Attack2Left.png";
 
         // Muat gambar ke memori
         characterIdleRight = loadImage(idleRightPath);
         characterIdleLeft = loadImage(idleLeftPath);
         characterRunRight = loadImage(runRightPath);
         characterRunLeft = loadImage(runLeftPath);
-        characterAttackRight = loadImage(attackRightPath);
-        characterAttackLeft = loadImage(attackLeftPath);
+        characterAttackRight1 = loadImage(attackRight1Path);
+        characterAttackRight2 = loadImage(attackRight2Path);
+        characterAttackLeft1 = loadImage(attackLeft1Path);
+        characterAttackLeft2 = loadImage(attackLeft2Path);
+
+        // Fallback backward-compatibility
+        characterAttackRight = characterAttackRight1;
+        characterAttackLeft = characterAttackLeft1;
 
         // Petakan ke enum animasi
         characterImages.put(Character.Animation.IDLE, characterIdleRight);
         characterImages.put(Character.Animation.IDLE_LEFT, characterIdleLeft);
         characterImages.put(Character.Animation.RUN, characterRunRight);
         characterImages.put(Character.Animation.RUN_LEFT, characterRunLeft);
-        characterImages.put(Character.Animation.ATTACK, characterAttackRight);
-        characterImages.put(Character.Animation.ATTACK_LEFT, characterAttackLeft);
+        characterImages.put(Character.Animation.ATTACK, characterAttackRight1);
+        characterImages.put(Character.Animation.ATTACK_LEFT, characterAttackLeft1);
+        characterImages.put(Character.Animation.ATTACK1, characterAttackRight1);
+        characterImages.put(Character.Animation.ATTACK1_LEFT, characterAttackLeft1);
+        characterImages.put(Character.Animation.ATTACK2, characterAttackRight2);
+        characterImages.put(Character.Animation.ATTACK2_LEFT, characterAttackLeft2);
     }
 
     /**
@@ -176,9 +203,12 @@ public class MapRenderer {
 
         List<Layer> layers = map.getLayers();
 
-        // 1. Gambar layer dasar air
+        // 1. Gambar layer dasar air (abaikan jika layer tersebut adalah layer navigasi/walkable/connect)
         if (!layers.isEmpty()) {
-            drawTileLayer(g2d, layers.get(0));
+            Layer baseLayer = layers.get(0);
+            if (!isNavOrCollisionLayer(baseLayer.name)) {
+                drawTileLayer(g2d, baseLayer);
+            }
         }
 
         // 2. Gambar efek sprite busa air
@@ -193,6 +223,11 @@ public class MapRenderer {
 
             // Layer "water foam" sudah digambar sebagai sprite animasi
             if (name.trim().equalsIgnoreCase("water foam")) {
+                continue;
+            }
+
+            // Layer navigasi ("walkable1/2/3", "connect", dll) hanya untuk logika pergerakan, tidak digambar
+            if (isNavOrCollisionLayer(name)) {
                 continue;
             }
 
@@ -272,14 +307,34 @@ public class MapRenderer {
         return characterRunLeft;
     }
 
-    // Getter sprite sheet karakter serang kanan
+    // Getter sprite sheet karakter serang kanan (default / serangan 1)
     public BufferedImage getCharacterAttackRight() {
         return characterAttackRight;
     }
 
-    // Getter sprite sheet karakter serang kiri
+    // Getter sprite sheet karakter serang kiri (default / serangan 1)
     public BufferedImage getCharacterAttackLeft() {
         return characterAttackLeft;
+    }
+
+    // Getter sprite sheet karakter serang 1 kanan
+    public BufferedImage getCharacterAttackRight1() {
+        return characterAttackRight1;
+    }
+
+    // Getter sprite sheet karakter serang 2 kanan
+    public BufferedImage getCharacterAttackRight2() {
+        return characterAttackRight2;
+    }
+
+    // Getter sprite sheet karakter serang 1 kiri
+    public BufferedImage getCharacterAttackLeft1() {
+        return characterAttackLeft1;
+    }
+
+    // Getter sprite sheet karakter serang 2 kiri
+    public BufferedImage getCharacterAttackLeft2() {
+        return characterAttackLeft2;
     }
 
     /**
@@ -360,5 +415,15 @@ public class MapRenderer {
             else break;
         }
         return found;
+    }
+
+    /**
+     * Memeriksa apakah layer merupakan layer navigasi/collision (walkable, connect)
+     * yang tidak perlu digambar dengan aset ke layar.
+     */
+    private boolean isNavOrCollisionLayer(String name) {
+        if (name == null) return false;
+        String s = name.trim().toLowerCase();
+        return s.startsWith("walkab") || s.startsWith("connect");
     }
 }

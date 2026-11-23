@@ -28,9 +28,17 @@ public class TiledMap {
     // Ukuran satu tile dalam satuan piksel
     public int tileWidth, tileHeight;
 
+    // Konstanta penanda region
+    public static final int REGION_NONE = 0;
+    public static final int REGION_CONNECT = 99;
+
     // Struktur penyimpanan layer dan tileset
     private List<Layer> layers = new ArrayList<>();
     private List<Tileset> tilesets = new ArrayList<>();
+
+    // State layer navigasi/walkable (region 1 = Walkable1, 2 = Walkable2, 3 = Walkable3, 99 = Connect)
+    private boolean hasWalkableLayer = false;
+    private int[] regionGrid;
 
     // Kumpulan state sprite animasi (efek busa air & pohon)
     private List<WaterFoam> waterFoamSprites = new ArrayList<>();
@@ -128,25 +136,59 @@ public class TiledMap {
             }
 
             // 4. Baca semua layer secara berurutan beserta nama dan datanya
-            String layersBlock = extractBlock(content, "\"layers\"\\s*:\\s*\\[", "\\]\\s*,\\s*\"next");
+            String layersBlock = extractArrayBlock(content, "\"layers\"");
+            if (layersBlock.isEmpty()) {
+                layersBlock = extractBlock(content, "\"layers\"\\s*:\\s*\\[", "\\]\\s*,\\s*\"next");
+            }
             if (layersBlock.isEmpty()) {
                 layersBlock = extractBlock(content, "\"layers\"\\s*:\\s*\\[", "\\]");
             }
 
-            Matcher layerObjMatcher = Pattern.compile("\\{([\\s\\S]*?)\\}(?=\\s*,\\s*\\{|\\s*$)").matcher(layersBlock);
-            while (layerObjMatcher.find()) {
-                String lBlock = layerObjMatcher.group(1);
-                String lName = extractString(lBlock, "\"name\"\\s*:\\s*\"([^\"]+)\"");
-                int lId = extractInt(lBlock, "\"id\"\\s*:\\s*(\\d+)");
+            List<String> layerBlocks = extractObjectsFromBlock(layersBlock);
+            if (!layerBlocks.isEmpty()) {
+                for (String lBlock : layerBlocks) {
+                    String lName = extractString(lBlock, "\"name\"\\s*:\\s*\"([^\"]+)\"");
+                    int lId = extractInt(lBlock, "\"id\"\\s*:\\s*(\\d+)");
 
-                String dataStr = extractBlock(lBlock, "\"data\"\\s*:\\s*\\[", "\\]");
-                if (!dataStr.isEmpty()) {
-                    String[] nums = dataStr.split(",");
-                    int[] layerData = new int[nums.length];
-                    for (int i = 0; i < nums.length; i++) {
-                        layerData[i] = Integer.parseInt(nums[i].trim());
+                    String dataStr = extractBlock(lBlock, "\"data\"\\s*:\\s*\\[", "\\]");
+                    if (!dataStr.isEmpty()) {
+                        String[] nums = dataStr.split(",");
+                        int[] layerData = new int[nums.length];
+                        for (int i = 0; i < nums.length; i++) {
+                            layerData[i] = Integer.parseInt(nums[i].trim());
+                        }
+                        layers.add(new Layer(lName, lId, layerData));
+
+                        // Identifikasi layer walkable (Walkable1, Walkabel2, Walkable3) atau Connect
+                        int regionId = parseNavigationLayerRegion(lName);
+                        if (regionId > 0) {
+                            initNavigationGrid(layerData, regionId);
+                        }
                     }
-                    layers.add(new Layer(lName, lId, layerData));
+                }
+            } else {
+                // Fallback menggunakan regex matcher
+                Matcher layerObjMatcher = Pattern.compile("\\{([\\s\\S]*?)\\}(?=\\s*,\\s*\\{|\\s*$)").matcher(layersBlock);
+                while (layerObjMatcher.find()) {
+                    String lBlock = layerObjMatcher.group(1);
+                    String lName = extractString(lBlock, "\"name\"\\s*:\\s*\"([^\"]+)\"");
+                    int lId = extractInt(lBlock, "\"id\"\\s*:\\s*(\\d+)");
+
+                    String dataStr = extractBlock(lBlock, "\"data\"\\s*:\\s*\\[", "\\]");
+                    if (!dataStr.isEmpty()) {
+                        String[] nums = dataStr.split(",");
+                        int[] layerData = new int[nums.length];
+                        for (int i = 0; i < nums.length; i++) {
+                            layerData[i] = Integer.parseInt(nums[i].trim());
+                        }
+                        layers.add(new Layer(lName, lId, layerData));
+
+                        // Identifikasi layer walkable (Walkable1, Walkabel2, Walkable3) atau Connect
+                        int regionId = parseNavigationLayerRegion(lName);
+                        if (regionId > 0) {
+                            initNavigationGrid(layerData, regionId);
+                        }
+                    }
                 }
             }
 
@@ -349,6 +391,292 @@ public class TiledMap {
     private String extractBlock(String text, String startRegex, String endRegex) {
         Matcher m = Pattern.compile(startRegex + "([\\s\\S]*?)" + endRegex).matcher(text);
         return m.find() ? m.group(1) : "";
+    }
+
+    /**
+     * Mengekstrak blok isi array [...] dari suatu key JSON dengan menghitung kedalaman tanda kurung.
+     */
+    private String extractArrayBlock(String text, String key) {
+        int keyIdx = text.indexOf(key);
+        if (keyIdx == -1) return "";
+        int startBracket = text.indexOf('[', keyIdx);
+        if (startBracket == -1) return "";
+        int depth = 0;
+        int endBracket = -1;
+        for (int i = startBracket; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '[') depth++;
+            else if (c == ']') {
+                depth--;
+                if (depth == 0) {
+                    endBracket = i;
+                    break;
+                }
+            }
+        }
+        if (endBracket != -1) {
+            return text.substring(startBracket + 1, endBracket);
+        }
+        return "";
+    }
+
+    /**
+     * Memisahkan objek-objek {...} tingkat pertama di dalam suatu blok array.
+     */
+    private List<String> extractObjectsFromBlock(String block) {
+        List<String> objects = new ArrayList<>();
+        int depth = 0;
+        int startObj = -1;
+        for (int i = 0; i < block.length(); i++) {
+            char c = block.charAt(i);
+            if (c == '{') {
+                if (depth == 0) startObj = i;
+                depth++;
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0 && startObj != -1) {
+                    objects.add(block.substring(startObj + 1, i));
+                    startObj = -1;
+                }
+            }
+        }
+        return objects;
+    }
+
+    /**
+     * Memeriksa dan mengembalikan ID region layer navigasi:
+     * - REGION_CONNECT (99) untuk layer "connect"
+     * - ID numerik (1, 2, 3...) untuk layer "walkable" / "walkabel" (misal Walkable1 -> 1, Walkabel2 -> 2)
+     * - REGION_NONE (0) jika bukan layer navigasi
+     */
+    public static int parseNavigationLayerRegion(String name) {
+        if (name == null) return REGION_NONE;
+        String s = name.trim().toLowerCase();
+        if (s.equals("connect") || s.startsWith("connect")) {
+            return REGION_CONNECT;
+        }
+        Matcher m = Pattern.compile("^walkab(?:le|el)(\\d*).*$").matcher(s);
+        if (m.matches()) {
+            String numStr = m.group(1);
+            if (numStr != null && !numStr.isEmpty()) {
+                try {
+                    return Integer.parseInt(numStr);
+                } catch (NumberFormatException e) {
+                    return 1;
+                }
+            }
+            return 1;
+        }
+        return REGION_NONE;
+    }
+
+    /**
+     * Menginisialisasi/memperbarui grid region navigasi dari data layer.
+     */
+    private void initNavigationGrid(int[] layerData, int regionId) {
+        hasWalkableLayer = true;
+        if (regionGrid == null) {
+            regionGrid = new int[mapWidth * mapHeight];
+        }
+        for (int i = 0; i < layerData.length && i < regionGrid.length; i++) {
+            if ((layerData[i] & 0x1FFFFFFF) > 0) {
+                regionGrid[i] = regionId;
+            }
+        }
+    }
+
+    /**
+     * Mengecek apakah layer walkable/connect aktif terdeteksi pada peta.
+     */
+    public boolean hasWalkableLayer() {
+        return hasWalkableLayer;
+    }
+
+    /**
+     * Mengambil ID region tile pada koordinat (col, row).
+     */
+    public int getTileRegion(int col, int row) {
+        if (!hasWalkableLayer) {
+            return 1;
+        }
+        if (col < 0 || col >= mapWidth || row < 0 || row >= mapHeight) {
+            return REGION_NONE;
+        }
+        if (regionGrid == null || (row * mapWidth + col) >= regionGrid.length) {
+            return REGION_NONE;
+        }
+        return regionGrid[row * mapWidth + col];
+    }
+
+    /**
+     * Mengambil ID region tile pada posisi piksel (pixelX, pixelY).
+     */
+    public int getPixelRegion(int pixelX, int pixelY) {
+        if (!hasWalkableLayer) {
+            return 1;
+        }
+        if (pixelX < 0 || pixelY < 0 || pixelX >= getScreenWidth() || pixelY >= getScreenHeight()) {
+            return REGION_NONE;
+        }
+        return getTileRegion(pixelX / tileWidth, pixelY / tileHeight);
+    }
+
+    /**
+     * Mengecek apakah tile pada koordinat (col, row) dapat dilalui (region > 0).
+     */
+    public boolean isTileWalkable(int col, int row) {
+        if (!hasWalkableLayer) {
+            return true;
+        }
+        return getTileRegion(col, row) > REGION_NONE;
+    }
+
+    /**
+     * Mengecek apakah piksel koordinat (pixelX, pixelY) berada pada tile yang dapat dilalui.
+     */
+    public boolean isPixelWalkable(int pixelX, int pixelY) {
+        if (!hasWalkableLayer) {
+            return true;
+        }
+        return getPixelRegion(pixelX, pixelY) > REGION_NONE;
+    }
+
+    /**
+     * Mengecek apakah karakter dapat berdiri pada posisi layar (charX, charY).
+     */
+    public boolean isCharacterWalkable(int charX, int charY) {
+        if (!hasWalkableLayer) {
+            return true;
+        }
+
+        int footLeft   = charX + 40;
+        int footRight  = charX + 56;
+        int footTop    = charY + 60;
+        int footBottom = charY + 66;
+
+        return isPixelWalkable(footLeft, footTop) &&
+               isPixelWalkable(footRight, footTop) &&
+               isPixelWalkable(footLeft, footBottom) &&
+               isPixelWalkable(footRight, footBottom);
+    }
+
+    /**
+     * Mengecek apakah langkah karakter ke posisi (nextX, nextY) diperbolehkan dengan activeRegion saat ini.
+     * Aturan:
+     * 1. Semua sudut kaki harus berada pada tile yang valid (> 0).
+     * 2. Karakter tidak bisa langsung berpindah dari satu walkable ke walkable lain.
+     * 3. Perpindahan antar-walkable harus melewati tile Connect.
+     */
+    public boolean isCharacterMoveAllowed(int nextX, int nextY, int activeRegion) {
+        if (!hasWalkableLayer) {
+            return true;
+        }
+
+        int footLeft   = nextX + 40;
+        int footRight  = nextX + 56;
+        int footTop    = nextY + 60;
+        int footBottom = nextY + 66;
+
+        int r1 = getPixelRegion(footLeft, footTop);
+        int r2 = getPixelRegion(footRight, footTop);
+        int r3 = getPixelRegion(footLeft, footBottom);
+        int r4 = getPixelRegion(footRight, footBottom);
+
+        if (r1 == REGION_NONE || r2 == REGION_NONE || r3 == REGION_NONE || r4 == REGION_NONE) {
+            return false;
+        }
+
+        Set<Integer> touched = new HashSet<>(4);
+        touched.add(r1);
+        touched.add(r2);
+        touched.add(r3);
+        touched.add(r4);
+
+        if (touched.size() > 2) {
+            return false;
+        }
+
+        if (touched.size() == 2) {
+            if (!touched.contains(REGION_CONNECT)) {
+                return false; // Transisi langsung antar dua walkable dilarang
+            }
+
+            int other = REGION_NONE;
+            for (int t : touched) {
+                if (t != REGION_CONNECT) {
+                    other = t;
+                    break;
+                }
+            }
+
+            if (activeRegion != REGION_CONNECT && activeRegion != other) {
+                return false;
+            }
+            return true;
+        }
+
+        int singleRegion = touched.iterator().next();
+        if (singleRegion == REGION_CONNECT || activeRegion == REGION_CONNECT) {
+            return true;
+        }
+        return singleRegion == activeRegion;
+    }
+
+    /**
+     * Memperbarui activeRegion karakter berdasarkan koordinat tumpuan kaki di (charX, charY).
+     */
+    public int resolveActiveRegion(int charX, int charY, int currentActiveRegion) {
+        if (!hasWalkableLayer) {
+            return currentActiveRegion;
+        }
+
+        int footCenterX = charX + 48;
+        int footCenterY = charY + 63;
+        int centerRegion = getPixelRegion(footCenterX, footCenterY);
+
+        if (centerRegion == REGION_CONNECT) {
+            return REGION_CONNECT;
+        } else if (centerRegion > 0) {
+            return centerRegion;
+        }
+        return currentActiveRegion;
+    }
+
+    /**
+     * Mencari posisi berdiri terdekat yang valid jika karakter awalnya berada di area tidak walkable.
+     */
+    public int[] findNearestWalkablePosition(int targetX, int targetY) {
+        if (!hasWalkableLayer || isCharacterWalkable(targetX, targetY)) {
+            return new int[]{targetX, targetY};
+        }
+
+        int bestX = targetX;
+        int bestY = targetY;
+        double minDistance = Double.MAX_VALUE;
+
+        for (int r = 0; r < mapHeight; r++) {
+            for (int c = 0; c < mapWidth; c++) {
+                if (regionGrid != null && regionGrid[r * mapWidth + c] > 0) {
+                    int testX = c * tileWidth + (tileWidth / 2) - 48;
+                    int testY = r * tileHeight + (tileHeight / 2) - 64;
+
+                    if (isCharacterWalkable(testX, testY)) {
+                        double dist = Math.hypot(testX - targetX, testY - targetY);
+                        if (dist < minDistance) {
+                            minDistance = dist;
+                            bestX = testX;
+                            bestY = testY;
+                        }
+                    }
+                }
+            }
+        }
+        return new int[]{bestX, bestY};
+    }
+
+    // Getter array grid region navigasi
+    public int[] getRegionGrid() {
+        return regionGrid;
     }
 
     // Getter lebar total area layar peta dalam satuan piksel
