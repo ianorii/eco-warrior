@@ -44,13 +44,13 @@ public class Warrior extends Character {
 
     @Override
     protected void initDefaultActions() {
-        // Registrasi seluruh aksi bawaan Warrior
-        addAction(new Action("IDLE", 8, 100, true));
-        addAction(new Action("RUN", 6, 100, true));
+        // Inisialisasi aksi universal (IDLE dan RUN) dari parent class
+        super.initDefaultActions();
+
+        // Registrasi aksi spesifik milik Warrior (serangan pedang combo)
         addAction(new Action("ATTACK", 4, 100, false));
         addAction(new Action("ATTACK1", 4, 100, false));
         addAction(new Action("ATTACK2", 4, 100, false));
-        setAction("IDLE");
     }
 
     /**

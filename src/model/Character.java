@@ -144,15 +144,13 @@ public class Character {
     }
 
     /**
-     * Menginisialisasi aksi default untuk base character.
-     * Dapat di-override oleh kelas turunan untuk mendefinisikan aksinya sendiri.
+     * Menginisialisasi aksi dasar universal untuk semua karakter.
+     * Hanya mendaftarkan IDLE dan RUN karena setiap karakter pasti memiliki aksi ini.
+     * Aksi spesifik (seperti serang, tembak, sihir) didefinisikan di subclass masing-masing.
      */
     protected void initDefaultActions() {
         addAction(new Action("IDLE", 8, 100, true));
         addAction(new Action("RUN", 6, 100, true));
-        addAction(new Action("ATTACK", 4, 100, false));
-        addAction(new Action("ATTACK1", 4, 100, false));
-        addAction(new Action("ATTACK2", 4, 100, false));
         setAction("IDLE");
     }
 
@@ -205,15 +203,11 @@ public class Character {
 
     /**
      * Menjalankan aksi utama karakter (misalnya menyerang / menembak / menyembuhkan).
-     * Dapat di-override oleh subclass untuk perilaku khusus (misal combo serangan).
+     * Di kelas induk (Character) dibiarkan kosong (no-op) karena tidak semua karakter memiliki
+     * aksi serang. Subclass (seperti Warrior, Archer, Monk) meng-override metode ini.
      */
     public void performPrimaryAction() {
-        if (actions.containsKey("ATTACK1")) {
-            setAction("ATTACK1");
-        } else if (actions.containsKey("ATTACK")) {
-            setAction("ATTACK");
-        }
-        setFrameIdx(0);
+        // No-op secara default untuk karakter dasar tanpa aksi khusus
     }
 
     /**
@@ -327,10 +321,11 @@ public class Character {
         this.facingLeft = facingLeft;
     }
 
-    // Getter status apakah karakter sedang dalam animasi menyerang
+    // Getter status apakah karakter sedang dalam animasi aksi aktif (non-looping seperti menyerang/skill)
     public boolean isAttacking() {
-        String name = getActionName();
-        return name != null && (name.startsWith("ATTACK") || name.equals("SHOOT") || name.equals("HEAL"));
+        return currentAction != null && !currentAction.isLoop()
+            && !currentAction.getName().equals("IDLE")
+            && !currentAction.getName().equals("RUN");
     }
 
     /**
