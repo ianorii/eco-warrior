@@ -3,13 +3,69 @@ Project    : Eco Warrior
 Filename   : Character.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Model data state karakter (posisi koordinat di layar, jenis animasi,
-             frame animasi aktif, dan pergerakan)
+Description: Parent class (model dasar) untuk semua karakter permainan.
+             Menyimpan posisi, arah hadap, registri aksi dinamis (Action),
+             serta frame timer animasi.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package model;
 
+import java.awt.image.BufferedImage;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 public class Character {
+
+    /**
+     * Representasi satu aksi / klip animasi karakter.
+     */
+    public static class Action {
+        private final String name;
+        private final int totalFrames;
+        private final int frameDurationMs;
+        private final boolean loop;
+        private BufferedImage spriteSheet;
+
+        public Action(String name, int totalFrames, int frameDurationMs, boolean loop) {
+            this(name, totalFrames, frameDurationMs, loop, null);
+        }
+
+        public Action(String name, int totalFrames, int frameDurationMs, boolean loop, BufferedImage spriteSheet) {
+            this.name = name;
+            this.totalFrames = totalFrames;
+            this.frameDurationMs = frameDurationMs;
+            this.loop = loop;
+            this.spriteSheet = spriteSheet;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public int getTotalFrames() {
+            return totalFrames;
+        }
+
+        public int getFrameDurationMs() {
+            return frameDurationMs;
+        }
+
+        public boolean isLoop() {
+            return loop;
+        }
+
+        public BufferedImage getSpriteSheet() {
+            return spriteSheet;
+        }
+
+        public void setSpriteSheet(BufferedImage spriteSheet) {
+            this.spriteSheet = spriteSheet;
+        }
+    }
+
+    /**
+     * Enum aksi bawaan (disediakan untuk kompatibilitas ke belakang).
+     */
     public enum Animation {
         IDLE(8, 100),
         RUN(6, 100),
@@ -17,30 +73,31 @@ public class Character {
         ATTACK1(4, 100),
         ATTACK2(4, 100);
 
-        private final int totalFrames;      // Jumlah frame dalam satu siklus animasi
-        private final int frameDurationMs;  // Durasi tiap frame (milidetik)
+        private final int totalFrames;
+        private final int frameDurationMs;
 
         Animation(int totalFrames, int frameDurationMs) {
             this.totalFrames = totalFrames;
             this.frameDurationMs = frameDurationMs;
         }
 
-        // Getter total frame animasi
         public int getTotalFrames() {
             return totalFrames;
         }
 
-        // Getter durasi tiap frame (ms)
         public int getFrameDurationMs() {
             return frameDurationMs;
         }
     }
 
-    private int x, y;                             // Posisi koordinat karakter di layar
-    private Animation animation = Animation.IDLE; // Animasi karakter yang sedang aktif
-    private boolean facingLeft = false;           // Status arah hadap kiri (di-mirror saat render)
-    private int frameIdx = 0;                     // Indeks frame animasi yang sedang berjalan
-    private int frameTimerMs = 0;                 // Akumulasi waktu transisi frame (ms)
+    protected int x, y;                             // Posisi koordinat karakter di layar
+    protected boolean facingLeft = false;           // Status arah hadap kiri (di-mirror saat render)
+    protected int frameIdx = 0;                     // Indeks frame animasi yang sedang berjalan
+    protected int frameTimerMs = 0;                 // Akumulasi waktu transisi frame (ms)
+
+    protected final Map<String, Action> actions = new LinkedHashMap<>(); // Registri aksi karakter
+    protected Action currentAction;                 // Aksi aktif saat ini
+    protected Animation animation = Animation.IDLE; // Enum animasi (kompatibilitas)
 
     /**
      * Constructor default : inisialisasi karakter pada koordinat (0, 0).
@@ -58,6 +115,7 @@ public class Character {
     public Character(int x, int y) {
         this.x = x;
         this.y = y;
+        initDefaultActions();
     }
 
     /**
@@ -73,23 +131,97 @@ public class Character {
     }
 
     /**
-     * Mengganti animasi aktif dan mereset frame ke awal.
+     * Constructor dengan posisi, animasi, dan arah hadap awal.
      *
-     * @param animation jenis animasi baru
+     * @param x          posisi X awal di layar
+     * @param y          posisi Y awal di layar
+     * @param animation  jenis animasi awal
+     * @param facingLeft arah hadap awal
      */
-    public void setAnimation(Animation animation) {
-        if (animation != null && this.animation != animation) {
-            this.animation = animation;
-            this.frameIdx = 0;
-            this.frameTimerMs = 0;
+    public Character(int x, int y, Animation animation, boolean facingLeft) {
+        this(x, y, animation);
+        this.facingLeft = facingLeft;
+    }
+
+    /**
+     * Menginisialisasi aksi default untuk base character.
+     * Dapat di-override oleh kelas turunan untuk mendefinisikan aksinya sendiri.
+     */
+    protected void initDefaultActions() {
+        addAction(new Action("IDLE", 8, 100, true));
+        addAction(new Action("RUN", 6, 100, true));
+        addAction(new Action("ATTACK", 4, 100, false));
+        addAction(new Action("ATTACK1", 4, 100, false));
+        addAction(new Action("ATTACK2", 4, 100, false));
+        setAction("IDLE");
+    }
+
+    /**
+     * Mendaftarkan aksi baru ke karakter.
+     *
+     * @param action objek aksi
+     */
+    public void addAction(Action action) {
+        if (action != null && action.getName() != null) {
+            actions.put(action.getName().toUpperCase(), action);
+            if (currentAction == null) {
+                currentAction = action;
+            }
         }
     }
 
     /**
-     * Memperbarui frame animasi karakter untuk satu siklus tick.
+     * Menjalankan aksi berdasarkan nama aksi.
+     *
+     * @param name nama aksi (case-insensitive)
+     */
+    public void setAction(String name) {
+        if (name == null) return;
+        String key = name.toUpperCase();
+        Action target = actions.get(key);
+        if (target != null && target != currentAction) {
+            currentAction = target;
+            frameIdx = 0;
+            frameTimerMs = 0;
+            try {
+                this.animation = Animation.valueOf(key);
+            } catch (IllegalArgumentException ignored) {
+                // Aksi kustom di luar enum Animation
+            }
+        }
+    }
+
+    /**
+     * Mengganti animasi aktif (kompatibilitas enum).
+     *
+     * @param animation jenis animasi baru
+     */
+    public void setAnimation(Animation animation) {
+        if (animation != null) {
+            this.animation = animation;
+            setAction(animation.name());
+        }
+    }
+
+    /**
+     * Menjalankan aksi utama karakter (misalnya menyerang / menembak / menyembuhkan).
+     * Dapat di-override oleh subclass untuk perilaku khusus (misal combo serangan).
+     */
+    public void performPrimaryAction() {
+        if (actions.containsKey("ATTACK1")) {
+            setAction("ATTACK1");
+        } else if (actions.containsKey("ATTACK")) {
+            setAction("ATTACK");
+        }
+        setFrameIdx(0);
+    }
+
+    /**
+     * Memperbarui frame animasi karakter untuk satu siklus tick default.
      */
     public void update() {
-        update(animation.getFrameDurationMs());
+        int duration = (currentAction != null) ? currentAction.getFrameDurationMs() : animation.getFrameDurationMs();
+        update(duration);
     }
 
     /**
@@ -98,16 +230,50 @@ public class Character {
      * @param deltaMs waktu berlalu sejak update terakhir (ms)
      */
     public void update(int deltaMs) {
+        int duration = (currentAction != null) ? currentAction.getFrameDurationMs() : animation.getFrameDurationMs();
+        int total = (currentAction != null) ? currentAction.getTotalFrames() : animation.getTotalFrames();
+        boolean loop = (currentAction == null || currentAction.isLoop());
+
         frameTimerMs += deltaMs;
-        while (frameTimerMs >= animation.getFrameDurationMs()) {
-            frameTimerMs -= animation.getFrameDurationMs();
-            frameIdx = (frameIdx + 1) % animation.getTotalFrames();
+        while (duration > 0 && frameTimerMs >= duration) {
+            frameTimerMs -= duration;
+            if (loop) {
+                frameIdx = (frameIdx + 1) % total;
+            } else {
+                if (frameIdx + 1 < total) {
+                    frameIdx++;
+                }
+            }
         }
     }
 
     // Getter jenis animasi aktif saat ini
     public Animation getAnimation() {
         return animation;
+    }
+
+    // Getter aksi aktif saat ini
+    public Action getCurrentAction() {
+        return currentAction;
+    }
+
+    // Getter nama aksi aktif saat ini
+    public String getActionName() {
+        return (currentAction != null) ? currentAction.getName() : animation.name();
+    }
+
+    // Getter sprite sheet dari aksi yang sedang aktif
+    public BufferedImage getActiveSpriteSheet() {
+        return (currentAction != null) ? currentAction.getSpriteSheet() : null;
+    }
+
+    // Menghubungkan sprite sheet ke aksi tertentu
+    public void setActionSpriteSheet(String actionName, BufferedImage sheet) {
+        if (actionName == null) return;
+        Action a = actions.get(actionName.toUpperCase());
+        if (a != null) {
+            a.setSpriteSheet(sheet);
+        }
     }
 
     // Getter indeks frame animasi aktif saat ini
@@ -117,12 +283,18 @@ public class Character {
 
     // Setter indeks frame animasi aktif
     public void setFrameIdx(int frameIdx) {
-        this.frameIdx = Math.abs(frameIdx) % animation.getTotalFrames();
+        int total = getTotalFrames();
+        this.frameIdx = (total > 0) ? Math.abs(frameIdx) % total : 0;
     }
 
     // Getter jumlah total frame pada animasi aktif saat ini
     public int getTotalFrames() {
-        return animation.getTotalFrames();
+        return (currentAction != null) ? currentAction.getTotalFrames() : animation.getTotalFrames();
+    }
+
+    // Getter durasi tiap frame (ms)
+    public int getFrameDurationMs() {
+        return (currentAction != null) ? currentAction.getFrameDurationMs() : animation.getFrameDurationMs();
     }
 
     // Getter posisi koordinat X karakter di layar
@@ -157,9 +329,8 @@ public class Character {
 
     // Getter status apakah karakter sedang dalam animasi menyerang
     public boolean isAttacking() {
-        return animation == Animation.ATTACK ||
-               animation == Animation.ATTACK1 ||
-               animation == Animation.ATTACK2;
+        String name = getActionName();
+        return name != null && (name.startsWith("ATTACK") || name.equals("SHOOT") || name.equals("HEAL"));
     }
 
     /**

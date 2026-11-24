@@ -12,6 +12,7 @@ package presenter;
 
 import model.Character;
 import model.TiledMap;
+import model.Warrior;
 
 import java.awt.event.KeyEvent;
 import java.util.concurrent.Executors;
@@ -57,7 +58,7 @@ public class GamePresenter {
      * @param model objek peta permainan TiledMap
      */
     public GamePresenter(GameView view, TiledMap model) {
-        this(view, model, new Character(320, 260));
+        this(view, model, new Warrior(320, 260));
     }
 
     /**
@@ -70,7 +71,7 @@ public class GamePresenter {
     public GamePresenter(GameView view, TiledMap model, Character character) {
         this.view = view;
         this.model = model;
-        this.character = (character != null) ? character : new Character(320, 260);
+        this.character = (character != null) ? character : new Warrior(320, 260);
 
         // Jika peta memiliki layer walkable dan posisi awal tidak berada di area walkable,
         // cari posisi walkable terdekat agar karakter tidak terjebak
@@ -125,7 +126,7 @@ public class GamePresenter {
     }
 
     /**
-     * Memulai satu siklus animasi serangan secara bergantian (serangan 1 <-> serangan 2).
+     * Memulai satu siklus animasi serangan utama karakter secara polimorfis.
      */
     private void startAttack() {
         if (character == null) return;
@@ -133,12 +134,14 @@ public class GamePresenter {
         attackTicks = 0;
         attackComboQueued = false;
 
-        Character.Animation anim = (attackIndex == 1) ? Character.Animation.ATTACK1 : Character.Animation.ATTACK2;
-        attackIndex = (attackIndex == 1) ? 2 : 1; // Serangan berikutnya bergantian
-
-        character.setAnimation(anim);
+        if (character instanceof Warrior) {
+            ((Warrior) character).setAttackIndex(this.attackIndex);
+            character.performPrimaryAction();
+            this.attackIndex = ((Warrior) character).getAttackIndex();
+        } else {
+            character.performPrimaryAction();
+        }
         character.setFacingLeft(facingLeft);
-        character.setFrameIdx(0);
     }
 
     /**
@@ -150,10 +153,11 @@ public class GamePresenter {
         // Penanganan animasi serangan
         if (isAttacking) {
             attackTicks++;
-            // Setiap animasi serangan memiliki 4 frame (4 tick @ 100ms)
-            if (attackTicks >= 4) {
+            // Durasi tick serangan disesuaikan dengan total frame aksi karakter
+            int attackFrames = (character != null) ? character.getTotalFrames() : 4;
+            if (attackTicks >= attackFrames) {
                 if (keyAttack || attackComboQueued) {
-                    // Lanjutkan ke serangan berikutnya secara bergantian
+                    // Lanjutkan ke serangan berikutnya
                     startAttack();
                 } else {
                     // Siklus serangan selesai, kembalikan ke status bergerak atau diam

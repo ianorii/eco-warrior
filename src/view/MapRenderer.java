@@ -218,7 +218,10 @@ public class MapRenderer {
     public void drawCharacter(Graphics2D g2d, Character character) {
         if (character == null) return;
 
-        BufferedImage sheet = characterImages.get(character.getAnimation());
+        BufferedImage sheet = character.getActiveSpriteSheet();
+        if (sheet == null) {
+            sheet = characterImages.get(character.getAnimation());
+        }
         if (sheet == null) {
             sheet = characterImages.get(Character.Animation.IDLE);
         }
