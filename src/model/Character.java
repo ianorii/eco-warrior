@@ -11,29 +11,18 @@ package model;
 
 public class Character {
     public enum Animation {
-        IDLE(8, 100, false),
-        IDLE_LEFT(8, 100, true),
-        RUN(6, 100, false),
-        RUN_LEFT(6, 100, true),
-        ATTACK(4, 100, false),
-        ATTACK_LEFT(4, 100, true),
-        ATTACK1(4, 100, false),
-        ATTACK1_LEFT(4, 100, true),
-        ATTACK2(4, 100, false),
-        ATTACK2_LEFT(4, 100, true);
+        IDLE(8, 100),
+        RUN(6, 100),
+        ATTACK(4, 100),
+        ATTACK1(4, 100),
+        ATTACK2(4, 100);
 
         private final int totalFrames;      // Jumlah frame dalam satu siklus animasi
         private final int frameDurationMs;  // Durasi tiap frame (milidetik)
-        private final boolean facingLeft;   // Status arah hadap kiri (di-mirror saat render)
 
         Animation(int totalFrames, int frameDurationMs) {
-            this(totalFrames, frameDurationMs, false);
-        }
-
-        Animation(int totalFrames, int frameDurationMs, boolean facingLeft) {
             this.totalFrames = totalFrames;
             this.frameDurationMs = frameDurationMs;
-            this.facingLeft = facingLeft;
         }
 
         // Getter total frame animasi
@@ -45,23 +34,13 @@ public class Character {
         public int getFrameDurationMs() {
             return frameDurationMs;
         }
-
-        // Getter status arah hadap kiri
-        public boolean isFacingLeft() {
-            return facingLeft;
-        }
-
-        // Getter status pembacaan frame terbalik (deprecated, selalu false karena mirror ditangani renderer)
-        @Deprecated
-        public boolean isReversed() {
-            return false;
-        }
     }
 
-    private int x, y;                           // Posisi koordinat karakter di layar
+    private int x, y;                             // Posisi koordinat karakter di layar
     private Animation animation = Animation.IDLE; // Animasi karakter yang sedang aktif
-    private int frameIdx = 0;                   // Indeks frame animasi yang sedang berjalan
-    private int frameTimerMs = 0;               // Akumulasi waktu transisi frame (ms)
+    private boolean facingLeft = false;           // Status arah hadap kiri (di-mirror saat render)
+    private int frameIdx = 0;                     // Indeks frame animasi yang sedang berjalan
+    private int frameTimerMs = 0;                 // Akumulasi waktu transisi frame (ms)
 
     /**
      * Constructor default : inisialisasi karakter pada koordinat (0, 0).
@@ -168,21 +147,19 @@ public class Character {
 
     // Getter status apakah karakter sedang menghadap ke kiri
     public boolean isFacingLeft() {
-        return animation == Animation.IDLE_LEFT ||
-               animation == Animation.RUN_LEFT ||
-               animation == Animation.ATTACK_LEFT ||
-               animation == Animation.ATTACK1_LEFT ||
-               animation == Animation.ATTACK2_LEFT;
+        return facingLeft;
+    }
+
+    // Setter status arah hadap karakter
+    public void setFacingLeft(boolean facingLeft) {
+        this.facingLeft = facingLeft;
     }
 
     // Getter status apakah karakter sedang dalam animasi menyerang
     public boolean isAttacking() {
         return animation == Animation.ATTACK ||
-               animation == Animation.ATTACK_LEFT ||
                animation == Animation.ATTACK1 ||
-               animation == Animation.ATTACK1_LEFT ||
-               animation == Animation.ATTACK2 ||
-               animation == Animation.ATTACK2_LEFT;
+               animation == Animation.ATTACK2;
     }
 
     /**

@@ -133,16 +133,11 @@ public class GamePresenter {
         attackTicks = 0;
         attackComboQueued = false;
 
-        Character.Animation anim;
-        if (attackIndex == 1) {
-            anim = facingLeft ? Character.Animation.ATTACK1_LEFT : Character.Animation.ATTACK1;
-            attackIndex = 2; // Serangan berikutnya adalah serangan 2
-        } else {
-            anim = facingLeft ? Character.Animation.ATTACK2_LEFT : Character.Animation.ATTACK2;
-            attackIndex = 1; // Serangan berikutnya kembali ke serangan 1
-        }
+        Character.Animation anim = (attackIndex == 1) ? Character.Animation.ATTACK1 : Character.Animation.ATTACK2;
+        attackIndex = (attackIndex == 1) ? 2 : 1; // Serangan berikutnya bergantian
 
         character.setAnimation(anim);
+        character.setFacingLeft(facingLeft);
         character.setFrameIdx(0);
     }
 
@@ -166,10 +161,11 @@ public class GamePresenter {
                     attackTicks = 0;
                     attackComboQueued = false;
                     if (keyUp || keyDown || keyLeft || keyRight) {
-                        character.setAnimation(facingLeft ? Character.Animation.RUN_LEFT : Character.Animation.RUN);
+                        character.setAnimation(Character.Animation.RUN);
                     } else {
-                        character.setAnimation(facingLeft ? Character.Animation.IDLE_LEFT : Character.Animation.IDLE);
+                        character.setAnimation(Character.Animation.IDLE);
                     }
+                    character.setFacingLeft(facingLeft);
                 }
             }
             return;
@@ -184,8 +180,10 @@ public class GamePresenter {
         // Perbarui arah hadap saat tombol horizontal ditekan
         if (keyLeft && !keyRight) {
             facingLeft = true;
+            character.setFacingLeft(true);
         } else if (keyRight && !keyLeft) {
             facingLeft = false;
+            character.setFacingLeft(false);
         }
 
         int dx = 0;
@@ -235,13 +233,14 @@ public class GamePresenter {
             character.setX(currentX);
             character.setY(currentY);
 
-            character.setAnimation(facingLeft ? Character.Animation.RUN_LEFT : Character.Animation.RUN);
+            character.setAnimation(Character.Animation.RUN);
+            character.setFacingLeft(facingLeft);
         } else {
             // Kembali ke animasi idle sesuai arah hadap karakter
-            Character.Animation targetIdle = facingLeft ? Character.Animation.IDLE_LEFT : Character.Animation.IDLE;
-            if (character.getAnimation() != targetIdle) {
-                character.setAnimation(targetIdle);
+            if (character.getAnimation() != Character.Animation.IDLE) {
+                character.setAnimation(Character.Animation.IDLE);
             }
+            character.setFacingLeft(facingLeft);
         }
     }
 
@@ -340,7 +339,8 @@ public class GamePresenter {
 
         // Jika semua tombol dilepas dan tidak sedang menyerang, kembalikan animasi ke IDLE sesuai arah hadap
         if (!keyUp && !keyDown && !keyLeft && !keyRight && !keyAttack && !isAttacking && character != null) {
-            character.setAnimation(facingLeft ? Character.Animation.IDLE_LEFT : Character.Animation.IDLE);
+            character.setAnimation(Character.Animation.IDLE);
+            character.setFacingLeft(facingLeft);
             if (view != null) {
                 view.refresh();
             }

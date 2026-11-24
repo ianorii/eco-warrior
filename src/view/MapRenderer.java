@@ -40,17 +40,11 @@ public class MapRenderer {
     private final Map<Character.Animation, BufferedImage> characterImages = new EnumMap<>(Character.Animation.class);
     private BufferedImage waterFoamImage;
 
-    // Sprite sheet karakter per arah dan aksi
-    private BufferedImage characterIdleRight;
-    private BufferedImage characterIdleLeft;
-    private BufferedImage characterRunRight;
-    private BufferedImage characterRunLeft;
-    private BufferedImage characterAttackRight;
-    private BufferedImage characterAttackLeft;
-    private BufferedImage characterAttackRight1;
-    private BufferedImage characterAttackRight2;
-    private BufferedImage characterAttackLeft1;
-    private BufferedImage characterAttackLeft2;
+    // Sprite sheet karakter
+    private BufferedImage characterIdle;
+    private BufferedImage characterRun;
+    private BufferedImage characterAttack1;
+    private BufferedImage characterAttack2;
 
     /**
      * Constructor : menyimpan referensi model dan memuat seluruh gambar yang dibutuhkan.
@@ -85,85 +79,28 @@ public class MapRenderer {
     }
 
     /**
-     * Memuat sprite sheet animasi karakter dari config (mendukung sprite hadap kanan yang di-mirror secara dinamis).
+     * Memuat sprite sheet animasi warrior dari game.properties.
+     * Path dibaca langsung dari konfigurasi tanpa fallback hardcoded.
+     * Sprite hadap kiri dan kanan menggunakan gambar yang sama (mirroring di-handle saat render).
      */
     private void loadCharacterImages() {
-        String base = GameConfig.get("game.character");
-        if (base == null || base.isBlank()) {
-            base = "assets/image/Units/Blue Units/Warrior/";
-        }
+        String idlePath = GameConfig.get("game.warriorIdle");
+        String runPath = GameConfig.get("game.warriorRun");
+        String attack1Path = GameConfig.get("game.warriorAttack1");
+        String attack2Path = GameConfig.get("game.warriorAttack2");
 
-        // Jalur sprite hadap kanan (mendukung key game.character* dari config baru dan format legacy)
-        String idlePath = GameConfig.get("game.characterIdle");
-        if (idlePath == null || idlePath.isBlank()) idlePath = GameConfig.get("game.characterIdleRight");
-        if (idlePath == null || idlePath.isBlank()) idlePath = base + "Warrior_Idle.png";
-
-        String runPath = GameConfig.get("game.characterRun");
-        if (runPath == null || runPath.isBlank()) runPath = GameConfig.get("game.characterRunRight");
-        if (runPath == null || runPath.isBlank()) runPath = base + "Warrior_Run.png";
-
-        String attack1Path = GameConfig.get("game.characterAttack1");
-        if (attack1Path == null || attack1Path.isBlank()) attack1Path = GameConfig.get("game.characterAttackRight1");
-        if (attack1Path == null || attack1Path.isBlank()) attack1Path = GameConfig.get("game.characterAttackRight");
-        if (attack1Path == null || attack1Path.isBlank()) attack1Path = GameConfig.get("game.characterAttack");
-        if (attack1Path == null || attack1Path.isBlank()) attack1Path = base + "Warrior_Attack1.png";
-
-        String attack2Path = GameConfig.get("game.characterAttack2");
-        if (attack2Path == null || attack2Path.isBlank()) attack2Path = GameConfig.get("game.characterAttackRight2");
-        if (attack2Path == null || attack2Path.isBlank()) attack2Path = GameConfig.get("game.characterAttackRigh2");
-        if (attack2Path == null || attack2Path.isBlank()) attack2Path = base + "Warrior_Attack2.png";
-
-        // Muat gambar utama ke memori
-        characterIdleRight = loadImage(idlePath);
-        characterRunRight = loadImage(runPath);
-        characterAttackRight1 = loadImage(attack1Path);
-        characterAttackRight2 = loadImage(attack2Path);
-
-        // Dukungan untuk sprite hadap kiri (jika ada file fisik tersendiri, muat. Jika tidak, pakai gambar hadap kanan dan mirror di render)
-        String idleLeftPath = GameConfig.get("game.characterIdleLeft");
-        if (idleLeftPath != null && !idleLeftPath.isBlank() && new File(idleLeftPath).exists()) {
-            characterIdleLeft = loadImage(idleLeftPath);
-        } else {
-            characterIdleLeft = characterIdleRight;
-        }
-
-        String runLeftPath = GameConfig.get("game.characterRunLeft");
-        if (runLeftPath != null && !runLeftPath.isBlank() && new File(runLeftPath).exists()) {
-            characterRunLeft = loadImage(runLeftPath);
-        } else {
-            characterRunLeft = characterRunRight;
-        }
-
-        String attackLeft1Path = GameConfig.get("game.characterAttackLeft1");
-        if (attackLeft1Path == null || attackLeft1Path.isBlank()) attackLeft1Path = GameConfig.get("game.characterAttackLeft");
-        if (attackLeft1Path != null && !attackLeft1Path.isBlank() && new File(attackLeft1Path).exists()) {
-            characterAttackLeft1 = loadImage(attackLeft1Path);
-        } else {
-            characterAttackLeft1 = characterAttackRight1;
-        }
-
-        String attackLeft2Path = GameConfig.get("game.characterAttackLeft2");
-        if (attackLeft2Path != null && !attackLeft2Path.isBlank() && new File(attackLeft2Path).exists()) {
-            characterAttackLeft2 = loadImage(attackLeft2Path);
-        } else {
-            characterAttackLeft2 = characterAttackRight2;
-        }
-
-        // Fallback backward-compatibility
-        characterAttackRight = characterAttackRight1;
-        characterAttackLeft = characterAttackLeft1;
+        // Muat gambar utama dari konfigurasi game.properties
+        characterIdle = loadImage(idlePath);
+        characterRun = loadImage(runPath);
+        characterAttack1 = loadImage(attack1Path);
+        characterAttack2 = loadImage(attack2Path);
 
         // Petakan ke enum animasi
-        characterImages.put(Character.Animation.IDLE, characterIdleRight);
-        characterImages.put(Character.Animation.IDLE_LEFT, characterIdleLeft);
-        characterImages.put(Character.Animation.RUN, characterRunRight);
-        characterImages.put(Character.Animation.RUN_LEFT, characterRunLeft);
-        characterImages.put(Character.Animation.ATTACK, characterAttackRight1);
-        characterImages.put(Character.Animation.ATTACK_LEFT, characterAttackLeft1);
-        characterImages.put(Character.Animation.ATTACK1, characterAttackRight1);
-        characterImages.put(Character.Animation.ATTACK1_LEFT, characterAttackLeft1);
-        characterImages.put(Character.Animation.ATTACK2, characterAttackRight2);
-        characterImages.put(Character.Animation.ATTACK2_LEFT, characterAttackLeft2);
+        characterImages.put(Character.Animation.IDLE, characterIdle);
+        characterImages.put(Character.Animation.RUN, characterRun);
+        characterImages.put(Character.Animation.ATTACK, characterAttack1);
+        characterImages.put(Character.Animation.ATTACK1, characterAttack1);
+        characterImages.put(Character.Animation.ATTACK2, characterAttack2);
     }
 
     /**
@@ -298,55 +235,34 @@ public class MapRenderer {
         return characterImages.get(animation);
     }
 
-    // Getter sprite sheet karakter idle kanan
-    public BufferedImage getCharacterIdleRight() {
-        return characterIdleRight;
+    // Getter sprite sheet karakter
+    public BufferedImage getCharacterIdle() {
+        return characterIdle;
     }
 
-    // Getter sprite sheet karakter idle kiri
-    public BufferedImage getCharacterIdleLeft() {
-        return characterIdleLeft;
+    public BufferedImage getCharacterRun() {
+        return characterRun;
     }
 
-    // Getter sprite sheet karakter lari kanan
-    public BufferedImage getCharacterRunRight() {
-        return characterRunRight;
+    public BufferedImage getCharacterAttack1() {
+        return characterAttack1;
     }
 
-    // Getter sprite sheet karakter lari kiri
-    public BufferedImage getCharacterRunLeft() {
-        return characterRunLeft;
+    public BufferedImage getCharacterAttack2() {
+        return characterAttack2;
     }
 
-    // Getter sprite sheet karakter serang kanan (default / serangan 1)
-    public BufferedImage getCharacterAttackRight() {
-        return characterAttackRight;
-    }
-
-    // Getter sprite sheet karakter serang kiri (default / serangan 1)
-    public BufferedImage getCharacterAttackLeft() {
-        return characterAttackLeft;
-    }
-
-    // Getter sprite sheet karakter serang 1 kanan
-    public BufferedImage getCharacterAttackRight1() {
-        return characterAttackRight1;
-    }
-
-    // Getter sprite sheet karakter serang 2 kanan
-    public BufferedImage getCharacterAttackRight2() {
-        return characterAttackRight2;
-    }
-
-    // Getter sprite sheet karakter serang 1 kiri
-    public BufferedImage getCharacterAttackLeft1() {
-        return characterAttackLeft1;
-    }
-
-    // Getter sprite sheet karakter serang 2 kiri
-    public BufferedImage getCharacterAttackLeft2() {
-        return characterAttackLeft2;
-    }
+    // Getter legacy untuk kompatibilitas
+    public BufferedImage getCharacterIdleRight() { return characterIdle; }
+    public BufferedImage getCharacterIdleLeft() { return characterIdle; }
+    public BufferedImage getCharacterRunRight() { return characterRun; }
+    public BufferedImage getCharacterRunLeft() { return characterRun; }
+    public BufferedImage getCharacterAttackRight() { return characterAttack1; }
+    public BufferedImage getCharacterAttackLeft() { return characterAttack1; }
+    public BufferedImage getCharacterAttackRight1() { return characterAttack1; }
+    public BufferedImage getCharacterAttackRight2() { return characterAttack2; }
+    public BufferedImage getCharacterAttackLeft1() { return characterAttack1; }
+    public BufferedImage getCharacterAttackLeft2() { return characterAttack2; }
 
     /**
      * Menggambar satu layer tile biasa.
