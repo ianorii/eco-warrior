@@ -41,17 +41,50 @@ public final class SpriteRenderer {
                                  int frameWidth, int frameHeight,
                                  int destX, int destY,
                                  int destWidth, int destHeight) {
+        drawFrame(g2d, sheet, col, row, frameWidth, frameHeight, destX, destY, destWidth, destHeight, false);
+    }
+
+    /**
+     * Menggambar satu potongan frame dari sprite sheet dengan opsi mirror horizontal.
+     *
+     * @param g2d            objek grafis tujuan
+     * @param sheet          sprite sheet sumber
+     * @param col            indeks kolom frame
+     * @param row            indeks baris frame
+     * @param frameWidth     lebar satu frame di sheet
+     * @param frameHeight    tinggi satu frame di sheet
+     * @param destX          posisi X tujuan di layar
+     * @param destY          posisi Y tujuan di layar
+     * @param destWidth      lebar gambar tujuan
+     * @param destHeight     tinggi gambar tujuan
+     * @param flipHorizontal true jika gambar dibalik secara horizontal (mirror hadap kiri)
+     */
+    public static void drawFrame(Graphics2D g2d, BufferedImage sheet,
+                                 int col, int row,
+                                 int frameWidth, int frameHeight,
+                                 int destX, int destY,
+                                 int destWidth, int destHeight,
+                                 boolean flipHorizontal) {
         if (sheet == null || frameWidth <= 0 || frameHeight <= 0) return;
 
         int srcX = col * frameWidth;
         int srcY = row * frameHeight;
 
-        g2d.drawImage(
-            sheet,
-            destX, destY, destX + destWidth, destY + destHeight,
-            srcX, srcY, srcX + frameWidth, srcY + frameHeight,
-            null
-        );
+        if (flipHorizontal) {
+            g2d.drawImage(
+                sheet,
+                destX + destWidth, destY, destX, destY + destHeight,
+                srcX, srcY, srcX + frameWidth, srcY + frameHeight,
+                null
+            );
+        } else {
+            g2d.drawImage(
+                sheet,
+                destX, destY, destX + destWidth, destY + destHeight,
+                srcX, srcY, srcX + frameWidth, srcY + frameHeight,
+                null
+            );
+        }
     }
 
     /**

@@ -1,0 +1,1 @@
+javac -d bin -cp "src:lib/*" src/Main.java && java -cp "bin:lib/*" Main

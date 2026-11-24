@@ -85,7 +85,7 @@ public class MapRenderer {
     }
 
     /**
-     * Memuat sprite sheet animasi karakter (hadapan kanan dan kiri) dari config.
+     * Memuat sprite sheet animasi karakter dari config (mendukung sprite hadap kanan yang di-mirror secara dinamis).
      */
     private void loadCharacterImages() {
         String base = GameConfig.get("game.character");
@@ -93,50 +93,61 @@ public class MapRenderer {
             base = "assets/image/Units/Blue Units/Warrior/";
         }
 
-        // Jalur sprite hadap kanan
-        String idleRightPath = GameConfig.get("game.characterIdleRight");
-        if (idleRightPath == null || idleRightPath.isBlank()) idleRightPath = base + "Warrior_Idle.png";
+        // Jalur sprite hadap kanan (mendukung key game.character* dari config baru dan format legacy)
+        String idlePath = GameConfig.get("game.characterIdle");
+        if (idlePath == null || idlePath.isBlank()) idlePath = GameConfig.get("game.characterIdleRight");
+        if (idlePath == null || idlePath.isBlank()) idlePath = base + "Warrior_Idle.png";
 
-        String runRightPath = GameConfig.get("game.characterRunRight");
-        if (runRightPath == null || runRightPath.isBlank()) runRightPath = GameConfig.get("game.characterRun");
-        if (runRightPath == null || runRightPath.isBlank()) runRightPath = base + "Warrior_Run.png";
+        String runPath = GameConfig.get("game.characterRun");
+        if (runPath == null || runPath.isBlank()) runPath = GameConfig.get("game.characterRunRight");
+        if (runPath == null || runPath.isBlank()) runPath = base + "Warrior_Run.png";
 
-        // Jalur sprite serangan 1 hadap kanan
-        String attackRight1Path = GameConfig.get("game.characterAttackRight1");
-        if (attackRight1Path == null || attackRight1Path.isBlank()) attackRight1Path = GameConfig.get("game.characterAttackRight");
-        if (attackRight1Path == null || attackRight1Path.isBlank()) attackRight1Path = GameConfig.get("game.characterAttack");
-        if (attackRight1Path == null || attackRight1Path.isBlank()) attackRight1Path = base + "Warrior_Attack1.png";
+        String attack1Path = GameConfig.get("game.characterAttack1");
+        if (attack1Path == null || attack1Path.isBlank()) attack1Path = GameConfig.get("game.characterAttackRight1");
+        if (attack1Path == null || attack1Path.isBlank()) attack1Path = GameConfig.get("game.characterAttackRight");
+        if (attack1Path == null || attack1Path.isBlank()) attack1Path = GameConfig.get("game.characterAttack");
+        if (attack1Path == null || attack1Path.isBlank()) attack1Path = base + "Warrior_Attack1.png";
 
-        // Jalur sprite serangan 2 hadap kanan (dukung typo game.characterAttackRigh2)
-        String attackRight2Path = GameConfig.get("game.characterAttackRight2");
-        if (attackRight2Path == null || attackRight2Path.isBlank()) attackRight2Path = GameConfig.get("game.characterAttackRigh2");
-        if (attackRight2Path == null || attackRight2Path.isBlank()) attackRight2Path = base + "Warrior_Attack2.png";
+        String attack2Path = GameConfig.get("game.characterAttack2");
+        if (attack2Path == null || attack2Path.isBlank()) attack2Path = GameConfig.get("game.characterAttackRight2");
+        if (attack2Path == null || attack2Path.isBlank()) attack2Path = GameConfig.get("game.characterAttackRigh2");
+        if (attack2Path == null || attack2Path.isBlank()) attack2Path = base + "Warrior_Attack2.png";
 
-        // Jalur sprite hadap kiri (hasil mirror)
+        // Muat gambar utama ke memori
+        characterIdleRight = loadImage(idlePath);
+        characterRunRight = loadImage(runPath);
+        characterAttackRight1 = loadImage(attack1Path);
+        characterAttackRight2 = loadImage(attack2Path);
+
+        // Dukungan untuk sprite hadap kiri (jika ada file fisik tersendiri, muat. Jika tidak, pakai gambar hadap kanan dan mirror di render)
         String idleLeftPath = GameConfig.get("game.characterIdleLeft");
-        if (idleLeftPath == null || idleLeftPath.isBlank()) idleLeftPath = base + "Warrior_IdleLeft.png";
+        if (idleLeftPath != null && !idleLeftPath.isBlank() && new File(idleLeftPath).exists()) {
+            characterIdleLeft = loadImage(idleLeftPath);
+        } else {
+            characterIdleLeft = characterIdleRight;
+        }
 
         String runLeftPath = GameConfig.get("game.characterRunLeft");
-        if (runLeftPath == null || runLeftPath.isBlank()) runLeftPath = base + "Warrior_RunLeft.png";
+        if (runLeftPath != null && !runLeftPath.isBlank() && new File(runLeftPath).exists()) {
+            characterRunLeft = loadImage(runLeftPath);
+        } else {
+            characterRunLeft = characterRunRight;
+        }
 
-        // Jalur sprite serangan 1 hadap kiri
         String attackLeft1Path = GameConfig.get("game.characterAttackLeft1");
         if (attackLeft1Path == null || attackLeft1Path.isBlank()) attackLeft1Path = GameConfig.get("game.characterAttackLeft");
-        if (attackLeft1Path == null || attackLeft1Path.isBlank()) attackLeft1Path = base + "Warrior_Attack1Left.png";
+        if (attackLeft1Path != null && !attackLeft1Path.isBlank() && new File(attackLeft1Path).exists()) {
+            characterAttackLeft1 = loadImage(attackLeft1Path);
+        } else {
+            characterAttackLeft1 = characterAttackRight1;
+        }
 
-        // Jalur sprite serangan 2 hadap kiri
         String attackLeft2Path = GameConfig.get("game.characterAttackLeft2");
-        if (attackLeft2Path == null || attackLeft2Path.isBlank()) attackLeft2Path = base + "Warrior_Attack2Left.png";
-
-        // Muat gambar ke memori
-        characterIdleRight = loadImage(idleRightPath);
-        characterIdleLeft = loadImage(idleLeftPath);
-        characterRunRight = loadImage(runRightPath);
-        characterRunLeft = loadImage(runLeftPath);
-        characterAttackRight1 = loadImage(attackRight1Path);
-        characterAttackRight2 = loadImage(attackRight2Path);
-        characterAttackLeft1 = loadImage(attackLeft1Path);
-        characterAttackLeft2 = loadImage(attackLeft2Path);
+        if (attackLeft2Path != null && !attackLeft2Path.isBlank() && new File(attackLeft2Path).exists()) {
+            characterAttackLeft2 = loadImage(attackLeft2Path);
+        } else {
+            characterAttackLeft2 = characterAttackRight2;
+        }
 
         // Fallback backward-compatibility
         characterAttackRight = characterAttackRight1;

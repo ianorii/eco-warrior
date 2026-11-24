@@ -24,16 +24,16 @@ public class Character {
 
         private final int totalFrames;      // Jumlah frame dalam satu siklus animasi
         private final int frameDurationMs;  // Durasi tiap frame (milidetik)
-        private final boolean reversed;     // True jika potongan frame dibaca terbalik dari kanan ke kiri
+        private final boolean facingLeft;   // Status arah hadap kiri (di-mirror saat render)
 
         Animation(int totalFrames, int frameDurationMs) {
             this(totalFrames, frameDurationMs, false);
         }
 
-        Animation(int totalFrames, int frameDurationMs, boolean reversed) {
+        Animation(int totalFrames, int frameDurationMs, boolean facingLeft) {
             this.totalFrames = totalFrames;
             this.frameDurationMs = frameDurationMs;
-            this.reversed = reversed;
+            this.facingLeft = facingLeft;
         }
 
         // Getter total frame animasi
@@ -46,9 +46,15 @@ public class Character {
             return frameDurationMs;
         }
 
-        // Getter status pembacaan frame terbalik
+        // Getter status arah hadap kiri
+        public boolean isFacingLeft() {
+            return facingLeft;
+        }
+
+        // Getter status pembacaan frame terbalik (deprecated, selalu false karena mirror ditangani renderer)
+        @Deprecated
         public boolean isReversed() {
-            return reversed;
+            return false;
         }
     }
 

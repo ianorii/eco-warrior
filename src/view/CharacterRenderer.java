@@ -4,8 +4,8 @@ Filename   : CharacterRenderer.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
 Description: Renderer karakter di sisi view. Menggambar frame animasi aktif
-             dari sprite sheet ke posisi karakter di layar. Mendukung pembacaan
-             terbalik dari kanan ke kiri untuk sprite sheet hadap kiri.
+             dari sprite sheet ke posisi karakter di layar. Mendukung mirroring
+             horizontal otomatis saat karakter menghadap ke kiri.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package view;
@@ -31,20 +31,19 @@ public final class CharacterRenderer {
     public static void draw(Graphics2D g2d, Character character, BufferedImage sheet) {
         if (character == null || sheet == null) return;
 
-        Character.Animation animation = character.getAnimation();
-        boolean reversed = (animation != null && animation.isReversed());
-        draw(g2d, character, sheet, reversed);
+        boolean flipHorizontal = character.isFacingLeft();
+        draw(g2d, character, sheet, flipHorizontal);
     }
 
     /**
-     * Menggambar karakter dengan opsi arah pembacaan frame sprite.
+     * Menggambar karakter dengan opsi arah hadap mirror horizontal.
      *
-     * @param g2d       objek grafis tujuan
-     * @param character state karakter yang akan digambar
-     * @param sheet     sprite sheet yang akan digambar
-     * @param reversed  true jika potongan frame dibaca dari kanan ke kiri
+     * @param g2d            objek grafis tujuan
+     * @param character      state karakter yang akan digambar
+     * @param sheet          sprite sheet yang akan digambar
+     * @param flipHorizontal true jika gambar dibalik secara horizontal (menghadap ke kiri)
      */
-    public static void draw(Graphics2D g2d, Character character, BufferedImage sheet, boolean reversed) {
+    public static void draw(Graphics2D g2d, Character character, BufferedImage sheet, boolean flipHorizontal) {
         if (character == null || sheet == null) return;
 
         Character.Animation animation = character.getAnimation();
@@ -56,17 +55,14 @@ public final class CharacterRenderer {
         int frameHeight = sheet.getHeight();
 
         int frameCol = character.getFrameIdx();
-        // Balik urutan kolom untuk sprite sheet hasil mirror
-        if (reversed) {
-            frameCol = (totalFrames - 1) - frameCol;
-        }
 
         SpriteRenderer.drawFrame(
             g2d, sheet,
             frameCol, 0,
             frameWidth, frameHeight,
             character.getX(), character.getY(),
-            frameWidth, frameHeight
+            frameWidth, frameHeight,
+            flipHorizontal
         );
     }
 }
