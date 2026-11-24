@@ -46,8 +46,7 @@ public final class CharacterRenderer {
     public static void draw(Graphics2D g2d, Character character, BufferedImage sheet, boolean flipHorizontal) {
         if (character == null || sheet == null) return;
 
-        Character.Animation animation = character.getAnimation();
-        int totalFrames = (animation != null) ? animation.getTotalFrames() : character.getTotalFrames();
+        int totalFrames = character.getTotalFrames();
         if (totalFrames <= 0) return;
 
         // Lebar frame dihitung dari lebar sprite sheet / jumlah frame animasi

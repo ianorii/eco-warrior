@@ -37,7 +37,7 @@ public class MapRenderer {
     // Cache gambar berdasarkan path agar tileset yang sama tidak dimuat berulang
     private final Map<String, BufferedImage> imageCache = new HashMap<>();
     private final Map<String, BufferedImage> treeImages = new HashMap<>();
-    private final Map<Character.Animation, BufferedImage> characterImages = new EnumMap<>(Character.Animation.class);
+    private final Map<String, BufferedImage> characterImages = new HashMap<>();
     private BufferedImage waterFoamImage;
 
     // Sprite sheet karakter
@@ -95,12 +95,11 @@ public class MapRenderer {
         characterAttack1 = loadImage(attack1Path);
         characterAttack2 = loadImage(attack2Path);
 
-        // Petakan ke enum animasi
-        characterImages.put(Character.Animation.IDLE, characterIdle);
-        characterImages.put(Character.Animation.RUN, characterRun);
-        characterImages.put(Character.Animation.ATTACK, characterAttack1);
-        characterImages.put(Character.Animation.ATTACK1, characterAttack1);
-        characterImages.put(Character.Animation.ATTACK2, characterAttack2);
+        // Petakan ke nama aksi karakter (hanya aksi yang dimiliki)
+        characterImages.put("IDLE", characterIdle);
+        characterImages.put("RUN", characterRun);
+        characterImages.put("ATTACK1", characterAttack1);
+        characterImages.put("ATTACK2", characterAttack2);
     }
 
     /**
@@ -220,10 +219,10 @@ public class MapRenderer {
 
         BufferedImage sheet = character.getActiveSpriteSheet();
         if (sheet == null) {
-            sheet = characterImages.get(character.getAnimation());
+            sheet = characterImages.get(character.getActionName());
         }
         if (sheet == null) {
-            sheet = characterImages.get(Character.Animation.IDLE);
+            sheet = characterImages.get("IDLE");
         }
         CharacterRenderer.draw(g2d, character, sheet);
     }
@@ -231,11 +230,15 @@ public class MapRenderer {
     /**
      * Mengambil sprite sheet animasi karakter dari cache.
      *
-     * @param animation jenis animasi
+     * @param actionName nama aksi karakter
      * @return BufferedImage sprite sheet
      */
+    public BufferedImage getCharacterImage(String actionName) {
+        return characterImages.get(actionName != null ? actionName.toUpperCase() : "IDLE");
+    }
+
     public BufferedImage getCharacterImage(Character.Animation animation) {
-        return characterImages.get(animation);
+        return characterImages.get(animation != null ? animation.name() : "IDLE");
     }
 
     // Getter sprite sheet karakter

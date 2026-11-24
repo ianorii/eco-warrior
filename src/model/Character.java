@@ -64,14 +64,11 @@ public class Character {
     }
 
     /**
-     * Enum aksi bawaan (disediakan untuk kompatibilitas ke belakang).
+     * Enum aksi dasar universal (disediakan untuk kompatibilitas ke belakang).
      */
     public enum Animation {
         IDLE(8, 100),
-        RUN(6, 100),
-        ATTACK(4, 100),
-        ATTACK1(4, 100),
-        ATTACK2(4, 100);
+        RUN(6, 100);
 
         private final int totalFrames;
         private final int frameDurationMs;
@@ -166,6 +163,26 @@ public class Character {
                 currentAction = action;
             }
         }
+    }
+
+    /**
+     * Memeriksa apakah karakter memiliki aksi dengan nama tertentu.
+     *
+     * @param name nama aksi
+     * @return true jika aksi terdaftar
+     */
+    public boolean hasAction(String name) {
+        return name != null && actions.containsKey(name.toUpperCase());
+    }
+
+    /**
+     * Mengambil objek aksi berdasarkan nama.
+     *
+     * @param name nama aksi
+     * @return objek Action atau null jika tidak ditemukan
+     */
+    public Action getAction(String name) {
+        return (name != null) ? actions.get(name.toUpperCase()) : null;
     }
 
     /**

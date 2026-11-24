@@ -47,8 +47,7 @@ public class Warrior extends Character {
         // Inisialisasi aksi universal (IDLE dan RUN) dari parent class
         super.initDefaultActions();
 
-        // Registrasi aksi spesifik milik Warrior (serangan pedang combo)
-        addAction(new Action("ATTACK", 4, 100, false));
+        // Registrasi aksi spesifik milik Warrior (hanya ATTACK1 dan ATTACK2)
         addAction(new Action("ATTACK1", 4, 100, false));
         addAction(new Action("ATTACK2", 4, 100, false));
     }
@@ -60,10 +59,10 @@ public class Warrior extends Character {
     @Override
     public void performPrimaryAction() {
         if (attackIndex == 1) {
-            setAnimation(Animation.ATTACK1);
+            setAction("ATTACK1");
             attackIndex = 2;
         } else {
-            setAnimation(Animation.ATTACK2);
+            setAction("ATTACK2");
             attackIndex = 1;
         }
         setFrameIdx(0);
