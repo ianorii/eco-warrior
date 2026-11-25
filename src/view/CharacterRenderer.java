@@ -12,6 +12,8 @@ package view;
 
 import model.Character;
 
+import java.awt.AlphaComposite;
+import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
@@ -55,6 +57,12 @@ public final class CharacterRenderer {
 
         int frameCol = character.getFrameIdx();
 
+        Composite originalComposite = null;
+        if (character.isBlinkPhase()) {
+            originalComposite = g2d.getComposite();
+            g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.25f));
+        }
+
         SpriteRenderer.drawFrame(
             g2d, sheet,
             frameCol, 0,
@@ -63,5 +71,9 @@ public final class CharacterRenderer {
             frameWidth, frameHeight,
             flipHorizontal
         );
+
+        if (originalComposite != null) {
+            g2d.setComposite(originalComposite);
+        }
     }
 }

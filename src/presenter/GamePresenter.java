@@ -30,6 +30,7 @@ public class GamePresenter {
     private final NpcController npcController;
     private final EffectManager effectManager;
     private final CollisionManager collisionManager;
+    private final CombatManager combatManager;
     private final PlayerController playerController;
 
     private ScheduledExecutorService animScheduler;
@@ -60,7 +61,8 @@ public class GamePresenter {
         this.npcController = new NpcController();
         this.effectManager = new EffectManager();
         this.collisionManager = new CollisionManager(model, player, this.npcController);
-        this.playerController = new PlayerController(player, model, this.collisionManager);
+        this.combatManager = new CombatManager();
+        this.playerController = new PlayerController(player, model, this.collisionManager, this.combatManager, this.npcController);
 
         if (view != null) {
             view.setPresenter(this);
@@ -262,5 +264,9 @@ public class GamePresenter {
 
     public EffectManager getEffectManager() {
         return effectManager;
+    }
+
+    public CombatManager getCombatManager() {
+        return combatManager;
     }
 }

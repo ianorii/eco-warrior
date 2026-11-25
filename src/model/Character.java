@@ -105,10 +105,13 @@ public class Character {
         }
     }
 
+    private static final int DEFAULT_BLINK_INTERVAL_MS = 100;
+
     protected int x, y;                             // Posisi koordinat karakter di layar
     protected boolean facingLeft = false;           // Status arah hadap kiri (di-mirror saat render)
     protected int frameIdx = 0;                     // Indeks frame animasi yang sedang berjalan
     protected int frameTimerMs = 0;                 // Akumulasi waktu transisi frame (ms)
+    protected int hitBlinkTimerMs = 0;              // Sisa durasi efek kedap-kedip saat terkena hit (ms)
 
     protected final Map<String, Action> actions = new LinkedHashMap<>(); // Registri aksi karakter
     protected Action currentAction;                 // Aksi aktif saat ini
@@ -285,6 +288,8 @@ public class Character {
      * @param deltaMs waktu berlalu sejak update terakhir (ms)
      */
     public void update(int deltaMs) {
+        updateHitBlink(deltaMs);
+
         int duration = (currentAction != null) ? currentAction.getFrameDurationMs() : animation.getFrameDurationMs();
         int total = (currentAction != null) ? currentAction.getTotalFrames() : animation.getTotalFrames();
         boolean loop = (currentAction == null || currentAction.isLoop());
@@ -390,6 +395,38 @@ public class Character {
     // Setter status arah hadap karakter
     public void setFacingLeft(boolean facingLeft) {
         this.facingLeft = facingLeft;
+    }
+
+    /**
+     * Mengaktifkan efek kedap-kedip sementara saat karakter terkena serangan.
+     *
+     * @param durationMs durasi efek kedip dalam milidetik
+     */
+    public void triggerHitBlink(int durationMs) {
+        if (durationMs > 0) {
+            this.hitBlinkTimerMs = durationMs;
+        }
+    }
+
+    /**
+     * Memperbarui sisa timer kedap-kedip.
+     *
+     * @param deltaMs waktu berlalu sejak update terakhir (ms)
+     */
+    public void updateHitBlink(int deltaMs) {
+        if (hitBlinkTimerMs > 0 && deltaMs > 0) {
+            hitBlinkTimerMs = Math.max(0, hitBlinkTimerMs - deltaMs);
+        }
+    }
+
+    // Getter status apakah karakter sedang dalam durasi kedap-kedip terkena hit
+    public boolean isHitBlinking() {
+        return hitBlinkTimerMs > 0;
+    }
+
+    // Getter fase kedip transparan saat ini (bergantian setiap 100 ms)
+    public boolean isBlinkPhase() {
+        return hitBlinkTimerMs > 0 && ((hitBlinkTimerMs / DEFAULT_BLINK_INTERVAL_MS) % 2 == 1);
     }
 
     // Getter status apakah karakter sedang dalam animasi aksi aktif (non-looping seperti menyerang/skill)

@@ -20,6 +20,8 @@ public class PlayerController {
     private Character character;
     private TiledMap model;
     private final CollisionManager collisionManager;
+    private final CombatManager combatManager;
+    private final NpcController npcController;
 
     // State tombol kontrol yang sedang aktif ditekan
     private boolean keyUp = false;
@@ -38,11 +40,19 @@ public class PlayerController {
     private boolean isAttacking = false;
     private int attackTicks = 0;
     private boolean attackComboQueued = false;
+    private boolean hitAppliedThisAttack = false;
 
     public PlayerController(Character character, TiledMap model, CollisionManager collisionManager) {
+        this(character, model, collisionManager, null, null);
+    }
+
+    public PlayerController(Character character, TiledMap model, CollisionManager collisionManager,
+                            CombatManager combatManager, NpcController npcController) {
         this.character = character;
         this.model = model;
         this.collisionManager = collisionManager;
+        this.combatManager = combatManager;
+        this.npcController = npcController;
         snapToNearestWalkable();
     }
 
@@ -71,6 +81,7 @@ public class PlayerController {
             isAttacking = true;
             attackTicks = 0;
             attackComboQueued = false;
+            hitAppliedThisAttack = false;
             character.setFacingLeft(facingLeft);
         }
     }
@@ -95,6 +106,13 @@ public class PlayerController {
         if (isAttacking) {
             attackTicks++;
             int attackFrames = character.getTotalFrames();
+            int hitTick = (attackFrames >= 2) ? 1 : 0;
+            if (!hitAppliedThisAttack && attackTicks >= hitTick) {
+                if (combatManager != null && npcController != null) {
+                    combatManager.resolveMeleeAttack(character, npcController.getNpcs());
+                }
+                hitAppliedThisAttack = true;
+            }
             if (attackTicks >= attackFrames) {
                 if (keyAttack || attackComboQueued) {
                     startAttack();
