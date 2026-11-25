@@ -15,6 +15,7 @@ import model.TiledMap;
 import model.TiledMap.Layer;
 import model.TiledMap.Tileset;
 import model.Tree;
+import model.VisualEffect;
 import model.WaterFoam;
 
 import javax.imageio.ImageIO;
@@ -22,7 +23,6 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -114,21 +114,31 @@ public class MapRenderer {
      * @param character state karakter yang akan digambar (boleh null)
      */
     public void draw(Graphics2D g2d, Character character) {
-        draw(g2d, character, null);
+        draw(g2d, character, null, null);
     }
 
     /**
-     * Menggambar seluruh peta beserta karakter pemain dan daftar NPC ke canvas:
+     * Menggambar seluruh peta beserta karakter pemain dan daftar NPC ke canvas.
+     */
+    public void draw(Graphics2D g2d, Character character, List<Character> npcs) {
+        draw(g2d, character, npcs, null);
+    }
+
+    /**
+     * Menggambar seluruh peta beserta karakter pemain, daftar NPC, dan efek visual ke canvas:
      * 1. Air dasar (layer pertama)
      * 2. Efek busa air
      * 3. Layer daratan, tangga, bangunan
-     * 4. Sprite pohon, pemain, dan NPC dengan depth sorting (z-ordering berdasarkan posisi Y)
+     * 4. Tree-aware depth sorting:
+     *    - Karakter yang sedang menyerang (isAttacking) dan VisualEffect digambar di atas karakter lain
+     *    - Karakter maupun efek tetap tertutupi oleh Tree jika berada di belakangnya
      *
      * @param g2d       objek grafis tujuan
      * @param character state karakter pemain yang akan digambar (boleh null)
      * @param npcs      daftar NPC yang akan digambar (boleh null atau kosong)
+     * @param effects   daftar efek visual aktif yang akan digambar (boleh null atau kosong)
      */
-    public void draw(Graphics2D g2d, Character character, List<Character> npcs) {
+    public void draw(Graphics2D g2d, Character character, List<Character> npcs, List<VisualEffect> effects) {
         if (map == null) return;
 
         List<Layer> layers = map.getLayers();
@@ -174,29 +184,155 @@ public class MapRenderer {
             drawTileLayer(g2d, layer);
         }
 
-        // 4. Gambar seluruh sprite pohon, karakter pemain, dan NPC secara terurut kedalamannya (z-order)
-        List<Character> renderChars = new ArrayList<>();
-        if (character != null) renderChars.add(character);
+        // 4. Tree-aware unified depth sorting untuk karakter, efek, dan pohon
+        List<Tree> trees = map.getTreeSprites();
+        List<Character> allChars = new ArrayList<>();
+        if (character != null) allChars.add(character);
         if (npcs != null) {
             for (Character npc : npcs) {
-                if (npc != null) renderChars.add(npc);
+                if (npc != null) allChars.add(npc);
             }
         }
-        renderChars.sort(Comparator.comparingInt(Character::getY));
 
-        int nextCharIdx = 0;
-        for (Tree tree : map.getTreeSprites()) {
+        List<RenderItem> items = new ArrayList<>();
+
+        // 4a. Pohon (TIER_TREE)
+        for (Tree tree : trees) {
+            int bottomY = tree.getY() + tree.getHeight();
+            items.add(RenderItem.forTree(bottomY, tree));
+        }
+
+        // 4b. Karakter (TIER_CHAR_NORMAL vs TIER_CHAR_ACTIVE untuk serangan)
+        for (Character c : allChars) {
+            preloadCharacterImages(c);
+            int[] size = getCharacterBoundsSize(c);
+            int footY = c.getY() + 64;
+
+            if (!c.isAttacking()) {
+                items.add(RenderItem.forChar(footY, RenderItem.TIER_CHAR_NORMAL, footY, c));
+            } else {
+                int minTreeY = findMinOccludingTreeY(trees, c.getX(), c.getY(), size[0], size[1], footY);
+                int sortY = footY;
+                // Dorong karakter yang sedang menyerang ke atas karakter diam/lari yang beririsan dengannya,
+                // tetap dibatasi <= minTreeY agar tidak menembus pohon yang menutupinya
+                for (Character other : allChars) {
+                    if (other == c || other.isAttacking()) continue;
+                    int[] oSize = getCharacterBoundsSize(other);
+                    if (rectanglesOverlap(c.getX(), c.getY(), size[0], size[1], other.getX(), other.getY(), oSize[0], oSize[1])) {
+                        int otherFootY = other.getY() + 64;
+                        if (otherFootY > sortY && otherFootY <= minTreeY) {
+                            sortY = otherFootY;
+                        }
+                    }
+                }
+                items.add(RenderItem.forChar(sortY, RenderItem.TIER_CHAR_ACTIVE, footY, c));
+            }
+        }
+
+        // 4c. Efek visual (TIER_EFFECT): selalu di atas karakter, tetapi tertutupi pohon jika di belakangnya
+        if (effects != null) {
+            for (VisualEffect effect : effects) {
+                if (effect == null || effect.isFinished()) continue;
+                BufferedImage sheet = resolveEffectSheet(effect);
+                int ew = (effect.getWidth() > 0) ? effect.getWidth() : (sheet != null && effect.getTotalFrames() > 0 ? sheet.getWidth() / effect.getTotalFrames() : 96);
+                int eh = (effect.getHeight() > 0) ? effect.getHeight() : (sheet != null ? sheet.getHeight() : 96);
+                int footY = effect.getFootY();
+                int minTreeY = findMinOccludingTreeY(trees, effect.getX(), effect.getY(), ew, eh, footY);
+                items.add(RenderItem.forEffect(minTreeY, footY, effect, sheet));
+            }
+        }
+
+        items.sort(null);
+
+        for (RenderItem item : items) {
+            if (item.tier == RenderItem.TIER_TREE) {
+                SpriteRenderer.drawTree(g2d, item.tree, treeImages.get(item.tree.getTreeType()));
+            } else if (item.tier == RenderItem.TIER_EFFECT) {
+                SpriteRenderer.drawEffect(g2d, item.effect, item.effectSheet);
+            } else {
+                drawCharacter(g2d, item.character);
+            }
+        }
+    }
+
+    private BufferedImage resolveEffectSheet(VisualEffect effect) {
+        BufferedImage sheet = effect.getSpriteSheet();
+        if (sheet == null && effect.getSpritePath() != null) {
+            sheet = loadImage(effect.getSpritePath());
+            if (sheet != null) {
+                effect.setSpriteSheet(sheet);
+            }
+        }
+        return sheet;
+    }
+
+    private int[] getCharacterBoundsSize(Character c) {
+        BufferedImage sheet = c.getActiveSpriteSheet();
+        int totalFrames = c.getTotalFrames();
+        if (sheet != null && totalFrames > 0) {
+            return new int[]{sheet.getWidth() / totalFrames, sheet.getHeight()};
+        }
+        return new int[]{96, 96};
+    }
+
+    private static int findMinOccludingTreeY(List<Tree> trees, int x, int y, int w, int h, int entityFootY) {
+        int minTreeY = Integer.MAX_VALUE;
+        for (Tree tree : trees) {
             int treeBottomY = tree.getY() + tree.getHeight();
-            // Gambar karakter yang posisinya berada di belakang pohon saat ini
-            while (nextCharIdx < renderChars.size() && renderChars.get(nextCharIdx).getY() + 64 <= treeBottomY) {
-                drawCharacter(g2d, renderChars.get(nextCharIdx++));
+            if (entityFootY <= treeBottomY && rectanglesOverlap(x, y, w, h, tree.getX(), tree.getY(), tree.getWidth(), tree.getHeight())) {
+                if (treeBottomY < minTreeY) {
+                    minTreeY = treeBottomY;
+                }
             }
-            SpriteRenderer.drawTree(g2d, tree, treeImages.get(tree.getTreeType()));
+        }
+        return minTreeY;
+    }
+
+    private static boolean rectanglesOverlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
+        return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+    }
+
+    private static final class RenderItem implements Comparable<RenderItem> {
+        static final int TIER_CHAR_NORMAL = 0;
+        static final int TIER_CHAR_ACTIVE = 1;
+        static final int TIER_EFFECT = 2;
+        static final int TIER_TREE = 3;
+
+        final int sortY;
+        final int tier;
+        final int originalY;
+        final Character character;
+        final VisualEffect effect;
+        final BufferedImage effectSheet;
+        final Tree tree;
+
+        private RenderItem(int sortY, int tier, int originalY, Character character, VisualEffect effect, BufferedImage effectSheet, Tree tree) {
+            this.sortY = sortY;
+            this.tier = tier;
+            this.originalY = originalY;
+            this.character = character;
+            this.effect = effect;
+            this.effectSheet = effectSheet;
+            this.tree = tree;
         }
 
-        // Gambar sisa karakter yang berada di depan seluruh pohon
-        while (nextCharIdx < renderChars.size()) {
-            drawCharacter(g2d, renderChars.get(nextCharIdx++));
+        static RenderItem forChar(int sortY, int tier, int originalY, Character c) {
+            return new RenderItem(sortY, tier, originalY, c, null, null, null);
+        }
+
+        static RenderItem forEffect(int sortY, int originalY, VisualEffect e, BufferedImage sheet) {
+            return new RenderItem(sortY, TIER_EFFECT, originalY, null, e, sheet, null);
+        }
+
+        static RenderItem forTree(int bottomY, Tree t) {
+            return new RenderItem(bottomY, TIER_TREE, bottomY, null, null, null, t);
+        }
+
+        @Override
+        public int compareTo(RenderItem o) {
+            if (this.sortY != o.sortY) return Integer.compare(this.sortY, o.sortY);
+            if (this.tier != o.tier) return Integer.compare(this.tier, o.tier);
+            return Integer.compare(this.originalY, o.originalY);
         }
     }
 

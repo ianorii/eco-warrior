@@ -12,10 +12,12 @@ package presenter;
 
 import model.Character;
 import model.TiledMap;
+import model.VisualEffect;
 
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -27,10 +29,17 @@ public class GamePresenter {
     private static final long ANIM_PERIOD_MS = 1000 / ANIM_FPS;        // Periode per tick (100 ms)
     private static final int MOVE_SPEED = 8;                           // Kecepatan langkah karakter (pixel per tick)
 
+    // Offset hitbox tumpuan kaki karakter (konsisten dengan TiledMap)
+    private static final int FOOT_LEFT_OFFSET = 40;
+    private static final int FOOT_RIGHT_OFFSET = 56;
+    private static final int FOOT_TOP_OFFSET = 60;
+    private static final int FOOT_BOTTOM_OFFSET = 66;
+
     private GameView view;                            // View yang dikendalikan presenter
     private TiledMap model;                           // Model peta dan kumpulan sprite lingkungan
     private Character character;                      // Model karakter pemain
     private final List<Character> npcs = new ArrayList<>(); // Daftar NPC di dalam arena permainan
+    private final List<VisualEffect> effects = new ArrayList<>(); // Daftar efek visual aktif
     private ScheduledExecutorService animScheduler;   // Penjadwal siklus animasi
     private ScheduledFuture<?> animTask;              // Tugas animasi yang sedang berjalan
 
@@ -123,8 +132,23 @@ public class GamePresenter {
             character.update((int) ANIM_PERIOD_MS);
         }
         updateNpcs((int) ANIM_PERIOD_MS);
+        updateEffects((int) ANIM_PERIOD_MS);
         if (view != null) {
             view.refresh();
+        }
+    }
+
+    /**
+     * Memperbarui frame animasi seluruh efek visual dan menghapus efek yang sudah selesai.
+     */
+    private void updateEffects(int deltaMs) {
+        Iterator<VisualEffect> it = effects.iterator();
+        while (it.hasNext()) {
+            VisualEffect effect = it.next();
+            effect.update(deltaMs);
+            if (effect.isFinished()) {
+                it.remove();
+            }
         }
     }
 
@@ -216,10 +240,10 @@ public class GamePresenter {
             int stepX = Integer.signum(dx);
             int stepY = Integer.signum(dy);
 
-            // Gerak bertahap pada sumbu X (mendukung sliding di tepi rintangan dan tangga)
+            // Gerak bertahap pada sumbu X (mendukung sliding di tepi rintangan, tangga, dan karakter lain)
             for (int i = 0; i < Math.abs(dx); i++) {
                 int nextX = currentX + stepX;
-                if (nextX >= 0 && nextX <= maxW && (model == null || model.isCharacterMoveAllowed(nextX, currentY, activeRegion))) {
+                if (nextX >= 0 && nextX <= maxW && isCharacterMoveAllowedFor(character, nextX, currentY, activeRegion)) {
                     currentX = nextX;
                     if (model != null) {
                         activeRegion = model.resolveActiveRegion(currentX, currentY, activeRegion);
@@ -229,10 +253,10 @@ public class GamePresenter {
                 }
             }
 
-            // Gerak bertahap pada sumbu Y (mendukung sliding di tepi rintangan dan tangga)
+            // Gerak bertahap pada sumbu Y (mendukung sliding di tepi rintangan, tangga, dan karakter lain)
             for (int i = 0; i < Math.abs(dy); i++) {
                 int nextY = currentY + stepY;
-                if (nextY >= 0 && nextY <= maxH && (model == null || model.isCharacterMoveAllowed(currentX, nextY, activeRegion))) {
+                if (nextY >= 0 && nextY <= maxH && isCharacterMoveAllowedFor(character, currentX, nextY, activeRegion)) {
                     currentY = nextY;
                     if (model != null) {
                         activeRegion = model.resolveActiveRegion(currentX, currentY, activeRegion);
@@ -423,6 +447,115 @@ public class GamePresenter {
     // Mengambil daftar seluruh NPC (read-only)
     public List<Character> getNpcs() {
         return Collections.unmodifiableList(npcs);
+    }
+
+    // Menambahkan efek visual ke dalam arena permainan
+    public void addEffect(VisualEffect effect) {
+        if (effect != null && !effects.contains(effect)) {
+            effects.add(effect);
+        }
+    }
+
+    // Menghapus efek visual dari arena permainan
+    public void removeEffect(VisualEffect effect) {
+        effects.remove(effect);
+    }
+
+    // Mengambil daftar seluruh efek visual aktif (read-only)
+    public List<VisualEffect> getEffects() {
+        return Collections.unmodifiableList(effects);
+    }
+
+    private int getTileWidth() {
+        return (model != null && model.getTileWidth() > 0) ? model.getTileWidth() : 32;
+    }
+
+    private int getTileHeight() {
+        return (model != null && model.getTileHeight() > 0) ? model.getTileHeight() : 32;
+    }
+
+    /**
+     * Mengecek apakah hitbox kaki karakter pada posisi layar (charX, charY) menempati tile (col, row).
+     */
+    private boolean doesPositionOccupyTile(int charX, int charY, int col, int row) {
+        int tw = getTileWidth();
+        int th = getTileHeight();
+        int minCol = Math.floorDiv(charX + FOOT_LEFT_OFFSET, tw);
+        int maxCol = Math.floorDiv(charX + FOOT_RIGHT_OFFSET, tw);
+        int minRow = Math.floorDiv(charY + FOOT_TOP_OFFSET, th);
+        int maxRow = Math.floorDiv(charY + FOOT_BOTTOM_OFFSET, th);
+        return col >= minCol && col <= maxCol && row >= minRow && row <= maxRow;
+    }
+
+    /**
+     * Mengecek apakah tile (col, row) sedang ditempati oleh karakter mana pun (pemain atau NPC).
+     */
+    public boolean isTileOccupied(int col, int row) {
+        return isTileOccupiedByOther(col, row, null);
+    }
+
+    /**
+     * Mengecek apakah tile (col, row) sedang ditempati oleh karakter lain selain {@code self}.
+     */
+    public boolean isTileOccupiedByOther(int col, int row, Character self) {
+        if (character != null && character != self && doesPositionOccupyTile(character.getX(), character.getY(), col, row)) {
+            return true;
+        }
+        for (Character npc : npcs) {
+            if (npc != null && npc != self && doesPositionOccupyTile(npc.getX(), npc.getY(), col, row)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Mengecek apakah tile (col, row) dapat dilalui secara statis maupun dinamis (tidak ditempati karakter mana pun).
+     */
+    public boolean isTileWalkable(int col, int row) {
+        return isTileWalkableFor(col, row, null);
+    }
+
+    /**
+     * Mengecek apakah tile (col, row) dapat dilalui oleh {@code self} (walkable pada peta dan tidak ditempati karakter lain).
+     */
+    public boolean isTileWalkableFor(int col, int row, Character self) {
+        if (model != null && !model.isTileWalkable(col, row)) {
+            return false;
+        }
+        return !isTileOccupiedByOther(col, row, self);
+    }
+
+    /**
+     * Mengecek apakah posisi layar (posX, posY) untuk {@code mover} bertabrakan dengan tile yang ditempati karakter lain.
+     */
+    public boolean isCharacterPositionOccupiedByOther(Character mover, int posX, int posY) {
+        int tw = getTileWidth();
+        int th = getTileHeight();
+        int minCol = Math.floorDiv(posX + FOOT_LEFT_OFFSET, tw);
+        int maxCol = Math.floorDiv(posX + FOOT_RIGHT_OFFSET, tw);
+        int minRow = Math.floorDiv(posY + FOOT_TOP_OFFSET, th);
+        int maxRow = Math.floorDiv(posY + FOOT_BOTTOM_OFFSET, th);
+
+        for (int row = minRow; row <= maxRow; row++) {
+            for (int col = minCol; col <= maxCol; col++) {
+                if (isTileOccupiedByOther(col, row, mover)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Mengecek apakah perpindahan {@code mover} ke (nextX, nextY) diperbolehkan:
+     * memenuhi aturan walkable/connect pada peta serta tidak memasuki tile yang ditempati karakter lain.
+     */
+    public boolean isCharacterMoveAllowedFor(Character mover, int nextX, int nextY, int moverRegion) {
+        if (model != null && !model.isCharacterMoveAllowed(nextX, nextY, moverRegion)) {
+            return false;
+        }
+        return !isCharacterPositionOccupiedByOther(mover, nextX, nextY);
     }
 
     // Getter view yang dikendalikan presenter

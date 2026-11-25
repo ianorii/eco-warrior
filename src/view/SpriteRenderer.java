@@ -11,6 +11,7 @@ Description: Helper rendering untuk menggambar satu frame sprite dari
 package view;
 
 import model.Tree;
+import model.VisualEffect;
 import model.WaterFoam;
 
 import java.awt.Graphics2D;
@@ -134,6 +135,33 @@ public final class SpriteRenderer {
             tree.getFrameIdx(), 0,
             frameWidth, frameHeight,
             tree.getX(), tree.getY(), tree.getWidth(), tree.getHeight()
+        );
+    }
+
+    /**
+     * Menggambar frame aktif efek visual ke canvas dengan dukungan mirror horizontal.
+     *
+     * @param g2d    objek grafis tujuan
+     * @param effect state efek visual yang akan digambar
+     * @param sheet  sprite sheet efek visual (semua frame berjajar horizontal)
+     */
+    public static void drawEffect(Graphics2D g2d, VisualEffect effect, BufferedImage sheet) {
+        if (sheet == null || effect == null || effect.isFinished()) return;
+
+        int totalFrames = effect.getTotalFrames();
+        if (totalFrames <= 0) return;
+
+        int frameWidth = sheet.getWidth() / totalFrames;
+        int frameHeight = sheet.getHeight();
+        int destWidth = (effect.getWidth() > 0) ? effect.getWidth() : frameWidth;
+        int destHeight = (effect.getHeight() > 0) ? effect.getHeight() : frameHeight;
+
+        drawFrame(
+            g2d, sheet,
+            effect.getFrameIdx(), 0,
+            frameWidth, frameHeight,
+            effect.getX(), effect.getY(), destWidth, destHeight,
+            effect.isFacingLeft()
         );
     }
 }

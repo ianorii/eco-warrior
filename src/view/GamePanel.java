@@ -15,6 +15,7 @@ import presenter.GameView;
 
 import model.Character;
 import model.TiledMap;
+import model.VisualEffect;
 
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
@@ -202,6 +203,7 @@ public class GamePanel extends JPanel implements GameView {
         Graphics2D g2d = (Graphics2D) g;
         Character character = (presenter != null) ? presenter.getCharacter() : null;
         List<Character> npcs = (presenter != null) ? presenter.getNpcs() : Collections.emptyList();
-        mapRenderer.draw(g2d, character, npcs);
+        List<VisualEffect> effects = (presenter != null) ? presenter.getEffects() : Collections.emptyList();
+        mapRenderer.draw(g2d, character, npcs, effects);
     }
 }
