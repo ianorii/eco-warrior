@@ -31,6 +31,7 @@ public class GamePresenter {
     private final EffectManager effectManager;
     private final CollisionManager collisionManager;
     private final CombatManager combatManager;
+    private final Pathfinder pathfinder;
     private final PlayerController playerController;
 
     private ScheduledExecutorService animScheduler;
@@ -62,6 +63,8 @@ public class GamePresenter {
         this.effectManager = new EffectManager();
         this.collisionManager = new CollisionManager(model, player, this.npcController);
         this.combatManager = new CombatManager();
+        this.pathfinder = new Pathfinder(model, this.collisionManager);
+        this.npcController.setNavigationDependencies(model, this.collisionManager, this.pathfinder);
         this.playerController = new PlayerController(player, model, this.collisionManager, this.combatManager, this.npcController);
 
         if (view != null) {
@@ -92,7 +95,9 @@ public class GamePresenter {
             model.updateAnimation();
         }
         playerController.update((int) ANIM_PERIOD_MS);
-        npcController.update((int) ANIM_PERIOD_MS);
+        // TODO: Jika pathfinding NPC membutuhkan informasi posisi pemain atau target lain,
+        // pastikan targetnya diteruskan ke npcController.update(...) di bawah ini.
+        npcController.update((int) ANIM_PERIOD_MS, playerController.getCharacter());
         effectManager.update((int) ANIM_PERIOD_MS);
 
         if (view != null) {
@@ -164,6 +169,8 @@ public class GamePresenter {
     public void setModel(TiledMap model) {
         this.model = model;
         this.collisionManager.setModel(model);
+        this.pathfinder.setModel(model);
+        this.npcController.setModel(model);
         this.playerController.setModel(model);
     }
 
@@ -268,5 +275,9 @@ public class GamePresenter {
 
     public CombatManager getCombatManager() {
         return combatManager;
+    }
+
+    public Pathfinder getPathfinder() {
+        return pathfinder;
     }
 }
