@@ -15,7 +15,7 @@ import model.Character;
 import java.util.List;
 
 public class CombatManager {
-    public static final int DEFAULT_HIT_BLINK_MS = 600;
+    public static final int DEFAULT_HIT_BLINK_MS = 600; // Durasi total kedap-kedip saat target terkena pukulan (ms)
 
     // Offset hitbox tumpuan kaki target (konsisten dengan CollisionManager & TiledMap)
     private static final int FOOT_LEFT_OFFSET = 40;
@@ -36,7 +36,7 @@ public class CombatManager {
             return 0;
         }
 
-        // Kotak jangkauan tebasan di depan arah hadap penyerang
+        // Hitung kotak jangkauan tebasan di depan arah hadap penyerang
         int hitLeft = attacker.isFacingLeft() ? attacker.getX() : attacker.getX() + FOOT_LEFT_OFFSET;
         int hitRight = attacker.isFacingLeft() ? attacker.getX() + FOOT_RIGHT_OFFSET : attacker.getX() + 96;
         int hitTop = attacker.getY() + 32;
@@ -48,6 +48,7 @@ public class CombatManager {
                 continue;
             }
 
+            // Ambil kotak tumpuan kaki target untuk pengecekan irisan serangan
             int tLeft = target.getX() + FOOT_LEFT_OFFSET;
             int tRight = target.getX() + FOOT_RIGHT_OFFSET;
             int tTop = target.getY() + FOOT_TOP_OFFSET;

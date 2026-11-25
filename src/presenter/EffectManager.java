@@ -17,18 +17,29 @@ import java.util.Iterator;
 import java.util.List;
 
 public class EffectManager {
-    private final List<VisualEffect> effects = new ArrayList<>();
+    private final List<VisualEffect> effects = new ArrayList<>(); // Daftar efek visual yang sedang aktif di layar
 
+    /**
+     * Menambahkan instance efek visual baru jika belum terdaftar.
+     *
+     * @param effect objek efek visual
+     */
     public void addEffect(VisualEffect effect) {
         if (effect != null && !effects.contains(effect)) {
             effects.add(effect);
         }
     }
 
+    /**
+     * Menghapus efek visual tertentu secara manual.
+     *
+     * @param effect objek efek visual yang akan dihapus
+     */
     public void removeEffect(VisualEffect effect) {
         effects.remove(effect);
     }
 
+    // Mengambil daftar efek visual aktif (read-only) untuk dirender oleh View
     public List<VisualEffect> getEffects() {
         return Collections.unmodifiableList(effects);
     }
@@ -43,6 +54,7 @@ public class EffectManager {
         while (it.hasNext()) {
             VisualEffect effect = it.next();
             effect.update(deltaMs);
+            // Hapus otomatis efek non-looping yang seluruh framenya telah selesai diputar
             if (effect.isFinished()) {
                 it.remove();
             }

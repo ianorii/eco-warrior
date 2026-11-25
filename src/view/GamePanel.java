@@ -74,11 +74,14 @@ public class GamePanel extends JPanel implements GameView {
             }
         });
 
-        // Minta fokus saat area arena game diklik mouse
+        // Minta fokus dan teruskan klik mouse ke presenter untuk pathfinding NPC
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
+                if (presenter != null) {
+                    presenter.handleMouseClicked(e.getX(), e.getY());
+                }
             }
         });
 

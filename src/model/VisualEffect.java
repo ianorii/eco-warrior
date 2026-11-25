@@ -12,21 +12,21 @@ package model;
 import java.awt.image.BufferedImage;
 
 public class VisualEffect {
-    private int x, y;
-    private int width = 96;
-    private int height = 96;
-    private final int totalFrames;
-    private final int frameDurationMs;
-    private final boolean loop;
-    private boolean facingLeft = false;
-    private boolean finished = false;
+    private int x, y;                     // Posisi koordinat layar efek
+    private int width = 96;               // Lebar gambar tujuan efek (piksel)
+    private int height = 96;              // Tinggi gambar tujuan efek (piksel)
+    private final int totalFrames;        // Total frame pada sprite sheet efek
+    private final int frameDurationMs;    // Durasi tiap frame (milidetik)
+    private final boolean loop;           // True jika efek diputar terus-menerus
+    private boolean facingLeft = false;   // True jika sprite efek di-mirror menghadap kiri
+    private boolean finished = false;     // Penanda animasi efek non-looping telah selesai
 
-    private int frameIdx = 0;
-    private int frameTimerMs = 0;
+    private int frameIdx = 0;             // Indeks frame aktif saat ini
+    private int frameTimerMs = 0;         // Akumulasi timer pergantian frame (ms)
 
-    private String spritePath;
-    private BufferedImage spriteSheet;
-    private Character followTarget;
+    private String spritePath;            // Path gambar sprite sheet efek
+    private BufferedImage spriteSheet;    // Cache sprite sheet efek
+    private Character followTarget;       // Target opsional yang posisinya diikuti efek
 
     /**
      * Membuat efek visual pada koordinat layar tetap (x, y).

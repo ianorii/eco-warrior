@@ -95,8 +95,6 @@ public class GamePresenter {
             model.updateAnimation();
         }
         playerController.update((int) ANIM_PERIOD_MS);
-        // TODO: Jika pathfinding NPC membutuhkan informasi posisi pemain atau target lain,
-        // pastikan targetnya diteruskan ke npcController.update(...) di bawah ini.
         npcController.update((int) ANIM_PERIOD_MS, playerController.getCharacter());
         effectManager.update((int) ANIM_PERIOD_MS);
 
@@ -138,6 +136,16 @@ public class GamePresenter {
         if (playerController.handleKeyReleased(keyCode) && view != null) {
             view.refresh();
         }
+    }
+
+    /**
+     * Menangani klik mouse pada layar permainan untuk menggerakkan NPC Monk menuju tile yang diklik.
+     *
+     * @param mouseX koordinat X klik mouse (piksel)
+     * @param mouseY koordinat Y klik mouse (piksel)
+     */
+    public void handleMouseClicked(int mouseX, int mouseY) {
+        npcController.moveMonkToPixel(mouseX, mouseY);
     }
 
     public void moveCharacter(int dx, int dy) {

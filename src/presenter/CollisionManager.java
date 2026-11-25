@@ -92,11 +92,6 @@ public class CollisionManager {
 
     /**
      * Mengecek apakah tile (col, row) dapat dilalui oleh {@code self}.
-     *
-     * TODO: Gunakan method ini di dalam Pathfinder.findPath(...) untuk memeriksa apakah
-     * tile tetangga walkable sekaligus tidak sedang ditempati karakter lain.
-     * Jika pathfinding memperhitungkan aturan transisi antar-walkable melalui Connect,
-     * kombinasikan pula dengan model.getTileRegion(col, row) / isCharacterMoveAllowedFor(...).
      */
     public boolean isTileWalkableFor(int col, int row, Character self) {
         if (model != null && !model.isTileWalkable(col, row)) {
