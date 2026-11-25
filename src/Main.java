@@ -13,7 +13,9 @@ import model.TachievementDAO;   // DAO untuk operasi CRUD tabel tachievement
 import presenter.GamePresenter; // Presenter yang mengatur gameplay dan animasi map
 import presenter.MenuPresenter; // Presenter yang mengatur logika halaman menu
 
+import model.Monk;              // Model karakter NPC Monk
 import model.TiledMap;          // Model peta Tiled (layer, tileset, state sprite)
+import model.Warrior;           // Model karakter pemain default (Warrior)
 import view.GamePanel;          // Panel untuk menampilkan arena permainan
 import view.MainFrame;          // Frame utama aplikasi
 import view.MenuPanel;          // Panel untuk halaman menu utama
@@ -62,7 +64,11 @@ public class Main {
         presenter.loadTable();
 
         // Menyambungkan game view dengan game presenter untuk menangani logika & animasi map
-        GamePresenter gamePresenter = new GamePresenter(game, tiledMap);
+        GamePresenter gamePresenter = new GamePresenter(game, tiledMap, new Warrior(320, 260));
+
+        // Meng-instance satu NPC Monk statis (tanpa kontrol dan tidak bergerak)
+        Monk npcMonk = new Monk(480, 260, true);
+        gamePresenter.addNpc(npcMonk);
 
         // Menampilkan halaman menu sebagai halaman pertama
         mainFrame.showPage("MENU");

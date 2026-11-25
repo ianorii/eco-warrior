@@ -11,7 +11,6 @@ Description: Renderer peta di sisi view. Memuat gambar tileset/sprite sheet
 package view;
 
 import model.Character;
-import model.GameConfig;
 import model.TiledMap;
 import model.TiledMap.Layer;
 import model.TiledMap.Tileset;
@@ -22,7 +21,8 @@ import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.util.EnumMap;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,17 +34,10 @@ public class MapRenderer {
 
     private final TiledMap map;
 
-    // Cache gambar berdasarkan path agar tileset yang sama tidak dimuat berulang
+    // Cache gambar berdasarkan path agar tileset dan sprite karakter tidak dimuat berulang
     private final Map<String, BufferedImage> imageCache = new HashMap<>();
     private final Map<String, BufferedImage> treeImages = new HashMap<>();
-    private final Map<String, BufferedImage> characterImages = new HashMap<>();
     private BufferedImage waterFoamImage;
-
-    // Sprite sheet karakter
-    private BufferedImage characterIdle;
-    private BufferedImage characterRun;
-    private BufferedImage characterAttack1;
-    private BufferedImage characterAttack2;
 
     /**
      * Constructor : menyimpan referensi model dan memuat seluruh gambar yang dibutuhkan.
@@ -75,31 +68,6 @@ public class MapRenderer {
         }
 
         waterFoamImage = loadImage(map.getWaterFoamImagePath());
-        loadCharacterImages();
-    }
-
-    /**
-     * Memuat sprite sheet animasi warrior dari game.properties.
-     * Path dibaca langsung dari konfigurasi tanpa fallback hardcoded.
-     * Sprite hadap kiri dan kanan menggunakan gambar yang sama (mirroring di-handle saat render).
-     */
-    private void loadCharacterImages() {
-        String idlePath = GameConfig.get("game.warriorIdle");
-        String runPath = GameConfig.get("game.warriorRun");
-        String attack1Path = GameConfig.get("game.warriorAttack1");
-        String attack2Path = GameConfig.get("game.warriorAttack2");
-
-        // Muat gambar utama dari konfigurasi game.properties
-        characterIdle = loadImage(idlePath);
-        characterRun = loadImage(runPath);
-        characterAttack1 = loadImage(attack1Path);
-        characterAttack2 = loadImage(attack2Path);
-
-        // Petakan ke nama aksi karakter (hanya aksi yang dimiliki)
-        characterImages.put("IDLE", characterIdle);
-        characterImages.put("RUN", characterRun);
-        characterImages.put("ATTACK1", characterAttack1);
-        characterImages.put("ATTACK2", characterAttack2);
     }
 
     /**
@@ -146,6 +114,21 @@ public class MapRenderer {
      * @param character state karakter yang akan digambar (boleh null)
      */
     public void draw(Graphics2D g2d, Character character) {
+        draw(g2d, character, null);
+    }
+
+    /**
+     * Menggambar seluruh peta beserta karakter pemain dan daftar NPC ke canvas:
+     * 1. Air dasar (layer pertama)
+     * 2. Efek busa air
+     * 3. Layer daratan, tangga, bangunan
+     * 4. Sprite pohon, pemain, dan NPC dengan depth sorting (z-ordering berdasarkan posisi Y)
+     *
+     * @param g2d       objek grafis tujuan
+     * @param character state karakter pemain yang akan digambar (boleh null)
+     * @param npcs      daftar NPC yang akan digambar (boleh null atau kosong)
+     */
+    public void draw(Graphics2D g2d, Character character, List<Character> npcs) {
         if (map == null) return;
 
         List<Layer> layers = map.getLayers();
@@ -191,25 +174,52 @@ public class MapRenderer {
             drawTileLayer(g2d, layer);
         }
 
-        // 4. Gambar seluruh sprite pohon dan karakter secara terurut kedalamannya (z-order)
-        boolean characterDrawn = (character == null);
+        // 4. Gambar seluruh sprite pohon, karakter pemain, dan NPC secara terurut kedalamannya (z-order)
+        List<Character> renderChars = new ArrayList<>();
+        if (character != null) renderChars.add(character);
+        if (npcs != null) {
+            for (Character npc : npcs) {
+                if (npc != null) renderChars.add(npc);
+            }
+        }
+        renderChars.sort(Comparator.comparingInt(Character::getY));
+
+        int nextCharIdx = 0;
         for (Tree tree : map.getTreeSprites()) {
-            // Gambar karakter jika posisinya berada di belakang pohon saat ini
-            if (!characterDrawn && (character.getY() + 64 <= tree.getY() + tree.getHeight())) {
-                drawCharacter(g2d, character);
-                characterDrawn = true;
+            int treeBottomY = tree.getY() + tree.getHeight();
+            // Gambar karakter yang posisinya berada di belakang pohon saat ini
+            while (nextCharIdx < renderChars.size() && renderChars.get(nextCharIdx).getY() + 64 <= treeBottomY) {
+                drawCharacter(g2d, renderChars.get(nextCharIdx++));
             }
             SpriteRenderer.drawTree(g2d, tree, treeImages.get(tree.getTreeType()));
         }
 
-        // Jika karakter berada di paling depan (atau belum digambar)
-        if (!characterDrawn) {
-            drawCharacter(g2d, character);
+        // Gambar sisa karakter yang berada di depan seluruh pohon
+        while (nextCharIdx < renderChars.size()) {
+            drawCharacter(g2d, renderChars.get(nextCharIdx++));
         }
     }
 
     /**
-     * Menggambar karakter menggunakan CharacterRenderer.
+     * Memuat dan meng-cache seluruh sprite sheet yang terdaftar pada objek karakter tertentu.
+     *
+     * @param character model karakter (Warrior, Archer, Monk, dll.)
+     */
+    public void preloadCharacterImages(Character character) {
+        if (character == null) return;
+
+        for (Character.Action action : character.getActions().values()) {
+            if (action.getSpriteSheet() == null && action.getSpritePath() != null) {
+                BufferedImage img = loadImage(action.getSpritePath());
+                if (img != null) {
+                    action.setSpriteSheet(img);
+                }
+            }
+        }
+    }
+
+    /**
+     * Menggambar karakter secara generik menggunakan CharacterRenderer.
      *
      * @param g2d       objek grafis tujuan
      * @param character state karakter yang akan digambar
@@ -219,56 +229,34 @@ public class MapRenderer {
 
         BufferedImage sheet = character.getActiveSpriteSheet();
         if (sheet == null) {
-            sheet = characterImages.get(character.getActionName());
+            preloadCharacterImages(character);
+            sheet = character.getActiveSpriteSheet();
         }
         if (sheet == null) {
-            sheet = characterImages.get("IDLE");
+            Character.Action idleAction = character.getAction("IDLE");
+            if (idleAction != null) {
+                sheet = idleAction.getSpriteSheet();
+            }
         }
         CharacterRenderer.draw(g2d, character, sheet);
     }
 
     /**
-     * Mengambil sprite sheet animasi karakter dari cache.
+     * Mengambil sprite sheet milik suatu karakter untuk aksi tertentu (memuat jika belum di-cache).
      *
+     * @param character  objek karakter
      * @param actionName nama aksi karakter
-     * @return BufferedImage sprite sheet
+     * @return BufferedImage sprite sheet, atau null jika tidak tersedia
      */
-    public BufferedImage getCharacterImage(String actionName) {
-        return characterImages.get(actionName != null ? actionName.toUpperCase() : "IDLE");
+    public BufferedImage getCharacterImage(Character character, String actionName) {
+        if (character == null || actionName == null) return null;
+        Character.Action action = character.getAction(actionName);
+        if (action == null) return null;
+        if (action.getSpriteSheet() == null && action.getSpritePath() != null) {
+            action.setSpriteSheet(loadImage(action.getSpritePath()));
+        }
+        return action.getSpriteSheet();
     }
-
-    public BufferedImage getCharacterImage(Character.Animation animation) {
-        return characterImages.get(animation != null ? animation.name() : "IDLE");
-    }
-
-    // Getter sprite sheet karakter
-    public BufferedImage getCharacterIdle() {
-        return characterIdle;
-    }
-
-    public BufferedImage getCharacterRun() {
-        return characterRun;
-    }
-
-    public BufferedImage getCharacterAttack1() {
-        return characterAttack1;
-    }
-
-    public BufferedImage getCharacterAttack2() {
-        return characterAttack2;
-    }
-
-    // Getter legacy untuk kompatibilitas
-    public BufferedImage getCharacterIdleRight() { return characterIdle; }
-    public BufferedImage getCharacterIdleLeft() { return characterIdle; }
-    public BufferedImage getCharacterRunRight() { return characterRun; }
-    public BufferedImage getCharacterRunLeft() { return characterRun; }
-    public BufferedImage getCharacterAttackRight() { return characterAttack1; }
-    public BufferedImage getCharacterAttackLeft() { return characterAttack1; }
-    public BufferedImage getCharacterAttackRight1() { return characterAttack1; }
-    public BufferedImage getCharacterAttackRight2() { return characterAttack2; }
-    public BufferedImage getCharacterAttackLeft1() { return characterAttack1; }
-    public BufferedImage getCharacterAttackLeft2() { return characterAttack2; }
 
     /**
      * Menggambar satu layer tile biasa.

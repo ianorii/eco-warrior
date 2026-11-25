@@ -11,6 +11,7 @@ Description: Parent class (model dasar) untuk semua karakter permainan.
 package model;
 
 import java.awt.image.BufferedImage;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -24,10 +25,19 @@ public class Character {
         private final int totalFrames;
         private final int frameDurationMs;
         private final boolean loop;
+        private String spritePath;
         private BufferedImage spriteSheet;
 
         public Action(String name, int totalFrames, int frameDurationMs, boolean loop) {
-            this(name, totalFrames, frameDurationMs, loop, null);
+            this(name, totalFrames, frameDurationMs, loop, (String) null);
+        }
+
+        public Action(String name, int totalFrames, int frameDurationMs, boolean loop, String spritePath) {
+            this.name = name;
+            this.totalFrames = totalFrames;
+            this.frameDurationMs = frameDurationMs;
+            this.loop = loop;
+            this.spritePath = spritePath;
         }
 
         public Action(String name, int totalFrames, int frameDurationMs, boolean loop, BufferedImage spriteSheet) {
@@ -52,6 +62,14 @@ public class Character {
 
         public boolean isLoop() {
             return loop;
+        }
+
+        public String getSpritePath() {
+            return spritePath;
+        }
+
+        public void setSpritePath(String spritePath) {
+            this.spritePath = spritePath;
         }
 
         public BufferedImage getSpriteSheet() {
@@ -186,23 +204,39 @@ public class Character {
     }
 
     /**
-     * Menjalankan aksi berdasarkan nama aksi.
+     * Menjalankan aksi berdasarkan nama aksi (hanya mereset jika berpindah ke aksi lain).
      *
      * @param name nama aksi (case-insensitive)
      */
     public void setAction(String name) {
         if (name == null) return;
-        String key = name.toUpperCase();
-        Action target = actions.get(key);
+        Action target = actions.get(name.toUpperCase());
         if (target != null && target != currentAction) {
-            currentAction = target;
-            frameIdx = 0;
-            frameTimerMs = 0;
-            try {
-                this.animation = Animation.valueOf(key);
-            } catch (IllegalArgumentException ignored) {
-                // Aksi kustom di luar enum Animation
-            }
+            applyAction(target);
+        }
+    }
+
+    /**
+     * Memulai atau mengulang aksi berdasarkan nama aksi dari frame awal.
+     *
+     * @param name nama aksi (case-insensitive)
+     */
+    public void restartAction(String name) {
+        if (name == null) return;
+        Action target = actions.get(name.toUpperCase());
+        if (target != null) {
+            applyAction(target);
+        }
+    }
+
+    private void applyAction(Action target) {
+        currentAction = target;
+        frameIdx = 0;
+        frameTimerMs = 0;
+        try {
+            this.animation = Animation.valueOf(target.getName().toUpperCase());
+        } catch (IllegalArgumentException ignored) {
+            // Aksi kustom di luar enum Animation
         }
     }
 
@@ -233,6 +267,16 @@ public class Character {
     public void update() {
         int duration = (currentAction != null) ? currentAction.getFrameDurationMs() : animation.getFrameDurationMs();
         update(duration);
+    }
+
+    /**
+     * Hook opsional untuk logika perilaku otonom karakter (misalnya AI/algoritma NPC).
+     * Secara default kosong; dapat di-override oleh subclass NPC seperti Monk.
+     *
+     * @param deltaMs waktu berlalu sejak tick terakhir (ms)
+     */
+    public void updateBehavior(int deltaMs) {
+        // Default kosong; di-override jika karakter memiliki algoritma perilaku mandiri
     }
 
     /**
@@ -271,6 +315,16 @@ public class Character {
     // Getter nama aksi aktif saat ini
     public String getActionName() {
         return (currentAction != null) ? currentAction.getName() : animation.name();
+    }
+
+    // Getter seluruh registri aksi yang dimiliki karakter ini
+    public Map<String, Action> getActions() {
+        return Collections.unmodifiableMap(actions);
+    }
+
+    // Getter path sprite sheet dari aksi yang sedang aktif
+    public String getActiveSpritePath() {
+        return (currentAction != null) ? currentAction.getSpritePath() : null;
     }
 
     // Getter sprite sheet dari aksi yang sedang aktif

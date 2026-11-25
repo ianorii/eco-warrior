@@ -31,6 +31,8 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.Collections;
+import java.util.List;
 
 public class GamePanel extends JPanel implements GameView {
     private GamePresenter presenter;  // Presenter pengatur logika & render
@@ -199,6 +201,7 @@ public class GamePanel extends JPanel implements GameView {
 
         Graphics2D g2d = (Graphics2D) g;
         Character character = (presenter != null) ? presenter.getCharacter() : null;
-        mapRenderer.draw(g2d, character);
+        List<Character> npcs = (presenter != null) ? presenter.getNpcs() : Collections.emptyList();
+        mapRenderer.draw(g2d, character, npcs);
     }
 }

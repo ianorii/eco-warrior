@@ -44,12 +44,12 @@ public class Warrior extends Character {
 
     @Override
     protected void initDefaultActions() {
-        // Inisialisasi aksi universal (IDLE dan RUN) dari parent class
-        super.initDefaultActions();
-
-        // Registrasi aksi spesifik milik Warrior (hanya ATTACK1 dan ATTACK2)
-        addAction(new Action("ATTACK1", 4, 100, false));
-        addAction(new Action("ATTACK2", 4, 100, false));
+        // Registrasi seluruh aksi milik Warrior beserta path sprite sheet dari config
+        addAction(new Action("IDLE", 8, 100, true, GameConfig.get("game.warriorIdle")));
+        addAction(new Action("RUN", 6, 100, true, GameConfig.get("game.warriorRun")));
+        addAction(new Action("ATTACK1", 4, 100, false, GameConfig.get("game.warriorAttack1")));
+        addAction(new Action("ATTACK2", 4, 100, false, GameConfig.get("game.warriorAttack2")));
+        setAction("IDLE");
     }
 
     /**
@@ -59,13 +59,12 @@ public class Warrior extends Character {
     @Override
     public void performPrimaryAction() {
         if (attackIndex == 1) {
-            setAction("ATTACK1");
+            restartAction("ATTACK1");
             attackIndex = 2;
         } else {
-            setAction("ATTACK2");
+            restartAction("ATTACK2");
             attackIndex = 1;
         }
-        setFrameIdx(0);
     }
 
     public int getAttackIndex() {

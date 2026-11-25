@@ -12,9 +12,11 @@ package presenter;
 
 import model.Character;
 import model.TiledMap;
-import model.Warrior;
 
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -28,6 +30,7 @@ public class GamePresenter {
     private GameView view;                            // View yang dikendalikan presenter
     private TiledMap model;                           // Model peta dan kumpulan sprite lingkungan
     private Character character;                      // Model karakter pemain
+    private final List<Character> npcs = new ArrayList<>(); // Daftar NPC di dalam arena permainan
     private ScheduledExecutorService animScheduler;   // Penjadwal siklus animasi
     private ScheduledFuture<?> animTask;              // Tugas animasi yang sedang berjalan
 
@@ -44,25 +47,24 @@ public class GamePresenter {
     // Region aktif tempat karakter berdiri (1 = Walkable1, 2 = Walkable2, 3 = Walkable3, 99 = Connect)
     private int activeRegion = TiledMap.REGION_NONE;
 
-    // State serangan bergantian (1 = Serangan 1, 2 = Serangan 2)
-    private int attackIndex = 1;               // Urutan serangan aktif/berikutnya (1 atau 2)
-    private boolean isAttacking = false;       // True jika karakter sedang mengeksekusi animasi serangan
-    private int attackTicks = 0;               // Durasi tick serangan saat ini (1 tick = 1 frame)
-    private boolean attackComboQueued = false; // Antrean serangan jika tombol ditekan beruntun saat menyerang
+    // State eksekusi aksi utama karakter (misalnya serang, tembak, skill)
+    private boolean isAttacking = false;       // True jika karakter sedang mengeksekusi aksi non-looping
+    private int attackTicks = 0;               // Durasi tick aksi saat ini (1 tick = 1 frame)
+    private boolean attackComboQueued = false; // Antrean aksi jika tombol ditekan beruntun saat beraksi
 
     /**
      * Constructor : menghubungkan presenter dengan view dan map model,
-     * membuat karakter pada posisi default daratan, serta memulai timer animasi.
+     * membuat karakter dasar pada posisi default daratan, serta memulai timer animasi.
      *
      * @param view  view halaman permainan
      * @param model objek peta permainan TiledMap
      */
     public GamePresenter(GameView view, TiledMap model) {
-        this(view, model, new Warrior(320, 260));
+        this(view, model, new Character(320, 260));
     }
 
     /**
-     * Constructor dengan karakter kustom.
+     * Constructor dengan karakter kustom (mendukung segala subclass Character).
      *
      * @param view      view halaman permainan
      * @param model     objek peta permainan TiledMap
@@ -71,7 +73,7 @@ public class GamePresenter {
     public GamePresenter(GameView view, TiledMap model, Character character) {
         this.view = view;
         this.model = model;
-        this.character = (character != null) ? character : new Warrior(320, 260);
+        this.character = (character != null) ? character : new Character(320, 260);
 
         // Jika peta memiliki layer walkable dan posisi awal tidak berada di area walkable,
         // cari posisi walkable terdekat agar karakter tidak terjebak
@@ -120,28 +122,38 @@ public class GamePresenter {
             updateMovement();
             character.update((int) ANIM_PERIOD_MS);
         }
+        updateNpcs((int) ANIM_PERIOD_MS);
         if (view != null) {
             view.refresh();
         }
     }
 
     /**
-     * Memulai satu siklus animasi serangan utama karakter secara polimorfis.
+     * Memperbarui animasi dan perilaku seluruh NPC di arena permainan.
+     * Jika ingin menambahkan algoritma interaksi NPC dengan pemain atau peta,
+     * letakkan logikanya di method ini (atau di updateBehavior() pada class NPC).
+     *
+     * @param deltaMs waktu berlalu sejak tick terakhir (ms)
+     */
+    private void updateNpcs(int deltaMs) {
+        for (Character npc : npcs) {
+            npc.updateBehavior(deltaMs);
+            npc.update(deltaMs);
+        }
+    }
+
+    /**
+     * Memulai satu siklus aksi utama karakter secara polimorfis.
      */
     private void startAttack() {
         if (character == null) return;
-        isAttacking = true;
-        attackTicks = 0;
-        attackComboQueued = false;
-
-        if (character instanceof Warrior) {
-            ((Warrior) character).setAttackIndex(this.attackIndex);
-            character.performPrimaryAction();
-            this.attackIndex = ((Warrior) character).getAttackIndex();
-        } else {
-            character.performPrimaryAction();
+        character.performPrimaryAction();
+        if (character.isAttacking()) {
+            isAttacking = true;
+            attackTicks = 0;
+            attackComboQueued = false;
+            character.setFacingLeft(facingLeft);
         }
-        character.setFacingLeft(facingLeft);
     }
 
     /**
@@ -150,25 +162,21 @@ public class GamePresenter {
     private void updateMovement() {
         if (character == null) return;
 
-        // Penanganan animasi serangan
+        // Penanganan aksi aktif (non-looping)
         if (isAttacking) {
             attackTicks++;
-            // Durasi tick serangan disesuaikan dengan total frame aksi karakter
-            int attackFrames = (character != null) ? character.getTotalFrames() : 4;
+            // Durasi tick disesuaikan dengan total frame aksi karakter
+            int attackFrames = character.getTotalFrames();
             if (attackTicks >= attackFrames) {
                 if (keyAttack || attackComboQueued) {
-                    // Lanjutkan ke serangan berikutnya
+                    // Lanjutkan ke aksi berikutnya
                     startAttack();
                 } else {
-                    // Siklus serangan selesai, kembalikan ke status bergerak atau diam
+                    // Siklus aksi selesai, kembalikan ke status bergerak atau diam
                     isAttacking = false;
                     attackTicks = 0;
                     attackComboQueued = false;
-                    if (keyUp || keyDown || keyLeft || keyRight) {
-                        character.setAnimation(Character.Animation.RUN);
-                    } else {
-                        character.setAnimation(Character.Animation.IDLE);
-                    }
+                    character.setAction((keyUp || keyDown || keyLeft || keyRight) ? "RUN" : "IDLE");
                     character.setFacingLeft(facingLeft);
                 }
             }
@@ -237,12 +245,12 @@ public class GamePresenter {
             character.setX(currentX);
             character.setY(currentY);
 
-            character.setAnimation(Character.Animation.RUN);
+            character.setAction("RUN");
             character.setFacingLeft(facingLeft);
         } else {
             // Kembali ke animasi idle sesuai arah hadap karakter
-            if (character.getAnimation() != Character.Animation.IDLE) {
-                character.setAnimation(Character.Animation.IDLE);
+            if (!"IDLE".equals(character.getActionName())) {
+                character.setAction("IDLE");
             }
             character.setFacingLeft(facingLeft);
         }
@@ -343,7 +351,7 @@ public class GamePresenter {
 
         // Jika semua tombol dilepas dan tidak sedang menyerang, kembalikan animasi ke IDLE sesuai arah hadap
         if (!keyUp && !keyDown && !keyLeft && !keyRight && !keyAttack && !isAttacking && character != null) {
-            character.setAnimation(Character.Animation.IDLE);
+            character.setAction("IDLE");
             character.setFacingLeft(facingLeft);
             if (view != null) {
                 view.refresh();
@@ -355,7 +363,7 @@ public class GamePresenter {
      * Memindahkan posisi karakter sejauh pergeseran tertentu.
      *
      * @param dx pergeseran horizontal dalam piksel
-     * @param dy pergeseran vertikal dalam piksel
+     * @param dy pergehn vertikal dalam piksel
      */
     public void moveCharacter(int dx, int dy) {
         if (character != null) {
@@ -400,6 +408,23 @@ public class GamePresenter {
         this.character = character;
     }
 
+    // Menambahkan NPC ke dalam permainan
+    public void addNpc(Character npc) {
+        if (npc != null && !npcs.contains(npc)) {
+            npcs.add(npc);
+        }
+    }
+
+    // Menghapus NPC dari permainan
+    public void removeNpc(Character npc) {
+        npcs.remove(npc);
+    }
+
+    // Mengambil daftar seluruh NPC (read-only)
+    public List<Character> getNpcs() {
+        return Collections.unmodifiableList(npcs);
+    }
+
     // Getter view yang dikendalikan presenter
     public GameView getView() {
         return view;
@@ -420,17 +445,7 @@ public class GamePresenter {
         this.activeRegion = activeRegion;
     }
 
-    // Getter urutan serangan berikutnya (1 atau 2)
-    public int getAttackIndex() {
-        return attackIndex;
-    }
-
-    // Setter urutan serangan
-    public void setAttackIndex(int attackIndex) {
-        this.attackIndex = attackIndex;
-    }
-
-    // Getter status apakah animasi serangan sedang berlangsung
+    // Getter status apakah aksi utama/serangan sedang berlangsung
     public boolean isAttacking() {
         return isAttacking;
     }
