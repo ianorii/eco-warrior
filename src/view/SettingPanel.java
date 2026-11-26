@@ -16,12 +16,12 @@ import javax.swing.BoxLayout;       // Layout yang menata komponen secara vertik
 import javax.swing.JLabel;          // Label judul halaman
 import javax.swing.JPanel;          // Panel penampung komponen
 
-import presenter.SettingPresenter;  // Presenter yang menangani logika halaman pengaturan
+import presenter.SettingContract;   // Kontrak MVP untuk komunikasi SettingPanel <-> SettingPresenter
 
-public class SettingPanel extends JPanel {
-    private JLabel titleLabel;              // Judul halaman pengaturan
+public class SettingPanel extends JPanel implements SettingContract.View {
+    private JLabel titleLabel;                  // Judul halaman pengaturan
 
-    private SettingPresenter presenter;     // Presenter sebagai pengatur logika
+    private SettingContract.Presenter presenter; // Kontrak presenter sebagai pengatur logika
 
     /**
      * Constructor : menyiapkan komponen tampilan halaman pengaturan.
@@ -33,9 +33,10 @@ public class SettingPanel extends JPanel {
     /**
      * Setter presenter agar view dapat memanggil logika pada presenter.
      *
-     * @param presenter presenter halaman pengaturan
+     * @param presenter kontrak presenter halaman pengaturan
      */
-    public void setPresenter(SettingPresenter presenter) {
+    @Override
+    public void setPresenter(SettingContract.Presenter presenter) {
         this.presenter = presenter;
     }
 

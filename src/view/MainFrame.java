@@ -15,8 +15,9 @@ import javax.swing.JFrame;     // Jendela utama aplikasi
 import javax.swing.JPanel;     // Panel penampung semua halaman
 
 import model.GameConfig;       // Konfigurasi aplikasi (judul & ukuran jendela)
+import presenter.PageNavigator; // Kontrak navigasi halaman untuk Presenter
 
-public class MainFrame extends JFrame {
+public class MainFrame extends JFrame implements PageNavigator {
     private CardLayout cardLayout;  // Pengatur perpindahan halaman
     private JPanel container;       // Panel yang menampung seluruh halaman
 
@@ -61,6 +62,7 @@ public class MainFrame extends JFrame {
      *
      * @param name nama halaman yang ingin ditampilkan
      */
+    @Override
     public void showPage(String name) {
         cardLayout.show(container, name);
     }

@@ -3,24 +3,11 @@ Project    : Eco Warrior
 Filename   : GameView.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Interface (port) view halaman permainan. Presenter hanya
-             bergantung pada interface ini, bukan pada komponen Swing,
-             sehingga logika permainan tidak terikat ke GamePanel.
+Description: Interface (port) view halaman permainan yang mewarisi kontrak
+             GameContract.View agar GamePresenter tidak terikat ke Swing.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package presenter;
 
-public interface GameView {
-    /**
-     * Menghubungkan presenter dengan view.
-     *
-     * @param presenter presenter yang mengendalikan view ini
-     */
-    void setPresenter(GamePresenter presenter);
-
-    /**
-     * Meminta view menggambar ulang tampilan.
-     * Implementasi Swing cukup memanggil repaint().
-     */
-    void refresh();
+public interface GameView extends GameContract.View {
 }

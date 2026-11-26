@@ -12,36 +12,35 @@ package presenter;
 import java.util.List;  // Interface untuk menampung hasil read() berupa kumpulan data
 
 import model.Tachievement;      // Model data achievement pemain
-import model.TachievementDAO;   // DAO untuk operasi CRUD achievement
 
-import view.MainFrame;          // Frame utama untuk berpindah halaman
-import view.MenuPanel;          // View halaman menu yang dikendalikan presenter ini
-
-public class MenuPresenter {
-    private MainFrame frame;        // Frame utama untuk navigasi antar halaman
-    private MenuPanel view;         // View menu yang ditangani
-    private TachievementDAO repo;   // Akses data achievement ke database
+public class MenuPresenter implements MenuContract.Presenter {
+    private PageNavigator frame;        // Navigator untuk perpindahan antar halaman
+    private MenuContract.View view;     // Kontrak view menu yang ditangani
+    private AchievementRepository repo; // Kontrak akses data achievement
 
     /**
-     * Constructor : menghubungkan presenter dengan view dan sumber data.
+     * Constructor : menghubungkan presenter dengan view dan sumber data melalui kontrak interface.
      *
-     * @param frame frame utama aplikasi
-     * @param view  panel menu yang akan dikendalikan
-     * @param repo  DAO untuk membaca/menyimpan data achievement
+     * @param frame navigator perpindahan halaman aplikasi
+     * @param view  kontrak view menu yang akan dikendalikan
+     * @param repo  kontrak repositori untuk membaca/menyimpan data achievement
      */
-    public MenuPresenter(MainFrame frame, MenuPanel view, TachievementDAO repo) {
+    public MenuPresenter(PageNavigator frame, MenuContract.View view, AchievementRepository repo) {
         this.frame = frame;
         this.view = view;
         this.repo = repo;
 
         // Set presenter pada view agar view dapat memanggil method presenter
-        view.setPresenter(this);
+        if (view != null) {
+            view.setPresenter(this);
+        }
     }
 
     /**
      * Method untuk menampilkan table dari view.
      * Mengambil seluruh data achievement lalu mengirimkannya ke view.
      */
+    @Override
     public void loadTable() {
         // Nama kolom tabel pada halaman menu
         Object[] cols = {"username", "destroyer", "fire", "achievement"};
@@ -56,6 +55,7 @@ public class MenuPresenter {
      *
      * @param username username yang diisi pada halaman menu
      */
+    @Override
     public void onPlayClicked(String username) {
         // Username wajib diisi
         if (username.isEmpty()) {
@@ -96,6 +96,7 @@ public class MenuPresenter {
     /**
      * Method ketika settings di-klik : pindah ke halaman pengaturan.
      */
+    @Override
     public void onSettingClicked() {
         frame.showPage("SETTING");
     }
@@ -103,6 +104,7 @@ public class MenuPresenter {
     /**
      * Method ketika exit di-klik : menghentikan seluruh aplikasi.
      */
+    @Override
     public void onExitClicked() {
         System.exit(0);
     }
@@ -110,7 +112,8 @@ public class MenuPresenter {
     /**
      * Method ketika baris tabel di-klik : mengisi kolom username dengan data tersebut.
      */
+    @Override
     public void onMouseClicked(String username) {
-        view.getUsernameField().setText(username);
+        view.setUsernameText(username);
     }
 }

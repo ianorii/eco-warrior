@@ -10,7 +10,7 @@ Description: Class panel untuk menampilkan dan menggambar peta serta
 
 package view;
 
-import presenter.GamePresenter;
+import presenter.GameContract;
 import presenter.GameView;
 
 import model.Character;
@@ -36,7 +36,7 @@ import java.util.Collections;
 import java.util.List;
 
 public class GamePanel extends JPanel implements GameView {
-    private GamePresenter presenter;  // Presenter pengatur logika & render
+    private GameContract.Presenter presenter;  // Kontrak presenter pengatur logika & render
     private TiledMap tiledMap;        // Referensi peta (fallback jika presenter belum diset)
     private MapRenderer mapRenderer;  // Renderer peta di sisi view
 
@@ -149,13 +149,13 @@ public class GamePanel extends JPanel implements GameView {
     }
 
     // Getter presenter pengendali permainan
-    public GamePresenter getPresenter() {
+    public GameContract.Presenter getPresenter() {
         return presenter;
     }
 
     // Setter presenter pengendali permainan
     @Override
-    public void setPresenter(GamePresenter presenter) {
+    public void setPresenter(GameContract.Presenter presenter) {
         this.presenter = presenter;
         this.mapRenderer = null;   // renderer dibuat ulang untuk model presenter terbaru
         if (presenter != null && presenter.getModel() != null) {

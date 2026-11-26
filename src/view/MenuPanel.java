@@ -30,9 +30,9 @@ import java.awt.event.MouseAdapter; // Listener klik tabel
 import java.awt.event.MouseEvent;   // Listener klik tabel
 import java.util.List;              // Menampung data achievement dari presenter
 
-import presenter.MenuPresenter; // Presenter yang menangani aksi pada halaman menu
+import presenter.MenuContract;  // Kontrak MVP untuk komunikasi MenuPanel <-> MenuPresenter
 
-public class MenuPanel extends JPanel {
+public class MenuPanel extends JPanel implements MenuContract.View {
     private JLabel titleLabel;                  // Judul "Eco Warrior"
     private JTextField usernameField;           // Input username
     private JTable achievementTable;            // Tabel achievement
@@ -40,7 +40,7 @@ public class MenuPanel extends JPanel {
     private JButton settingButton;              // Tombol membuka pengaturan
     private JButton exitButton;                 // Tombol keluar aplikasi
 
-    private MenuPresenter presenter;            // Presenter sebagai pengatur logika
+    private MenuContract.Presenter presenter;   // Kontrak presenter sebagai pengatur logika
 
     /**
      * Constructor : menyiapkan komponen dan listener pada halaman menu.
@@ -55,11 +55,22 @@ public class MenuPanel extends JPanel {
     }
 
     /**
+     * Mengisi teks pada kolom input username melalui kontrak View.
+     *
+     * @param username teks username yang akan ditampilkan
+     */
+    @Override
+    public void setUsernameText(String username) {
+        usernameField.setText(username);
+    }
+
+    /**
      * Setter presenter agar view dapat memanggil logika pada presenter.
      *
-     * @param presenter presenter halaman menu
+     * @param presenter kontrak presenter halaman menu
      */
-    public void setPresenter(MenuPresenter presenter) {
+    @Override
+    public void setPresenter(MenuContract.Presenter presenter) {
         this.presenter = presenter;
     }
 
@@ -69,6 +80,7 @@ public class MenuPanel extends JPanel {
      * @param cols nama-nama kolom tabel
      * @param list data achievement yang akan ditampilkan
      */
+    @Override
     public void setTable(Object[] cols, List<Tachievement> list) {
         // Membuat object tabel berdasarkan cols
         DefaultTableModel table = new DefaultTableModel(null, cols);

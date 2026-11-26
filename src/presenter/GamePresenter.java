@@ -20,11 +20,11 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-public class GamePresenter {
+public class GamePresenter implements GameContract.Presenter {
     private static final int ANIM_FPS = 10;                     // Animasi berjalan 10 FPS
     private static final long ANIM_PERIOD_MS = 1000 / ANIM_FPS; // Periode per tick (100 ms)
 
-    private GameView view;
+    private GameContract.View view;
     private TiledMap model;
 
     private final NpcController npcController;
@@ -40,21 +40,21 @@ public class GamePresenter {
     /**
      * Constructor : menghubungkan presenter dengan view dan map model menggunakan Character dasar.
      *
-     * @param view  view halaman permainan
+     * @param view  view halaman permainan (kontrak GameContract.View)
      * @param model objek peta permainan TiledMap
      */
-    public GamePresenter(GameView view, TiledMap model) {
+    public GamePresenter(GameContract.View view, TiledMap model) {
         this(view, model, new Character(320, 260));
     }
 
     /**
      * Constructor dengan karakter kustom (mendukung segala subclass Character).
      *
-     * @param view      view halaman permainan
+     * @param view      view halaman permainan (kontrak GameContract.View)
      * @param model     objek peta permainan TiledMap
      * @param character objek model karakter pemain
      */
-    public GamePresenter(GameView view, TiledMap model, Character character) {
+    public GamePresenter(GameContract.View view, TiledMap model, Character character) {
         this.view = view;
         this.model = model;
 
@@ -128,10 +128,12 @@ public class GamePresenter {
 
     // --- Delegasi Input & Pergerakan Pemain ---
 
+    @Override
     public void handleKeyPressed(int keyCode) {
         playerController.handleKeyPressed(keyCode);
     }
 
+    @Override
     public void handleKeyReleased(int keyCode) {
         if (playerController.handleKeyReleased(keyCode) && view != null) {
             view.refresh();
@@ -144,6 +146,7 @@ public class GamePresenter {
      * @param mouseX koordinat X klik mouse (piksel)
      * @param mouseY koordinat Y klik mouse (piksel)
      */
+    @Override
     public void handleMouseClicked(int mouseX, int mouseY) {
         npcController.moveMonkToPixel(mouseX, mouseY);
     }
@@ -170,6 +173,7 @@ public class GamePresenter {
 
     // --- Akses Model & View ---
 
+    @Override
     public TiledMap getModel() {
         return model;
     }
@@ -182,6 +186,7 @@ public class GamePresenter {
         this.playerController.setModel(model);
     }
 
+    @Override
     public Character getCharacter() {
         return playerController.getCharacter();
     }
@@ -191,11 +196,11 @@ public class GamePresenter {
         this.collisionManager.setPlayer(this.playerController.getCharacter());
     }
 
-    public GameView getView() {
+    public GameContract.View getView() {
         return view;
     }
 
-    public void setView(GameView view) {
+    public void setView(GameContract.View view) {
         this.view = view;
     }
 
@@ -209,6 +214,7 @@ public class GamePresenter {
         npcController.removeNpc(npc);
     }
 
+    @Override
     public List<Character> getNpcs() {
         return npcController.getNpcs();
     }
@@ -221,6 +227,7 @@ public class GamePresenter {
         effectManager.removeEffect(effect);
     }
 
+    @Override
     public List<VisualEffect> getEffects() {
         return effectManager.getEffects();
     }

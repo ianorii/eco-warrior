@@ -9,20 +9,20 @@ Description: Class presenter untuk menangani logika pada halaman
 
 package presenter;
 
-import view.SettingPanel;   // View halaman pengaturan yang dikendalikan presenter ini
-
-public class SettingPresenter {
-    private SettingPanel view;  // View pengaturan yang ditangani
+public class SettingPresenter implements SettingContract.Presenter {
+    private SettingContract.View view;  // Kontrak view pengaturan yang ditangani
 
     /**
-     * Constructor : menghubungkan presenter dengan view pengaturan.
+     * Constructor : menghubungkan presenter dengan kontrak view pengaturan.
      *
-     * @param view panel pengaturan yang akan dikendalikan
+     * @param view kontrak view pengaturan yang akan dikendalikan
      */
-    public SettingPresenter(SettingPanel view) {
+    public SettingPresenter(SettingContract.View view) {
         this.view = view;
 
         // Set presenter pada view agar view dapat memanggil method presenter
-        view.setPresenter(this);
+        if (view != null) {
+            view.setPresenter(this);
+        }
     }
 }
