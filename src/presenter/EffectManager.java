@@ -11,13 +11,12 @@ package presenter;
 
 import model.VisualEffect;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class EffectManager {
-    private final List<VisualEffect> effects = new ArrayList<>(); // Daftar efek visual yang sedang aktif di layar
+    private final List<VisualEffect> effects = new CopyOnWriteArrayList<>(); // Daftar efek visual aktif (aman untuk thread render & tick)
 
     /**
      * Menambahkan instance efek visual baru jika belum terdaftar.
@@ -50,14 +49,10 @@ public class EffectManager {
      * @param deltaMs waktu berlalu sejak tick terakhir (ms)
      */
     public void update(int deltaMs) {
-        Iterator<VisualEffect> it = effects.iterator();
-        while (it.hasNext()) {
-            VisualEffect effect = it.next();
+        for (VisualEffect effect : effects) {
             effect.update(deltaMs);
-            // Hapus otomatis efek non-looping yang seluruh framenya telah selesai diputar
-            if (effect.isFinished()) {
-                it.remove();
-            }
         }
+        // Hapus otomatis efek non-looping atau proyektil yang sudah selesai
+        effects.removeIf(VisualEffect::isFinished);
     }
 }

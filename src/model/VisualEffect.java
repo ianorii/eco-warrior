@@ -20,6 +20,7 @@ public class VisualEffect {
     private final boolean loop;           // True jika efek diputar terus-menerus
     private boolean facingLeft = false;   // True jika sprite efek di-mirror menghadap kiri
     private boolean finished = false;     // Penanda animasi efek non-looping telah selesai
+    private double rotationRad = 0.0;     // Sudut rotasi render efek (radian)
 
     private int frameIdx = 0;             // Indeks frame aktif saat ini
     private int frameTimerMs = 0;         // Akumulasi timer pergantian frame (ms)
@@ -132,6 +133,9 @@ public class VisualEffect {
 
     public boolean isFinished() { return finished; }
     public void setFinished(boolean finished) { this.finished = finished; }
+
+    public double getRotationRad() { return rotationRad; }
+    public void setRotationRad(double rotationRad) { this.rotationRad = rotationRad; }
 
     public String getSpritePath() { return spritePath; }
     public void setSpritePath(String spritePath) { this.spritePath = spritePath; }

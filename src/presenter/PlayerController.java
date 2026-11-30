@@ -22,6 +22,7 @@ public class PlayerController {
     private final CollisionManager collisionManager;
     private final CombatManager combatManager;
     private final NpcController npcController;
+    private final EffectManager effectManager;
 
     // State tombol kontrol yang sedang aktif ditekan
     private boolean keyUp = false;
@@ -43,16 +44,23 @@ public class PlayerController {
     private boolean hitAppliedThisAttack = false;
 
     public PlayerController(Character character, TiledMap model, CollisionManager collisionManager) {
-        this(character, model, collisionManager, null, null);
+        this(character, model, collisionManager, null, null, null);
     }
 
     public PlayerController(Character character, TiledMap model, CollisionManager collisionManager,
                             CombatManager combatManager, NpcController npcController) {
+        this(character, model, collisionManager, combatManager, npcController, null);
+    }
+
+    public PlayerController(Character character, TiledMap model, CollisionManager collisionManager,
+                            CombatManager combatManager, NpcController npcController,
+                            EffectManager effectManager) {
         this.character = character;
         this.model = model;
         this.collisionManager = collisionManager;
         this.combatManager = combatManager;
         this.npcController = npcController;
+        this.effectManager = effectManager;
         snapToNearestWalkable();
     }
 
@@ -106,10 +114,16 @@ public class PlayerController {
         if (isAttacking) {
             attackTicks++;
             int attackFrames = character.getTotalFrames();
-            int hitTick = (attackFrames >= 2) ? 1 : 0;
+            int hitTick = (combatManager != null)
+                ? combatManager.getActionTriggerTick(character)
+                : ((attackFrames >= 2) ? 1 : 0);
             if (!hitAppliedThisAttack && attackTicks >= hitTick) {
-                if (combatManager != null && npcController != null) {
-                    combatManager.resolveMeleeAttack(character, npcController.getNpcs());
+                if (combatManager != null) {
+                    combatManager.resolvePrimaryAttack(
+                        character,
+                        npcController != null ? npcController.getNpcs() : null,
+                        effectManager
+                    );
                 }
                 hitAppliedThisAttack = true;
             }
@@ -189,14 +203,16 @@ public class PlayerController {
                 facingLeft = false;
                 break;
             case KeyEvent.VK_SPACE:
-            case KeyEvent.VK_J:
+            case KeyEvent.VK_J: {
+                boolean freshPress = !keyAttack;
                 keyAttack = true;
                 if (!isAttacking) {
                     startAttack();
-                } else {
+                } else if (freshPress) {
                     attackComboQueued = true;
                 }
                 break;
+            }
             default:
                 break;
         }

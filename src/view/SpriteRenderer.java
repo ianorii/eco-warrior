@@ -15,6 +15,7 @@ import model.VisualEffect;
 import model.WaterFoam;
 
 import java.awt.Graphics2D;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 
 public final class SpriteRenderer {
@@ -156,12 +157,28 @@ public final class SpriteRenderer {
         int destWidth = (effect.getWidth() > 0) ? effect.getWidth() : frameWidth;
         int destHeight = (effect.getHeight() > 0) ? effect.getHeight() : frameHeight;
 
-        drawFrame(
-            g2d, sheet,
-            effect.getFrameIdx(), 0,
-            frameWidth, frameHeight,
-            effect.getX(), effect.getY(), destWidth, destHeight,
-            effect.isFacingLeft()
-        );
+        double rotation = effect.getRotationRad();
+        if (rotation != 0.0) {
+            AffineTransform originalTransform = g2d.getTransform();
+            double cx = effect.getX() + destWidth / 2.0;
+            double cy = effect.getY() + destHeight / 2.0;
+            g2d.rotate(rotation, cx, cy);
+            drawFrame(
+                g2d, sheet,
+                effect.getFrameIdx(), 0,
+                frameWidth, frameHeight,
+                effect.getX(), effect.getY(), destWidth, destHeight,
+                effect.isFacingLeft()
+            );
+            g2d.setTransform(originalTransform);
+        } else {
+            drawFrame(
+                g2d, sheet,
+                effect.getFrameIdx(), 0,
+                frameWidth, frameHeight,
+                effect.getX(), effect.getY(), destWidth, destHeight,
+                effect.isFacingLeft()
+            );
+        }
     }
 }

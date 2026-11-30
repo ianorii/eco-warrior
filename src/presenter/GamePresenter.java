@@ -65,7 +65,7 @@ public class GamePresenter implements GameContract.Presenter {
         this.combatManager = new CombatManager();
         this.pathfinder = new Pathfinder(model, this.collisionManager);
         this.npcController.setNavigationDependencies(model, this.collisionManager, this.pathfinder);
-        this.playerController = new PlayerController(player, model, this.collisionManager, this.combatManager, this.npcController);
+        this.playerController = new PlayerController(player, model, this.collisionManager, this.combatManager, this.npcController, this.effectManager);
 
         if (view != null) {
             view.setPresenter(this);
@@ -96,6 +96,7 @@ public class GamePresenter implements GameContract.Presenter {
         }
         playerController.update((int) ANIM_PERIOD_MS);
         npcController.update((int) ANIM_PERIOD_MS, playerController.getCharacter());
+        combatManager.updateProjectiles(effectManager, model, npcController.getNpcs());
         effectManager.update((int) ANIM_PERIOD_MS);
 
         if (view != null) {
