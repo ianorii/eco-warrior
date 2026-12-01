@@ -21,6 +21,7 @@ import model.Unit;
 import model.UnitRole;
 import model.VisualEffect;
 
+import java.awt.event.KeyEvent;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -154,6 +155,10 @@ public class GamePresenter implements GameContract.Presenter {
      * Satu siklus game loop : perbarui mode RTS (atau sandbox kompatibilitas) lalu refresh view.
      */
     private void tick() {
+        if (gameState.isPaused()) {
+            return;
+        }
+
         int deltaMs = (int) ANIM_PERIOD_MS;
         if (model != null) {
             model.updateAnimation();
@@ -369,11 +374,21 @@ public class GamePresenter implements GameContract.Presenter {
 
     @Override
     public void handleKeyPressed(int keyCode) {
+        if (keyCode == KeyEvent.VK_ESCAPE || keyCode == KeyEvent.VK_P) {
+            togglePause();
+            return;
+        }
+        if (gameState.isPaused()) {
+            return;
+        }
         playerController.handleKeyPressed(keyCode);
     }
 
     @Override
     public void handleKeyReleased(int keyCode) {
+        if (gameState.isPaused()) {
+            return;
+        }
         if (playerController.handleKeyReleased(keyCode) && view != null) {
             view.refresh();
         }
@@ -437,6 +452,35 @@ public class GamePresenter implements GameContract.Presenter {
         }
         if (view != null) {
             view.refresh();
+        }
+    }
+
+    /**
+     * Mengubah status jeda permainan (berjalan <-> dijeda).
+     */
+    @Override
+    public void togglePause() {
+        if (isGameOver()) return;
+        if (gameState.isPaused()) {
+            gameState.setStatus(GameStatus.RUNNING);
+        } else if (gameState.isRunning()) {
+            gameState.setStatus(GameStatus.PAUSED);
+        }
+        if (view != null) {
+            view.refresh();
+        }
+    }
+
+    /**
+     * Melanjutkan kembali permainan yang sedang dijeda.
+     */
+    @Override
+    public void resumeGame() {
+        if (gameState.isPaused()) {
+            gameState.setStatus(GameStatus.RUNNING);
+            if (view != null) {
+                view.refresh();
+            }
         }
     }
 
@@ -556,6 +600,11 @@ public class GamePresenter implements GameContract.Presenter {
     @Override
     public int getPlayerUnitCount() {
         return gameState.countUnitsByFaction(Faction.PLAYER);
+    }
+
+    @Override
+    public boolean isPaused() {
+        return gameState.isPaused() && !isGameOver();
     }
 
     @Override

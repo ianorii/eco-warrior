@@ -159,6 +159,7 @@ public class GameState {
     public GameStatus getStatus() { return status; }
     public void setStatus(GameStatus status) { this.status = status; }
     public boolean isRunning() { return status == GameStatus.RUNNING; }
+    public boolean isPaused() { return status == GameStatus.PAUSED; }
     public boolean isGameOver() { return status == GameStatus.GAME_OVER; }
 
     public int getEnemySpawnTimerMs() { return enemySpawnTimerMs; }

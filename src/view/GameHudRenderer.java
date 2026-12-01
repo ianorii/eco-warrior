@@ -1,0 +1,360 @@
+/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Project    : Eco Warrior
+Filename   : GameHudRenderer.java
+Programmer : Muhammad Rian Anugrah
+Email      : rian22anugrah@student.upi.edu
+Description: Renderer HUD scoring ringkas, overlay Pause, dan overlay Game Over
+             di dalam permainan menggunakan aset bingkai kayu, pita, ikon
+             unit/domba, serta angka FontSet.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+
+package view;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+
+public class GameHudRenderer {
+    private static final String UI_BASE = "assets/image/UI Elements/UI Elements/";
+
+    // Dimensi ringkas HUD scoring dan tombol pause di pojok kanan atas
+    public static final int HUD_MARGIN    = 10;
+    public static final int PAUSE_BTN_SIZE = 44;
+    public static final int HUD_GAP       = 8;
+    public static final int HUD_Y         = 10;
+    public static final int HUD_W         = 264;
+    public static final int HUD_H         = 72;
+
+    // Dimensi kartu overlay Pause dan Game Over di tengah layar
+    public static final int PAUSE_CARD_W    = 390;
+    public static final int PAUSE_CARD_H    = 236;
+    public static final int GAMEOVER_CARD_W = 440;
+    public static final int GAMEOVER_CARD_H = 276;
+
+    // Warna interior panel
+    private static final Color PANEL_INNER_BG    = new Color(28, 38, 48, 224);
+    private static final Color OVERLAY_INNER_BG  = new Color(30, 40, 50, 242);
+    private static final Color INNER_BORDER      = new Color(18, 24, 32);
+    private static final Color DIVIDER_GOLD      = new Color(242, 201, 76, 85);
+    private static final Color LABEL_GOLD        = new Color(242, 201, 76);
+    private static final Color LABEL_CREAM       = new Color(236, 241, 246);
+    private static final Color ALERT_FIRE_BG     = new Color(180, 55, 45, 115);
+
+    // Aset UI & FontSet
+    private final BufferedImage numberFontSheet;
+    private final BufferedImage letterFontSheet;
+    private final BufferedImage woodTableSheet;
+    private final BufferedImage bigRibbonsSheet;
+    private final BufferedImage bigBarSheet;
+    private final BufferedImage coinIcon;
+    private final BufferedImage sheepSheet;
+    private final BufferedImage fireSheet;
+    private final BufferedImage blueWarriorSheet;
+    private final BufferedImage blackWarriorSheet;
+
+    // Gambar ter-cache yang sudah dipanggang utuh
+    private BufferedImage bakedHudFrame;
+    private BufferedImage bakedHudScoreBar;
+    private BufferedImage bakedPauseFrame;
+    private BufferedImage bakedBlueRibbon;
+    private BufferedImage bakedPauseScoreBar;
+    private BufferedImage bakedGameOverFrame;
+    private BufferedImage bakedRedRibbon;
+    private BufferedImage bakedGameOverScoreBar;
+
+    /**
+     * Constructor : memuat seluruh aset grafis HUD, ikon unit, dan FontSet.
+     */
+    public GameHudRenderer() {
+        numberFontSheet   = UiSpriteRenderer.loadImage(UI_BASE + "FontSet/Gemini_Generated_Image_m2kneam2kneam2kn.png");
+        letterFontSheet   = UiSpriteRenderer.loadImage(UI_BASE + "FontSet/Gemini_Generated_Image_rhxcfjrhxcfjrhxc.png");
+        woodTableSheet    = UiSpriteRenderer.loadImage(UI_BASE + "Wood Table/WoodTable.png");
+        bigRibbonsSheet   = UiSpriteRenderer.loadImage(UI_BASE + "Ribbons/BigRibbons.png");
+        bigBarSheet       = UiSpriteRenderer.loadImage(UI_BASE + "Bars/BigBar_Base.png");
+        coinIcon          = UiSpriteRenderer.loadImage(UI_BASE + "Icons/Icon_03.png");
+
+        sheepSheet        = UiSpriteRenderer.loadImage("assets/image/Terrain/Resources/Meat/Sheep/Sheep_Idle.png");
+        fireSheet         = UiSpriteRenderer.loadImage("assets/image/Particle FX/Fire_02.png");
+        blueWarriorSheet  = UiSpriteRenderer.loadImage("assets/image/Units/Blue Units/Warrior/Warrior_Idle.png");
+        blackWarriorSheet = UiSpriteRenderer.loadImage("assets/image/Units/Black Units/Warrior/Warrior_Idle.png");
+
+        bakeStaticElements();
+    }
+
+    private void bakeStaticElements() {
+        bakedHudFrame         = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, HUD_W, HUD_H, 0.25f);
+        bakedHudScoreBar      = UiSpriteRenderer.buildThreeSliceBarImage(bigBarSheet, 140, 24);
+        bakedPauseFrame       = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, PAUSE_CARD_W, PAUSE_CARD_H, 0.44f);
+        bakedBlueRibbon       = UiSpriteRenderer.buildThreeSliceRibbonImage(bigRibbonsSheet, 0, 310, 52);
+        bakedPauseScoreBar    = UiSpriteRenderer.buildThreeSliceBarImage(bigBarSheet, 250, 42);
+        bakedGameOverFrame    = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, GAMEOVER_CARD_W, GAMEOVER_CARD_H, 0.46f);
+        bakedRedRibbon        = UiSpriteRenderer.buildThreeSliceRibbonImage(bigRibbonsSheet, 1, 356, 56);
+        bakedGameOverScoreBar = UiSpriteRenderer.buildThreeSliceBarImage(bigBarSheet, 290, 48);
+    }
+
+    /**
+     * Menggambar panel scoring HUD ringkas di pojok kanan atas (di sebelah kiri tombol Pause).
+     */
+    public void drawHud(Graphics2D g2d, int panelW, int score, int activeSheep, int burningSheep,
+                        int playerUnits, int enemyUnits) {
+        Graphics2D hg = (Graphics2D) g2d.create();
+        hg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        int hudX = Math.max(HUD_MARGIN, panelW - HUD_MARGIN - PAUSE_BTN_SIZE - HUD_GAP - HUD_W);
+
+        // 1. Bingkai WoodTable ringkas dan interior dark slate
+        if (bakedHudFrame != null) {
+            hg.drawImage(bakedHudFrame, hudX, HUD_Y, null);
+        }
+        int inX = hudX + 8;
+        int inY = HUD_Y + 8;
+        int inW = HUD_W - 16;
+        int inH = HUD_H - 21;
+        hg.setColor(PANEL_INNER_BG);
+        hg.fillRoundRect(inX, inY, inW, inH, 5, 5);
+        hg.setColor(INNER_BORDER);
+        hg.drawRoundRect(inX, inY, inW - 1, inH - 1, 5, 5);
+
+        // 2. Baris atas: Ikon Koin + Label SKOR + Bar skor berangka FontSet
+        int topRowY = inY + 3;
+        if (coinIcon != null) {
+            hg.drawImage(coinIcon, inX + 7, topRowY + 4, 16, 16, null);
+        }
+        hg.setFont(new Font("Monospaced", Font.BOLD, 12));
+        hg.setColor(new Color(14, 18, 24));
+        hg.drawString("SKOR", inX + 28, topRowY + 16);
+        hg.setColor(LABEL_GOLD);
+        hg.drawString("SKOR", inX + 27, topRowY + 15);
+
+        int barX = inX + inW - 146;
+        int barY = topRowY;
+        if (bakedHudScoreBar != null) {
+            hg.drawImage(bakedHudScoreBar, barX, barY, null);
+        }
+        drawNumberRight(hg, String.valueOf(Math.max(0, score)), barX + 12, barY + 4, 116, 14);
+
+        // 3. Garis pemisah tipis antara skor utama dan statistik unit
+        int divY = inY + 29;
+        hg.setColor(DIVIDER_GOLD);
+        hg.drawLine(inX + 6, divY, inX + inW - 6, divY);
+
+        // 4. Baris bawah: 4 kolom statistik ringkas (Domba Aktif, Terbakar, Unit Player, Musuh)
+        int colW = (inW - 12) / 4;
+        int statY = divY + 2;
+
+        drawStatCell(hg, inX + 6, statY, colW,
+            sheepSheet, 20, 20, 43, 42,
+            String.valueOf(activeSheep), false);
+
+        drawStatCell(hg, inX + 6 + colW, statY, colW,
+            fireSheet, 136, 14, 152, 28,
+            String.valueOf(burningSheep), burningSheep > 0);
+
+        drawStatCell(hg, inX + 6 + colW * 2, statY, colW,
+            blueWarriorSheet, 31, 24, 70, 68,
+            String.valueOf(playerUnits), false);
+
+        drawStatCell(hg, inX + 6 + colW * 3, statY, colW,
+            blackWarriorSheet, 31, 24, 70, 68,
+            String.valueOf(enemyUnits), false);
+
+        hg.dispose();
+    }
+
+    /**
+     * Menggambar satu sel statistik (ikon sprite proporsional + angka FontSet).
+     */
+    private void drawStatCell(Graphics2D g2d, int x, int y, int w,
+                              BufferedImage iconSheet, int sx1, int sy1, int sx2, int sy2,
+                              String countText, boolean alertHighlight) {
+        if (alertHighlight) {
+            g2d.setColor(ALERT_FIRE_BG);
+            g2d.fillRoundRect(x + 1, y, w - 2, 19, 5, 5);
+        }
+
+        int iconBox = 17;
+        if (iconSheet != null) {
+            int srcW = sx2 - sx1;
+            int srcH = sy2 - sy1;
+            float scale = Math.min((float) iconBox / srcW, (float) iconBox / srcH);
+            int dw = Math.max(1, Math.round(srcW * scale));
+            int dh = Math.max(1, Math.round(srcH * scale));
+            int dx = x + 4 + (iconBox - dw) / 2;
+            int dy = y + 1 + (iconBox - dh) / 2;
+            g2d.drawImage(iconSheet, dx, dy, dx + dw, dy + dh, sx1, sy1, sx2, sy2, null);
+        }
+
+        int numX = x + iconBox + 7;
+        int numY = y + 3;
+        if (numberFontSheet != null) {
+            UiSpriteRenderer.drawBitmapNumber(g2d, numberFontSheet, countText, numX, numY, 13, 1);
+        } else {
+            g2d.setFont(new Font("Monospaced", Font.BOLD, 13));
+            g2d.setColor(LABEL_CREAM);
+            g2d.drawString(countText, numX, y + 14);
+        }
+    }
+
+    /**
+     * Menggambar layar Pause di tengah arena permainan beserta skor saat ini.
+     */
+    public void drawPauseOverlay(Graphics2D g2d, int panelW, int panelH, int currentScore) {
+        Graphics2D pg = (Graphics2D) g2d.create();
+        pg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        pg.setColor(new Color(8, 12, 18, 165));
+        pg.fillRect(0, 0, panelW, panelH);
+
+        int cx = (panelW - PAUSE_CARD_W) / 2;
+        int cy = (panelH - PAUSE_CARD_H) / 2 - 6;
+
+        // 1. Bingkai kayu WoodTable + interior slate gelap
+        if (bakedPauseFrame != null) {
+            pg.drawImage(bakedPauseFrame, cx, cy, null);
+        }
+        int inX = cx + 14;
+        int inY = cy + 14;
+        int inW = PAUSE_CARD_W - 28;
+        int inH = PAUSE_CARD_H - 36;
+        pg.setColor(OVERLAY_INNER_BG);
+        pg.fillRoundRect(inX, inY, inW, inH, 8, 8);
+        pg.setColor(INNER_BORDER);
+        pg.drawRoundRect(inX, inY, inW - 1, inH - 1, 8, 8);
+
+        // 2. Pita biru + judul "PAUSED" memakai FontSet huruf
+        int ribbonX = (panelW - 310) / 2;
+        int ribbonY = cy - 14;
+        if (bakedBlueRibbon != null) {
+            pg.drawImage(bakedBlueRibbon, ribbonX, ribbonY, null);
+        }
+        if (letterFontSheet != null) {
+            UiSpriteRenderer.drawBitmapText(pg, letterFontSheet, "PAUSED", panelW / 2, ribbonY + 9, 26, 2);
+        } else {
+            pg.setFont(new Font("Monospaced", Font.BOLD, 22));
+            pg.setColor(Color.WHITE);
+            String title = "PAUSED";
+            FontMetrics fm = pg.getFontMetrics();
+            pg.drawString(title, (panelW - fm.stringWidth(title)) / 2, ribbonY + 32);
+        }
+
+        // 3. Keterangan singkat + skor saat ini
+        pg.setFont(new Font("Monospaced", Font.PLAIN, 13));
+        pg.setColor(LABEL_CREAM);
+        String sub = "Permainan dijeda (P / ESC)";
+        FontMetrics subFm = pg.getFontMetrics();
+        pg.drawString(sub, (panelW - subFm.stringWidth(sub)) / 2, cy + 66);
+
+        int barX = (panelW - 250) / 2;
+        int barY = cy + 80;
+        if (bakedPauseScoreBar != null) {
+            pg.drawImage(bakedPauseScoreBar, barX, barY, null);
+        }
+        if (coinIcon != null) {
+            pg.drawImage(coinIcon, barX + 16, barY + 9, 21, 21, null);
+        }
+        drawNumberCentered(pg, String.valueOf(Math.max(0, currentScore)), barX + 44, barY + 8, 186, 21);
+
+        pg.dispose();
+    }
+
+    /**
+     * Menggambar layar Game Over beserta pita merah dan kotak skor akhir berangka FontSet.
+     */
+    public void drawGameOverOverlay(Graphics2D g2d, int panelW, int panelH, int finalScore) {
+        Graphics2D og = (Graphics2D) g2d.create();
+        og.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        // Latar gelap transparan menutupi arena
+        og.setColor(new Color(8, 12, 18, 175));
+        og.fillRect(0, 0, panelW, panelH);
+
+        int cx = (panelW - GAMEOVER_CARD_W) / 2;
+        int cy = (panelH - GAMEOVER_CARD_H) / 2 - 6;
+
+        // 1. Bingkai kayu WoodTable + interior slate gelap
+        if (bakedGameOverFrame != null) {
+            og.drawImage(bakedGameOverFrame, cx, cy, null);
+        }
+        int inX = cx + 15;
+        int inY = cy + 15;
+        int inW = GAMEOVER_CARD_W - 30;
+        int inH = GAMEOVER_CARD_H - 38;
+        og.setColor(OVERLAY_INNER_BG);
+        og.fillRoundRect(inX, inY, inW, inH, 8, 8);
+        og.setColor(INNER_BORDER);
+        og.drawRoundRect(inX, inY, inW - 1, inH - 1, 8, 8);
+
+        // 2. Pita merah + judul "GAME OVER" menggunakan FontSet huruf
+        int ribbonX = (panelW - 356) / 2;
+        int ribbonY = cy - 16;
+        if (bakedRedRibbon != null) {
+            og.drawImage(bakedRedRibbon, ribbonX, ribbonY, null);
+        }
+        if (letterFontSheet != null) {
+            UiSpriteRenderer.drawBitmapText(og, letterFontSheet, "GAME OVER", panelW / 2, ribbonY + 9, 28, 2);
+        } else {
+            og.setFont(new Font("Monospaced", Font.BOLD, 24));
+            og.setColor(Color.WHITE);
+            String title = "GAME OVER";
+            FontMetrics fm = og.getFontMetrics();
+            og.drawString(title, (panelW - fm.stringWidth(title)) / 2, ribbonY + 34);
+        }
+
+        // 3. Subjudul keterangan kekalahan
+        og.setFont(new Font("Monospaced", Font.PLAIN, 14));
+        og.setColor(LABEL_CREAM);
+        String sub = "Semua domba telah habis!";
+        FontMetrics subFm = og.getFontMetrics();
+        og.drawString(sub, (panelW - subFm.stringWidth(sub)) / 2, cy + 72);
+
+        // 4. Label "SKOR AKHIR" + Bar skor akhir berangka FontSet
+        og.setFont(new Font("Monospaced", Font.BOLD, 13));
+        og.setColor(LABEL_GOLD);
+        String scoreTitle = "SKOR AKHIR";
+        FontMetrics stFm = og.getFontMetrics();
+        og.drawString(scoreTitle, (panelW - stFm.stringWidth(scoreTitle)) / 2, cy + 104);
+
+        int barX = (panelW - 290) / 2;
+        int barY = cy + 112;
+        if (bakedGameOverScoreBar != null) {
+            og.drawImage(bakedGameOverScoreBar, barX, barY, null);
+        }
+        if (coinIcon != null) {
+            og.drawImage(coinIcon, barX + 18, barY + 10, 24, 24, null);
+        }
+        drawNumberCentered(og, String.valueOf(Math.max(0, finalScore)), barX + 52, barY + 9, 212, 24);
+
+        og.dispose();
+    }
+
+    private void drawNumberRight(Graphics2D g2d, String text, int boxX, int boxY,
+                                 int boxW, int digitHeight) {
+        if (numberFontSheet != null) {
+            int numW = UiSpriteRenderer.measureBitmapNumberWidth(text, digitHeight, 1);
+            int drawX = boxX + Math.max(0, boxW - numW);
+            UiSpriteRenderer.drawBitmapNumber(g2d, numberFontSheet, text, drawX, boxY, digitHeight, 1);
+        } else {
+            g2d.setFont(new Font("Monospaced", Font.BOLD, digitHeight));
+            g2d.setColor(LABEL_GOLD);
+            FontMetrics fm = g2d.getFontMetrics();
+            g2d.drawString(text, boxX + boxW - fm.stringWidth(text), boxY + fm.getAscent());
+        }
+    }
+
+    private void drawNumberCentered(Graphics2D g2d, String text, int boxX, int boxY,
+                                    int boxW, int digitHeight) {
+        if (numberFontSheet != null) {
+            int numW = UiSpriteRenderer.measureBitmapNumberWidth(text, digitHeight, 2);
+            int drawX = boxX + Math.max(0, (boxW - numW) / 2);
+            UiSpriteRenderer.drawBitmapNumber(g2d, numberFontSheet, text, drawX, boxY, digitHeight, 2);
+        } else {
+            g2d.setFont(new Font("Monospaced", Font.BOLD, digitHeight));
+            g2d.setColor(LABEL_GOLD);
+            FontMetrics fm = g2d.getFontMetrics();
+            g2d.drawString(text, boxX + (boxW - fm.stringWidth(text)) / 2, boxY + fm.getAscent());
+        }
+    }
+}

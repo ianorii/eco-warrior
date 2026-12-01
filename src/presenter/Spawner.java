@@ -105,10 +105,10 @@ public class Spawner {
     }
 
     private int computeEffectiveEnemyIntervalMs(GameState state) {
-        int baseInterval = GameConfig.getInt("rts.enemy.spawnIntervalMs", 6000);
-        int minInterval = GameConfig.getInt("rts.difficulty.minEnemyIntervalMs", 2500);
-        int stepMs = GameConfig.getInt("rts.difficulty.enemyIntervalStepMs", 200);
-        int stepSec = Math.max(1, GameConfig.getInt("rts.difficulty.difficultyStepSeconds", 20));
+        int baseInterval = GameConfig.getInt("rts.enemy.spawnIntervalMs", 10000);
+        int minInterval = GameConfig.getInt("rts.difficulty.minEnemyIntervalMs", 5500);
+        int stepMs = GameConfig.getInt("rts.difficulty.enemyIntervalStepMs", 250);
+        int stepSec = Math.max(1, GameConfig.getInt("rts.difficulty.difficultyStepSeconds", 30));
         long steps = (state.getElapsedTimeMs() / 1000L) / stepSec;
         return Math.max(minInterval, baseInterval - (int) (steps * stepMs));
     }

@@ -38,6 +38,8 @@ public interface GameContract {
         void handleTileTap(int tileCol, int tileRow);
         void onViewShown();
         void restartGame();
+        void togglePause();
+        void resumeGame();
 
         TiledMap getModel();
         Character getCharacter();
@@ -51,6 +53,7 @@ public interface GameContract {
         int getBurningSheepCount();
         int getEnemyCount();
         int getPlayerUnitCount();
+        boolean isPaused();
         boolean isGameOver();
     }
 }
