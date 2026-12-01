@@ -61,14 +61,18 @@ public class Unit extends Character {
     private void initRoleActions() {
         actions.clear();
         if (role == UnitRole.ARCHER) {
-            addAction(new Action("IDLE", 6, 100, true, GameConfig.get("game.archerIdle")));
-            addAction(new Action("RUN", 4, 100, true, GameConfig.get("game.archerRun")));
-            addAction(new Action("SHOOT", 8, 100, false, GameConfig.get("game.archerShoot")));
+            // Enemy penyerang domba: TNT Purple (grid 7 kolom x 3 baris, 192x192 -> render 96x96)
+            String tntPath = GameConfig.get("game.tnt", GameConfig.get("game.archerIdle"));
+            addAction(new Action("IDLE", 6, 100, true, tntPath, 7, 3, 0, 96));
+            addAction(new Action("RUN", 6, 100, true, GameConfig.get("game.archerRun", tntPath), 7, 3, 1, 96));
+            addAction(new Action("SHOOT", 7, 100, false, GameConfig.get("game.archerShoot", tntPath), 7, 3, 2, 96));
         } else if (role == UnitRole.WARRIOR && faction == Faction.ENEMY) {
-            addAction(new Action("IDLE", 8, 100, true, GameConfig.get("game.warriorEnemyIdle")));
-            addAction(new Action("RUN", 6, 100, true, GameConfig.get("game.warriorEnemyRun")));
-            addAction(new Action("ATTACK1", 4, 100, false, GameConfig.get("game.warriorEnemyAttack1")));
-            addAction(new Action("ATTACK2", 4, 100, false, GameConfig.get("game.warriorEnemyAttack2")));
+            // Enemy penyerang player: Torch Red (grid 7 kolom x 5 baris, 192x192 -> render 96x96)
+            String torchPath = GameConfig.get("game.torch", GameConfig.get("game.warriorEnemyIdle"));
+            addAction(new Action("IDLE", 7, 100, true, torchPath, 7, 5, 0, 96));
+            addAction(new Action("RUN", 6, 100, true, GameConfig.get("game.warriorEnemyRun", torchPath), 7, 5, 1, 96));
+            addAction(new Action("ATTACK1", 6, 100, false, GameConfig.get("game.warriorEnemyAttack1", torchPath), 7, 5, 2, 96));
+            addAction(new Action("ATTACK2", 6, 100, false, GameConfig.get("game.warriorEnemyAttack2", torchPath), 7, 5, 2, 96));
         } else if (role == UnitRole.WARRIOR) {
             addAction(new Action("IDLE", 8, 100, true, GameConfig.get("game.warriorIdle")));
             addAction(new Action("RUN", 6, 100, true, GameConfig.get("game.warriorRun")));

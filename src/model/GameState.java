@@ -26,8 +26,10 @@ public class GameState {
     private GameStatus status = GameStatus.RUNNING;
 
     private int enemySpawnTimerMs = 0;
-    private int playerSpawnTimerMs = 0;
     private int sheepSpawnTimerMs = 0;
+
+    private final SpawnButtonState warriorSpawnState = new SpawnButtonState(UnitRole.WARRIOR, 7000);
+    private final SpawnButtonState monkSpawnState = new SpawnButtonState(UnitRole.MONK, 9000);
 
     private int nextUnitId = 1;
     private int nextSheepId = 1;
@@ -42,8 +44,9 @@ public class GameState {
         healsCount = 0;
         status = GameStatus.RUNNING;
         enemySpawnTimerMs = 0;
-        playerSpawnTimerMs = 0;
         sheepSpawnTimerMs = 0;
+        warriorSpawnState.reset(warriorSpawnState.getCooldownDurationMs(), 0, true);
+        monkSpawnState.reset(monkSpawnState.getCooldownDurationMs(), 0, true);
         nextUnitId = 1;
         nextSheepId = 1;
     }
@@ -165,9 +168,15 @@ public class GameState {
     public int getEnemySpawnTimerMs() { return enemySpawnTimerMs; }
     public void setEnemySpawnTimerMs(int enemySpawnTimerMs) { this.enemySpawnTimerMs = enemySpawnTimerMs; }
 
-    public int getPlayerSpawnTimerMs() { return playerSpawnTimerMs; }
-    public void setPlayerSpawnTimerMs(int playerSpawnTimerMs) { this.playerSpawnTimerMs = playerSpawnTimerMs; }
-
     public int getSheepSpawnTimerMs() { return sheepSpawnTimerMs; }
     public void setSheepSpawnTimerMs(int sheepSpawnTimerMs) { this.sheepSpawnTimerMs = sheepSpawnTimerMs; }
+
+    public SpawnButtonState getWarriorSpawnState() { return warriorSpawnState; }
+    public SpawnButtonState getMonkSpawnState() { return monkSpawnState; }
+
+    public SpawnButtonState getSpawnButtonState(UnitRole role) {
+        if (role == UnitRole.MONK) return monkSpawnState;
+        if (role == UnitRole.WARRIOR) return warriorSpawnState;
+        return null;
+    }
 }

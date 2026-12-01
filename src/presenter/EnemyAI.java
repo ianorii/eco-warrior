@@ -104,6 +104,10 @@ public class EnemyAI {
     private void assignIdleDecision(Unit unit, GameState state, PathfindingService pathfinder, int tw, int th, int warriorRange) {
         if (unit.getFaction() == Faction.ENEMY) {
             if (unit.getRole() == UnitRole.ARCHER) {
+                int initialGraceMs = GameConfig.getInt("rts.enemy.initialGraceMs", 4000);
+                if (state.getElapsedTimeMs() < initialGraceMs) {
+                    return;
+                }
                 Sheep target = findBestNormalSheepForArcher(unit, state, tw, th);
                 if (target != null) {
                     unit.setTargetSheep(target);

@@ -10,6 +10,8 @@ Description: Renderer HUD scoring ringkas, overlay Pause, dan overlay Game Over
 
 package view;
 
+import model.GameConfig;
+
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -27,6 +29,13 @@ public class GameHudRenderer {
     public static final int HUD_Y         = 10;
     public static final int HUD_W         = 264;
     public static final int HUD_H         = 72;
+
+    // Dimensi dock spawn Warrior & Monk di tengah bawah
+    public static final int DOCK_W             = 204;
+    public static final int DOCK_H             = 124;
+    public static final int DOCK_MARGIN_BOTTOM = 8;
+    public static final int SPAWN_BTN_SIZE     = 76;
+    public static final int SPAWN_BTN_GAP      = 14;
 
     // Dimensi kartu overlay Pause dan Game Over di tengah layar
     public static final int PAUSE_CARD_W    = 390;
@@ -53,11 +62,12 @@ public class GameHudRenderer {
     private final BufferedImage sheepSheet;
     private final BufferedImage fireSheet;
     private final BufferedImage blueWarriorSheet;
-    private final BufferedImage blackWarriorSheet;
+    private final BufferedImage enemyTorchSheet;
 
     // Gambar ter-cache yang sudah dipanggang utuh
     private BufferedImage bakedHudFrame;
     private BufferedImage bakedHudScoreBar;
+    private BufferedImage bakedDockFrame;
     private BufferedImage bakedPauseFrame;
     private BufferedImage bakedBlueRibbon;
     private BufferedImage bakedPauseScoreBar;
@@ -79,7 +89,9 @@ public class GameHudRenderer {
         sheepSheet        = UiSpriteRenderer.loadImage("assets/image/Terrain/Resources/Meat/Sheep/Sheep_Idle.png");
         fireSheet         = UiSpriteRenderer.loadImage("assets/image/Particle FX/Fire_02.png");
         blueWarriorSheet  = UiSpriteRenderer.loadImage("assets/image/Units/Blue Units/Warrior/Warrior_Idle.png");
-        blackWarriorSheet = UiSpriteRenderer.loadImage("assets/image/Units/Black Units/Warrior/Warrior_Idle.png");
+        enemyTorchSheet   = UiSpriteRenderer.loadImage(
+            GameConfig.get("game.torch", "assets/image/Units/Enemy/Torch_Red.png")
+        );
 
         bakeStaticElements();
     }
@@ -87,6 +99,7 @@ public class GameHudRenderer {
     private void bakeStaticElements() {
         bakedHudFrame         = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, HUD_W, HUD_H, 0.25f);
         bakedHudScoreBar      = UiSpriteRenderer.buildThreeSliceBarImage(bigBarSheet, 140, 24);
+        bakedDockFrame        = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, DOCK_W, DOCK_H, 0.28f);
         bakedPauseFrame       = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, PAUSE_CARD_W, PAUSE_CARD_H, 0.44f);
         bakedBlueRibbon       = UiSpriteRenderer.buildThreeSliceRibbonImage(bigRibbonsSheet, 0, 310, 52);
         bakedPauseScoreBar    = UiSpriteRenderer.buildThreeSliceBarImage(bigBarSheet, 250, 42);
@@ -158,10 +171,93 @@ public class GameHudRenderer {
             String.valueOf(playerUnits), false);
 
         drawStatCell(hg, inX + 6 + colW * 3, statY, colW,
-            blackWarriorSheet, 31, 24, 70, 68,
+            enemyTorchSheet, 53, 54, 127, 133,
             String.valueOf(enemyUnits), false);
 
         hg.dispose();
+    }
+
+    /**
+     * Menggambar dock spawn unit Player (bingkai WoodTable + 8 pip kapasitas unit)
+     * di tengah bawah layar.
+     */
+    public void drawSpawnDock(Graphics2D g2d, int panelW, int panelH, int playerUnits, int playerMaxCount) {
+        if (panelW <= 0 || panelH <= 0) return;
+
+        Graphics2D dg = (Graphics2D) g2d.create();
+        int dockX = getDockX(panelW);
+        int dockY = getDockY(panelH);
+
+        if (bakedDockFrame != null) {
+            dg.drawImage(bakedDockFrame, dockX, dockY, null);
+        }
+
+        int inX = dockX + 8;
+        int inY = dockY + 8;
+        int inW = DOCK_W - 16;
+        int inH = DOCK_H - 22;
+        dg.setColor(PANEL_INNER_BG);
+        dg.fillRoundRect(inX, inY, inW, inH, 6, 6);
+        dg.setColor(INNER_BORDER);
+        dg.drawRoundRect(inX, inY, inW - 1, inH - 1, 6, 6);
+
+        // Bar kapasitas unit (pip) di bagian atas dock: biru-emas saat tersedia, merah saat penuh
+        int maxCount = Math.max(1, playerMaxCount);
+        boolean full = playerUnits >= maxCount;
+        int stripW = SPAWN_BTN_SIZE * 2 + SPAWN_BTN_GAP;
+        int stripX = dockX + (DOCK_W - stripW) / 2;
+        int pipGap = 3;
+        int pipW = Math.max(6, (stripW - (maxCount - 1) * pipGap) / maxCount);
+        int totalPipsW = maxCount * pipW + (maxCount - 1) * pipGap;
+        int pipStartX = stripX + (stripW - totalPipsW) / 2;
+        int pipY = inY + 5;
+        int pipH = 7;
+
+        Color activeFill = full ? new Color(224, 68, 62) : new Color(82, 186, 232);
+        Color activeRim  = full ? new Color(255, 148, 142) : new Color(192, 236, 255);
+        Color emptyFill  = new Color(20, 28, 36);
+        Color emptyRim   = new Color(64, 80, 96);
+
+        for (int i = 0; i < maxCount; i++) {
+            int px = pipStartX + i * (pipW + pipGap);
+            boolean filled = i < playerUnits;
+            dg.setColor(filled ? activeFill : emptyFill);
+            dg.fillRoundRect(px, pipY, pipW, pipH, 3, 3);
+            dg.setColor(filled ? activeRim : emptyRim);
+            dg.drawRoundRect(px, pipY, pipW - 1, pipH - 1, 3, 3);
+        }
+
+        dg.dispose();
+    }
+
+    public int getDockX(int panelW) {
+        return Math.max(0, (panelW - DOCK_W) / 2);
+    }
+
+    public int getDockY(int panelH) {
+        return Math.max(0, panelH - DOCK_H - DOCK_MARGIN_BOTTOM);
+    }
+
+    public int getWarriorButtonX(int panelW) {
+        return getDockX(panelW) + (DOCK_W - (SPAWN_BTN_SIZE * 2 + SPAWN_BTN_GAP)) / 2;
+    }
+
+    public int getMonkButtonX(int panelW) {
+        return getWarriorButtonX(panelW) + SPAWN_BTN_SIZE + SPAWN_BTN_GAP;
+    }
+
+    public int getSpawnButtonY(int panelH) {
+        return getDockY(panelH) + 8 + 18;
+    }
+
+    public boolean isPointInsideSpawnDock(int x, int y, int panelW, int panelH) {
+        int dockX = getDockX(panelW);
+        int dockY = getDockY(panelH);
+        return x >= dockX && x <= dockX + DOCK_W && y >= dockY && y <= dockY + DOCK_H;
+    }
+
+    public BufferedImage getNumberFontSheet() {
+        return numberFontSheet;
     }
 
     /**

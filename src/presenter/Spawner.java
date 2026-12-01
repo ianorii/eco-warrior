@@ -3,9 +3,9 @@ Project    : Eco Warrior
 Filename   : Spawner.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Layanan spawner berkala untuk domba, unit musuh (Castle), dan
-             unit player (Pemukiman) sesuai interval, batas maksimal, dan
-             persentase acak pada GameConfig.
+Description: Layanan spawner berkala untuk domba dan unit musuh (Castle), serta
+             pengelolaan spawn manual unit Player (Warrior / Monk) beserta
+             validasi batas kapasitas dan cooldown tombol spawn.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package presenter;
@@ -14,6 +14,7 @@ import model.Faction;
 import model.GameConfig;
 import model.GameState;
 import model.Sheep;
+import model.SpawnButtonState;
 import model.TiledMap;
 import model.Unit;
 import model.UnitRole;
@@ -44,8 +45,8 @@ public class Spawner {
             spawnSheep(state, map);
         }
 
-        int initialWarriors = GameConfig.getInt("rts.player.warriorCount", 2);
-        int initialMonks = GameConfig.getInt("rts.player.monkCount", 2);
+        int initialWarriors = GameConfig.getInt("rts.player.warriorCount", 1);
+        int initialMonks = GameConfig.getInt("rts.player.monkCount", 1);
         for (int i = 0; i < initialWarriors; i++) {
             spawnUnit(state, map, Faction.PLAYER, UnitRole.WARRIOR);
         }
@@ -58,10 +59,28 @@ public class Spawner {
             UnitRole role = (i % 2 == 0) ? UnitRole.ARCHER : UnitRole.WARRIOR;
             spawnUnit(state, map, Faction.ENEMY, role);
         }
+
+        initSpawnButtonStates(state);
     }
 
     /**
-     * Memperbarui seluruh timer spawn tiap tick dan melakukan spawn bila interval terpenuhi.
+     * Menginisialisasi cooldown awal tombol Spawn Warrior & Monk sesuai config.
+     */
+    public void initSpawnButtonStates(GameState state) {
+        if (state == null) return;
+        int warriorCd = Math.max(0, GameConfig.getInt("rts.player.warriorCooldownMs", 7000));
+        int monkCd = Math.max(0, GameConfig.getInt("rts.player.monkCooldownMs", 9000));
+        int initialPct = Math.max(0, Math.min(100, GameConfig.getInt("rts.player.initialCooldownPercent", 50)));
+        boolean canSpawnMore = canSpawnPlayerUnit(state);
+
+        int warriorInitRem = Math.round(warriorCd * (initialPct / 100f));
+        int monkInitRem = Math.round(monkCd * (initialPct / 100f));
+        state.getWarriorSpawnState().reset(warriorCd, warriorInitRem, canSpawnMore);
+        state.getMonkSpawnState().reset(monkCd, monkInitRem, canSpawnMore);
+    }
+
+    /**
+     * Memperbarui timer spawn domba & musuh serta cooldown tombol spawn player tiap tick.
      */
     public void update(GameState state, TiledMap map, int deltaMs) {
         if (state == null || map == null || !state.isRunning() || deltaMs <= 0) {
@@ -91,17 +110,76 @@ public class Spawner {
             }
         }
 
-        // 3. Spawn Player (Pemukiman) berkala
-        int playerInterval = GameConfig.getInt("rts.player.spawnIntervalMs", 6500);
-        int playerMax = GameConfig.getInt("rts.player.maxCount", 8);
-        state.setPlayerSpawnTimerMs(state.getPlayerSpawnTimerMs() + deltaMs);
-        if (state.getPlayerSpawnTimerMs() >= playerInterval) {
-            state.setPlayerSpawnTimerMs(0);
-            if (state.countUnitsByFaction(Faction.PLAYER) < playerMax) {
-                UnitRole role = rollPlayerRole();
-                spawnUnit(state, map, Faction.PLAYER, role);
-            }
+        // 3. Perbarui cooldown tombol spawn Player (Warrior & Monk) menggunakan delta waktu game
+        updateSpawnButtons(state, deltaMs);
+    }
+
+    /**
+     * Memperbarui timer cooldown tombol Spawn Warrior & Monk serta status kapasitas unit.
+     */
+    public void updateSpawnButtons(GameState state, int deltaMs) {
+        if (state == null) return;
+        boolean canSpawnMore = canSpawnPlayerUnit(state);
+        state.getWarriorSpawnState().update(deltaMs, canSpawnMore);
+        state.getMonkSpawnState().update(deltaMs, canSpawnMore);
+    }
+
+    /**
+     * Memproses klik manual tombol Spawn Warrior / Monk di Pemukiman.
+     * Cooldown hanya dimulai bila spawn berhasil; gagal bila cooldown aktif,
+     * kapasitas penuh, game tidak berjalan, atau tidak ada tile kosong di Pemukiman.
+     */
+    public boolean requestManualPlayerSpawn(GameState state, TiledMap map, UnitRole role) {
+        if (state == null || map == null || !state.isRunning()) {
+            return false;
         }
+        if (role != UnitRole.WARRIOR && role != UnitRole.MONK) {
+            return false;
+        }
+
+        boolean canSpawnMore = canSpawnPlayerUnit(state);
+        SpawnButtonState btnState = state.getSpawnButtonState(role);
+        if (btnState == null || btnState.isCoolingDown() || !canSpawnMore) {
+            refreshSpawnButtonStates(state);
+            return false;
+        }
+
+        Unit spawned = spawnPlayerUnitInSettlement(state, map, role);
+        if (spawned == null) {
+            refreshSpawnButtonStates(state);
+            return false;
+        }
+
+        btnState.startCooldown();
+        refreshSpawnButtonStates(state);
+        return true;
+    }
+
+    public int getPlayerMaxCount() {
+        return Math.max(1, GameConfig.getInt("rts.player.maxCount", 8));
+    }
+
+    public boolean canSpawnPlayerUnit(GameState state) {
+        return state != null && state.countUnitsByFaction(Faction.PLAYER) < getPlayerMaxCount();
+    }
+
+    private void refreshSpawnButtonStates(GameState state) {
+        if (state == null) return;
+        boolean canSpawnMore = canSpawnPlayerUnit(state);
+        state.getWarriorSpawnState().refreshEnabled(canSpawnMore);
+        state.getMonkSpawnState().refreshEnabled(canSpawnMore);
+    }
+
+    /**
+     * Men-spawn unit Player khusus pada tile walkable kosong di zona Pemukiman.
+     */
+    public Unit spawnPlayerUnitInSettlement(GameState state, TiledMap map, UnitRole role) {
+        if (state == null || map == null) return null;
+        List<int[]> candidates = filterFreeTiles(map.getSettlementSpawnTiles(), state, map);
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        return createAndPlaceUnit(state, map, Faction.PLAYER, role, candidates);
     }
 
     private int computeEffectiveEnemyIntervalMs(GameState state) {
@@ -119,14 +197,6 @@ public class Spawner {
         int total = archerChance + warriorChance;
         if (total <= 0) return UnitRole.ARCHER;
         return (random.nextInt(total) < archerChance) ? UnitRole.ARCHER : UnitRole.WARRIOR;
-    }
-
-    public UnitRole rollPlayerRole() {
-        int warriorChance = Math.max(0, GameConfig.getInt("rts.player.warriorChance", 55));
-        int monkChance = Math.max(0, GameConfig.getInt("rts.player.monkChance", 45));
-        int total = warriorChance + monkChance;
-        if (total <= 0) return UnitRole.WARRIOR;
-        return (random.nextInt(total) < warriorChance) ? UnitRole.WARRIOR : UnitRole.MONK;
     }
 
     public Sheep spawnSheep(GameState state, TiledMap map) {
@@ -155,6 +225,10 @@ public class Spawner {
         }
         if (candidates.isEmpty()) return null;
 
+        return createAndPlaceUnit(state, map, faction, role, candidates);
+    }
+
+    private Unit createAndPlaceUnit(GameState state, TiledMap map, Faction faction, UnitRole role, List<int[]> candidates) {
         int[] tile = candidates.get(random.nextInt(candidates.size()));
         int tw = (map.getTileWidth() > 0) ? map.getTileWidth() : 32;
         int th = (map.getTileHeight() > 0) ? map.getTileHeight() : 32;

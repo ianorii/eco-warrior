@@ -103,12 +103,13 @@ public class CombatManager {
         Projectile arrow = new Projectile(
             spawnX, spawnY,
             ARROW_SIZE, ARROW_SIZE,
+            6,
             vx, ARROW_INITIAL_VY, ARROW_GRAVITY,
             ARROW_MAX_RANGE_PX,
             groundY,
             anchorFootY,
             facingLeft,
-            GameConfig.get("game.arrow"),
+            GameConfig.get("game.dynamite", GameConfig.get("game.arrow")),
             shooter
         );
         effectManager.addEffect(arrow);

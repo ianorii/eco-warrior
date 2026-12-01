@@ -11,8 +11,8 @@ Description: Subclass karakter spesifik untuk unit Archer (Pemanah).
 package model;
 
 public class Archer extends Character {
-    // Indeks frame saat tali busur dilepas pada sprite sheet Archer_Shoot (8 frame)
-    public static final int SHOOT_RELEASE_TICK = 6;
+    // Indeks frame saat proyektil dilepas pada sprite lempar TNT/Archer
+    public static final int SHOOT_RELEASE_TICK = 2;
 
     /**
      * Constructor default pada koordinat (0, 0).
@@ -45,10 +45,11 @@ public class Archer extends Character {
 
     @Override
     protected void initDefaultActions() {
-        // Registrasi seluruh aksi milik Archer beserta path sprite sheet dari config
-        addAction(new Action("IDLE", 6, 100, true, GameConfig.get("game.archerIdle")));
-        addAction(new Action("RUN", 4, 100, true, GameConfig.get("game.archerRun")));
-        addAction(new Action("SHOOT", 8, 100, false, GameConfig.get("game.archerShoot")));
+        // Registrasi seluruh aksi milik pelempar TNT/Archer beserta layout multi-baris
+        String tntPath = GameConfig.get("game.tnt", GameConfig.get("game.archerIdle"));
+        addAction(new Action("IDLE", 6, 100, true, tntPath, 7, 3, 0, 96));
+        addAction(new Action("RUN", 6, 100, true, GameConfig.get("game.archerRun", tntPath), 7, 3, 1, 96));
+        addAction(new Action("SHOOT", 7, 100, false, GameConfig.get("game.archerShoot", tntPath), 7, 3, 2, 96));
         setAction("IDLE");
     }
 

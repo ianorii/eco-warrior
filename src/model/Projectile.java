@@ -43,7 +43,19 @@ public class Projectile extends VisualEffect {
                       int maxDistancePx, int groundY,
                       int anchorFootY, boolean facingLeft,
                       String spritePath, Character owner) {
-        super(x, y, width, height, 1, 100, true, spritePath);
+        this(x, y, width, height, 1, vx, vy, gravity, maxDistancePx, groundY, anchorFootY, facingLeft, spritePath, owner);
+    }
+
+    /**
+     * Membuat proyektil animasi multi-frame (misal Dynamite 6 frame) pada lintasan parabola.
+     */
+    public Projectile(int x, int y, int width, int height,
+                      int totalFrames,
+                      double vx, double vy, double gravity,
+                      int maxDistancePx, int groundY,
+                      int anchorFootY, boolean facingLeft,
+                      String spritePath, Character owner) {
+        super(x, y, width, height, Math.max(1, totalFrames), 100, true, spritePath);
         this.exactX = x;
         this.exactY = y;
         this.vx = vx;
@@ -54,13 +66,19 @@ public class Projectile extends VisualEffect {
         this.anchorFootY = anchorFootY;
         this.owner = owner;
         setFacingLeft(facingLeft);
-        updateRotation();
+        if (Math.max(1, totalFrames) == 1) {
+            updateRotation();
+        }
     }
 
     /**
-     * Memperbarui sudut rotasi proyektil mengikuti vektor tangen (vx, vy).
+     * Memperbarui sudut rotasi proyektil mengikuti vektor tangen (vx, vy) atau putaran lempar.
      */
     private void updateRotation() {
+        if (getTotalFrames() > 1) {
+            setRotationRad(getRotationRad() + (isFacingLeft() ? -0.45 : 0.45));
+            return;
+        }
         double angle = isFacingLeft() ? Math.atan2(-vy, -vx) : Math.atan2(vy, vx);
         setRotationRad(angle);
     }

@@ -51,9 +51,12 @@ public final class CharacterRenderer {
         int totalFrames = character.getTotalFrames();
         if (totalFrames <= 0) return;
 
-        // Lebar frame dihitung dari lebar sprite sheet / jumlah frame animasi
-        int frameWidth = sheet.getWidth() / totalFrames;
-        int frameHeight = sheet.getHeight();
+        Character.Action action = character.getCurrentAction();
+        int frameWidth  = (action != null) ? action.getFrameWidth(sheet) : (sheet.getWidth() / totalFrames);
+        int frameHeight = (action != null) ? action.getFrameHeight(sheet) : sheet.getHeight();
+        int frameRow    = (action != null) ? action.getRowIndex() : 0;
+        int destWidth   = (action != null) ? action.getDestWidth(sheet) : frameWidth;
+        int destHeight  = (action != null) ? action.getDestHeight(sheet) : frameHeight;
 
         int frameCol = character.getFrameIdx();
 
@@ -65,10 +68,10 @@ public final class CharacterRenderer {
 
         SpriteRenderer.drawFrame(
             g2d, sheet,
-            frameCol, 0,
+            frameCol, frameRow,
             frameWidth, frameHeight,
             character.getX(), character.getY(),
-            frameWidth, frameHeight,
+            destWidth, destHeight,
             flipHorizontal
         );
 

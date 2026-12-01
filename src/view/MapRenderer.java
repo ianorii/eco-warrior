@@ -298,6 +298,10 @@ public class MapRenderer {
 
     private int[] getCharacterBoundsSize(Character c) {
         BufferedImage sheet = c.getActiveSpriteSheet();
+        Character.Action action = c.getCurrentAction();
+        if (action != null && sheet != null) {
+            return new int[]{action.getDestWidth(sheet), action.getDestHeight(sheet)};
+        }
         int totalFrames = c.getTotalFrames();
         if (sheet != null && totalFrames > 0) {
             return new int[]{sheet.getWidth() / totalFrames, sheet.getHeight()};

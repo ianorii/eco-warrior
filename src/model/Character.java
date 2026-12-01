@@ -25,6 +25,10 @@ public class Character {
         private final int totalFrames;
         private final int frameDurationMs;
         private final boolean loop;
+        private final int sheetColumns;
+        private final int sheetRows;
+        private final int rowIndex;
+        private final int renderSize;
         private String spritePath;
         private BufferedImage spriteSheet;
 
@@ -33,11 +37,20 @@ public class Character {
         }
 
         public Action(String name, int totalFrames, int frameDurationMs, boolean loop, String spritePath) {
+            this(name, totalFrames, frameDurationMs, loop, spritePath, 0, 1, 0, 0);
+        }
+
+        public Action(String name, int totalFrames, int frameDurationMs, boolean loop, String spritePath,
+                      int sheetColumns, int sheetRows, int rowIndex, int renderSize) {
             this.name = name;
             this.totalFrames = totalFrames;
             this.frameDurationMs = frameDurationMs;
             this.loop = loop;
             this.spritePath = spritePath;
+            this.sheetColumns = sheetColumns;
+            this.sheetRows = Math.max(1, sheetRows);
+            this.rowIndex = Math.max(0, rowIndex);
+            this.renderSize = Math.max(0, renderSize);
         }
 
         public Action(String name, int totalFrames, int frameDurationMs, boolean loop, BufferedImage spriteSheet) {
@@ -46,6 +59,10 @@ public class Character {
             this.frameDurationMs = frameDurationMs;
             this.loop = loop;
             this.spriteSheet = spriteSheet;
+            this.sheetColumns = 0;
+            this.sheetRows = 1;
+            this.rowIndex = 0;
+            this.renderSize = 0;
         }
 
         public String getName() {
@@ -78,6 +95,29 @@ public class Character {
 
         public void setSpriteSheet(BufferedImage spriteSheet) {
             this.spriteSheet = spriteSheet;
+        }
+
+        public int getRowIndex() {
+            return rowIndex;
+        }
+
+        public int getFrameWidth(BufferedImage sheet) {
+            int cols = (sheetColumns > 0) ? sheetColumns : totalFrames;
+            if (sheet == null || cols <= 0) return 96;
+            return sheet.getWidth() / cols;
+        }
+
+        public int getFrameHeight(BufferedImage sheet) {
+            if (sheet == null) return 96;
+            return sheet.getHeight() / sheetRows;
+        }
+
+        public int getDestWidth(BufferedImage sheet) {
+            return (renderSize > 0) ? renderSize : getFrameWidth(sheet);
+        }
+
+        public int getDestHeight(BufferedImage sheet) {
+            return (renderSize > 0) ? renderSize : getFrameHeight(sheet);
         }
     }
 

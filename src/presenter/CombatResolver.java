@@ -11,6 +11,7 @@ Description: Layanan presenter untuk menyelesaikan aksi combat (3 hit kill),
 package presenter;
 
 import model.Archer;
+import model.Faction;
 import model.GameConfig;
 import model.GameState;
 import model.Projectile;
@@ -23,12 +24,14 @@ import model.VisualEffect;
 import java.util.List;
 
 public class CombatResolver {
-    private static final int ARROW_SIZE = 32;
+    private static final int DYNAMITE_SIZE = 38;
+    private static final int DYNAMITE_FRAME_COUNT = 6;
     private static final int FIRE_FRAME_COUNT = 10;
     private static final int FIRE_SIZE = 40;
     private static final int HEAL_EFFECT_FRAMES = 11;
     private static final int DEATH_FX_FRAMES = 4;
-    private static final int ARROW_RELEASE_TICK = Archer.SHOOT_RELEASE_TICK;
+    private static final int THROW_RELEASE_TICK = Archer.SHOOT_RELEASE_TICK;
+    private static final int TORCH_STRIKE_TICK = 3;
     private static final int MONK_HEAL_TRIGGER_TICK = 5;
 
     /**
@@ -37,10 +40,13 @@ public class CombatResolver {
     public int getActionTriggerTick(Unit unit) {
         if (unit == null) return 0;
         if (unit.getRole() == UnitRole.ARCHER) {
-            return Math.min(ARROW_RELEASE_TICK, Math.max(0, unit.getTotalFrames() - 2));
+            return Math.min(THROW_RELEASE_TICK, Math.max(0, unit.getTotalFrames() - 2));
         }
         if (unit.getRole() == UnitRole.MONK) {
             return Math.min(MONK_HEAL_TRIGGER_TICK, Math.max(0, unit.getTotalFrames() - 2));
+        }
+        if (unit.getRole() == UnitRole.WARRIOR && unit.getFaction() == Faction.ENEMY) {
+            return Math.min(TORCH_STRIKE_TICK, Math.max(0, unit.getTotalFrames() - 2));
         }
         return (unit.getTotalFrames() >= 2) ? 1 : 0;
     }
@@ -124,21 +130,23 @@ public class CombatResolver {
         double vy0 = (dy - 0.5 * gravity * flightTicks * (flightTicks + 1)) / flightTicks;
 
         int groundY = Math.max(spawnY, targetAimY) + 12;
-        Projectile arrow = new Projectile(
+        String projectileSprite = GameConfig.get("game.dynamite", GameConfig.get("game.arrow"));
+        Projectile dynamite = new Projectile(
             spawnX, spawnY,
-            ARROW_SIZE, ARROW_SIZE,
+            DYNAMITE_SIZE, DYNAMITE_SIZE,
+            DYNAMITE_FRAME_COUNT,
             vx, vy0, gravity,
             maxArrowDistPx,
             groundY,
             Math.max(shooter.getY() + 64, target.getFootY()),
             facingLeft,
-            GameConfig.get("game.arrow"),
+            projectileSprite,
             shooter
         );
-        arrow.setTargetSheep(target);
-        arrow.setRemainingFlightTicks(flightTicks);
-        effectManager.addEffect(arrow);
-        return arrow;
+        dynamite.setTargetSheep(target);
+        dynamite.setRemainingFlightTicks(flightTicks);
+        effectManager.addEffect(dynamite);
+        return dynamite;
     }
 
     /**

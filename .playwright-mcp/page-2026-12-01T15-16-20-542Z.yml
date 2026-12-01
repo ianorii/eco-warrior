@@ -1,0 +1,924 @@
+- generic [ref=e1]:
+  - generic [ref=e1095]:
+    - heading "Claude" [level=1] [ref=e1097]
+    - generic [ref=e1098]:
+      - complementary "Sidebar" [ref=e1100]:
+        - button "Show sidebar" [ref=e1889] [cursor=pointer]:
+          - generic [ref=e1892]:
+            - generic [aria-hidden]: 
+        - generic:
+          - heading "Navigation" [level=2]
+          - generic:
+            - generic:
+              - generic:
+                - button "ryxx Free":
+                  - generic:
+                    - generic:
+                      - img [aria-hidden]: R
+                    - generic:
+                      - generic: ryxx
+                      - generic [aria-hidden]: ·
+                      - generic: Free
+                    - generic:
+                      - generic [aria-hidden]: 
+              - generic:
+                - link "Get apps and extensions":
+                  - /url: /downloads
+                  - generic:
+                    - generic [aria-hidden]: 
+      - separator "Resize sidebar" [ref=e1894]
+      - main [ref=e1442]:
+        - generic [ref=e1447]:
+          - generic [ref=e1449]:
+            - generic [ref=e1450]:
+              - generic [ref=e1451]:
+                - generic:
+                  - generic:
+                    - toolbar "Page tools":
+                      - generic [ref=e1455]:
+                        - heading "Game strategi perang castle vs pemukiman" [level=2] [ref=e1456]:
+                          - button "Game strategi perang castle vs pemukiman, rename chat" [ref=e1457]:
+                            - generic [ref=e1460]: Game strategi perang castle vs pemukiman
+                        - button "More options for Game strategi perang castle vs pemukiman" [ref=e1462] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=e1466]: 
+                - generic [ref=e1492]:
+                  - generic [ref=e1494]:
+                    - status [ref=e1495]
+                    - feed "Chat messages" [ref=e1496]:
+                      - paragraph [ref=e1497]: Use the up and down arrow keys to move between messages.
+                      - generic [ref=e1498]:
+                        - article "Message 1 of 6" [ref=e1500]:
+                          - generic [ref=e1502]:
+                            - 'heading "You said: saat ini aku sedang mmebuat game denga tema peperangan dimana ada 2 kubu" [level=3] [ref=e1503]'
+                            - generic [ref=e1505]:
+                              - generic [ref=e1506]:
+                                - generic [ref=e1510]:
+                                  - paragraph [ref=e1511]: saat ini aku sedang mmebuat game denga tema peperangan dimana ada 2 kubukubu 1
+                                  - list [ref=e1512]:
+                                    - listitem [ref=e1513]: berasal dari castle
+                                    - listitem [ref=e1514]: "archer : tujuannya adalah menghabiskan seluruh domba di map"
+                                    - listitem [ref=e1515]: "warrior : tujuannya adalah membunuh seluruh character player"
+                                    - listitem [ref=e1516]: menang ketika seluruh domba habis di satu waktu
+                                  - paragraph [ref=e1517]: kubu 2(player)
+                                  - list [ref=e1518]:
+                                    - listitem [ref=e1519]: berasal dari pemukiman
+                                    - listitem [ref=e1520]: "monk : menyembuhkan domba yang terkena serangan"
+                                    - listitem [ref=e1521]: "warrior : membunuh character lawan"
+                                  - paragraph [ref=e1522]: game berbasis skor jadi game akan terus berlanjut selama player belum kalah. Pemain hanya bisa menekan tile di map dan nanti jika bagian yang di tekan adaah domba yang terbakar maka monk akan mendekati lalu heal domba tersebut
+                                  - paragraph [ref=e1523]: jika yang ditekan adalah character lawan maka warriror player akan mendekati dan membunuhnya.
+                                  - paragraph [ref=e1524]: butuh 3 serangan untuk character player membunuh musuh ataupun sebaliknyamusuh juga akan bergerak otomatis dan menjalankan tugasnya
+                                  - paragraph [ref=e1525]: jumlah character musuh dan player akan spawn setiap beberapa saat dengan persentase munculnya random antara (warriro/archer) untuk musuh dan (warrior/monk) untuk player
+                                  - paragraph [ref=e1526]: untuk domba yang terkena panah dari archer maka berikan efek fire dan beberapa saat domba itu akan menghilang. domba juga akan spawn tiap beberapa saat oleh karena itu enemy dianggp menang jika dalam satu waktu tidak ada domba yang tersisa
+                                  - paragraph [ref=e1527]: saat ini game menggunakan konsep MVP arsitektur di gamenya dan agent sudah mengetahui itu, untuk assets juga sudah disipakan di config
+                                - generic [ref=e1528]: Message collapsed
+                                - button "Show more" [ref=e1529] [cursor=pointer]
+                              - 'button "Show message actions for You said: saat ini aku sedang mmebuat game denga tema peperangan dimana ada 2 kubu" [ref=e1535] [cursor=pointer]'
+                            - status [ref=e1536]
+                        - article "Message 2 of 6" [ref=e1538]:
+                          - generic [ref=e1542]:
+                            - 'heading "Claude responded: Berikut pemahamanku tentang desainnya, usulan pembagian MVP, dan beberapa hal yang perlu diputuskan sebelum implementasi." [level=3] [ref=e1543]'
+                            - generic [ref=e1544]:
+                              - generic [ref=e1545]:
+                                - group [ref=e1546]:
+                                  - generic [ref=e1547]: Menimbang pilihan mesin dan bahasa pemrograman
+                                  - button "Menimbang pilihan mesin dan bahasa pemrograman" [ref=e1551] [cursor=pointer]:
+                                    - generic [aria-hidden] [ref=e1552]:
+                                      - generic [aria-hidden]: 
+                                - status [ref=e1553]
+                              - generic [ref=e1556]:
+                                - paragraph [ref=e1557]: Berikut pemahamanku tentang desainnya, usulan pembagian MVP, dan beberapa hal yang perlu diputuskan sebelum implementasi.
+                                - heading "Alur inti" [level=3] [ref=e1558]
+                                - paragraph [ref=e1559]:
+                                  - strong [ref=e1560]: "Input pemain (hanya tap tile):"
+                                - list [ref=e1561]:
+                                  - listitem [ref=e1562]: Tile berisi domba terbakar → monk idle terdekat menuju domba itu dan menyembuhkannya.
+                                  - listitem [ref=e1563]: Tile berisi musuh → warrior player idle terdekat mengejar dan menyerang sampai musuh mati (3 serangan).
+                                  - listitem [ref=e1564]: Tile lain → diabaikan (atau bisa jadi move command, lihat pertanyaan di bawah).
+                                - paragraph [ref=e1565]:
+                                  - strong [ref=e1566]: "AI musuh (otomatis):"
+                                - list [ref=e1567]:
+                                  - listitem [ref=e1568]:
+                                    - text: "Archer: pilih domba normal terdekat, tembak, domba jadi"
+                                    - emphasis [ref=e1569]: Burning
+                                    - text: .
+                                  - listitem [ref=e1570]: "Warrior: pilih character player terdekat, kejar, serang 3x."
+                                - paragraph [ref=e1571]:
+                                  - strong [ref=e1572]: "Domba:"
+                                  - code [ref=e1573]: Normal → Burning (timer) → Gone
+                                  - text: . Jika di-heal saat Burning, kembali ke
+                                  - code [ref=e1574]: Normal
+                                  - text: .
+                                - paragraph [ref=e1575]:
+                                  - strong [ref=e1576]: "Kalah:"
+                                  - text: jumlah domba = 0 pada satu waktu.
+                                  - strong [ref=e1577]: Skor
+                                  - text: terus bertambah selama bertahan.
+                                - heading "Pembagian MVP" [level=3] [ref=e1578]
+                                - table [ref=e1580]:
+                                  - rowgroup [ref=e1581]:
+                                    - row [ref=e1582]:
+                                      - columnheader "Layer" [ref=e1583]
+                                      - columnheader "Tanggung jawab" [ref=e1584]
+                                  - rowgroup [ref=e1585]:
+                                    - row [ref=e1586]:
+                                      - cell [ref=e1587]:
+                                        - strong [ref=e1588]: Model
+                                      - cell [ref=e1589]:
+                                        - code [ref=e1590]: Unit
+                                        - text: (faction, role, hp/hitCount, posisi tile, state),
+                                        - code [ref=e1591]: Sheep
+                                        - text: (state, burnTimer),
+                                        - code [ref=e1592]: GridMap
+                                        - text: ","
+                                        - code [ref=e1593]: GameState
+                                        - text: (skor, daftar unit, daftar domba),
+                                        - code [ref=e1594]: SpawnConfig
+                                    - row [ref=e1595]:
+                                      - cell [ref=e1596]:
+                                        - strong [ref=e1597]: View
+                                      - cell "Render tile dan sprite (dari config assets), animasi jalan/serang/api/heal, efek fire, UI skor, dan menangkap tap → hanya meneruskan koordinat tile ke Presenter" [ref=e1598]
+                                    - row [ref=e1599]:
+                                      - cell [ref=e1600]:
+                                        - strong [ref=e1601]: Presenter
+                                      - cell "Game loop/tick, resolusi tap, assignment unit ke target, AI musuh, pathfinding (A* di grid), spawner, cek kondisi kalah, update skor" [ref=e1602]
+                                - paragraph [ref=e1603]:
+                                  - text: "Disarankan memisahkan logika di Presenter menjadi service kecil agar tidak membengkak:"
+                                  - code [ref=e1604]: InputResolver
+                                  - text: ","
+                                  - code [ref=e1605]: EnemyAI
+                                  - text: ","
+                                  - code [ref=e1606]: Spawner
+                                  - text: ","
+                                  - code [ref=e1607]: PathfindingService
+                                  - text: ","
+                                  - code [ref=e1608]: CombatResolver
+                                  - text: .
+                                - paragraph [ref=e1609]:
+                                  - strong [ref=e1610]: "State machine unit:"
+                                  - code [ref=e1611]: Idle → MoveToTarget → Attack/Heal (cooldown) → Idle
+                                  - text: ", plus"
+                                  - code [ref=e1612]: Dead
+                                  - text: . Target harus divalidasi ulang tiap tick, karena domba bisa hilang atau musuh bisa mati oleh unit lain.
+                                - heading "Hal yang perlu diputuskan" [level=3] [ref=e1613]
+                                - list [ref=e1614]:
+                                  - listitem [ref=e1615]:
+                                    - strong [ref=e1616]: "Skor:"
+                                    - text: didapat dari apa? (waktu bertahan, kill musuh, heal domba, atau kombinasi)
+                                  - listitem [ref=e1617]:
+                                    - strong [ref=e1618]: "Pemilihan unit:"
+                                    - text: jika tap musuh, apakah warrior idle terdekat yang dipakai? Bagaimana jika semua warrior sedang sibuk?
+                                  - listitem [ref=e1619]:
+                                    - strong [ref=e1620]: "Archer:"
+                                    - text: apakah punya jangkauan (range) dan cooldown? Bisa diserang warrior player?
+                                  - listitem [ref=e1621]:
+                                    - strong [ref=e1622]: "Target warrior musuh:"
+                                    - text: apakah monk juga jadi target, atau hanya warrior?
+                                  - listitem [ref=e1623]:
+                                    - strong [ref=e1624]: "Monk dan domba terbakar:"
+                                    - text: berapa lama durasi Burning dibanding jarak tempuh monk? Ini memengaruhi tingkat kesulitan.
+                                  - listitem [ref=e1625]:
+                                    - strong [ref=e1626]: "Spawn:"
+                                    - text: perlu batas maksimal unit/domba per sisi agar tidak membludak, dan interval/persentase random sebaiknya ditaruh di config.
+                                  - listitem [ref=e1627]:
+                                    - strong [ref=e1628]: "Warrior idle:"
+                                    - text: apakah menyerang musuh yang berdekatan secara otomatis, atau hanya jika diperintah?
+                                - paragraph [ref=e1629]: Kalau sudah ada jawabannya, aku bisa langsung menyusun kerangka kode (Model, View interface, Presenter, dan config spawn). Kamu pakai engine/bahasa apa (Unity C#, Godot, Phaser/TypeScript, atau lainnya)?
+                            - 'button "Show message actions for Claude responded: Berikut pemahamanku tentang desainnya, usulan pembagian MVP, dan beberapa hal yang perlu diputuskan sebelum implementasi." [ref=e1633] [cursor=pointer]'
+                        - article "Message 3 of 6" [ref=e1635]:
+                          - generic [ref=e1637]:
+                            - 'heading "You said: buatkan prompt md untuk agent agar bisa mengimplementasika ini" [level=3] [ref=e1638]'
+                            - generic [ref=e1640]:
+                              - paragraph [ref=e1646]: buatkan prompt md untuk agent agar bisa mengimplementasika ini
+                              - 'button "Show message actions for You said: buatkan prompt md untuk agent agar bisa mengimplementasika ini" [ref=e1649] [cursor=pointer]'
+                            - status [ref=e1650]
+                        - article "Message 4 of 6" [ref=e1652]:
+                          - generic [ref=e1656]:
+                            - 'heading "Claude responded: Prompt-nya sudah jadi di file PROMPT_IMPLEMENTASI_GAME.md." [level=3] [ref=e1657]'
+                            - generic [ref=e1658]:
+                              - generic [ref=e1659]:
+                                - group [ref=e1660]:
+                                  - generic [ref=e1661]: Created a file, shared files
+                                  - button "Created a file, shared files" [ref=e1665] [cursor=pointer]:
+                                    - generic [aria-hidden] [ref=e1666]:
+                                      - generic [aria-hidden]: 
+                                - status [ref=e1667]
+                              - generic [ref=e1668]:
+                                - generic [ref=e1670]:
+                                  - paragraph [ref=e1671]:
+                                    - text: Prompt-nya sudah jadi di file
+                                    - strong [ref=e1672]: PROMPT_IMPLEMENTASI_GAME.md
+                                    - text: .
+                                  - paragraph [ref=e1673]: "Karena kamu belum menyebut engine yang dipakai, prompt ini menyuruh agent mengecek struktur proyek dan mengikuti konvensi yang sudah ada, jadi tidak terikat ke Unity, Godot, atau Phaser. Poin-poin yang ada di dalamnya:"
+                                  - list [ref=e1674]:
+                                    - listitem [ref=e1675]: "Aturan permainan lengkap: dua kubu, domba, kondisi kalah, combat 3 serangan, dan spawn berkala."
+                                    - listitem [ref=e1676]: "Kontrol tap tile: domba terbakar memanggil monk, musuh memanggil warrior, tile lain diabaikan."
+                                    - listitem [ref=e1677]: Pembagian MVP beserta service di Presenter, state machine unit, dan perilaku AI musuh.
+                                    - listitem [ref=e1678]: Semua angka balancing ditaruh di config, tanpa hardcode.
+                                    - listitem [ref=e1679]: Urutan pengerjaan bertahap, checklist kriteria selesai, dan format laporan akhir.
+                                  - paragraph [ref=e1680]:
+                                    - text: Untuk 7 pertanyaan terbuka dari jawabanku sebelumnya, aku isi default yang masuk akal dan semuanya configurable. Contohnya, archer musuh punya range dan bisa diserang, warrior musuh menargetkan semua character player, dan skor berasal dari waktu bertahan, kill, dan heal. Silakan ubah bagian
+                                    - generic [ref=e1681]: “Keputusan Default” kalau kamu punya aturan lain.
+                                - generic [ref=e1686]:
+                                  - generic [ref=e1687]:
+                                    - generic [aria-hidden] [ref=e1689]: 
+                                    - generic [ref=e1690]:
+                                      - button "View PROMPT IMPLEMENTASI GAME" [ref=e1692] [cursor=pointer]: PROMPT IMPLEMENTASI GAME
+                                      - generic [ref=e1693]:
+                                        - generic [ref=e1694]: Document
+                                        - generic [ref=e1695]: ·MD
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - button "Download PROMPT IMPLEMENTASI GAME":
+                                            - generic:
+                                              - generic [aria-hidden]: 
+                            - 'button "Show message actions for Claude responded: Prompt-nya sudah jadi di file PROMPT_IMPLEMENTASI_GAME.md." [ref=e1699] [cursor=pointer]'
+                        - article "Message 5 of 6" [ref=e1701]:
+                          - generic [ref=e1703]:
+                            - 'heading "You said: gimana kalau strategi game nya jadi si player yang spawn karakternya sendiri gimana?" [level=3] [ref=e1704]'
+                            - generic [ref=e1706]:
+                              - generic [ref=e1711]:
+                                - paragraph [ref=e1712]: gimana kalau strategi game nya jadi si player yang spawn karakternya sendiri gimana? jadi nanti dia ada tombol yang akan cooldown dan ketika di klik dia akan spawn warriror, jadi ada 2 button untuk warrior dan untuk monk.
+                                - paragraph [ref=e1713]: untuk assetsnya ada character icon
+                              - 'button "Show message actions for You said: gimana kalau strategi game nya jadi si player yang spawn karakternya sendiri gimana?" [ref=e1716] [cursor=pointer]'
+                            - status [ref=e1717]
+                        - article "Message 6 of 6" [ref=e1719]:
+                          - generic [ref=e1723]:
+                            - 'heading "Claude responded: Ide itu bagus." [level=3] [ref=e1724]'
+                            - generic [ref=e1725]:
+                              - generic [ref=e1726]:
+                                - group [ref=e1727]:
+                                  - generic [ref=e1728]: Ran a command, shared files
+                                  - button "Ran a command, shared files" [ref=e1732] [cursor=pointer]:
+                                    - generic [aria-hidden] [ref=e1733]:
+                                      - generic [aria-hidden]: 
+                                - status [ref=e1734]
+                              - generic [ref=e1735]:
+                                - generic [ref=e1737]:
+                                  - paragraph [ref=e1738]:
+                                    - text: Ide itu bagus. Pemain jadi punya keputusan strategis sendiri (mau spawn warrior atau monk sekarang), bukan cuma menunggu unit random muncul. Aku sudah memperbarui
+                                    - strong [ref=e1739]: PROMPT_IMPLEMENTASI_GAME.md
+                                    - text: dengan mekanik ini.
+                                  - paragraph [ref=e1740]:
+                                    - strong [ref=e1741]: "Yang berubah di prompt:"
+                                  - list [ref=e1742]:
+                                    - listitem [ref=e1743]:
+                                      - text: Spawn player tidak lagi otomatis. Ada dua tombol,
+                                      - strong [ref=e1744]: Spawn Warrior
+                                      - text: dan
+                                      - strong [ref=e1745]: Spawn Monk
+                                      - text: ", dengan cooldown masing-masing."
+                                    - listitem [ref=e1746]:
+                                      - text: Tombol memakai
+                                      - strong [ref=e1747]: character icon
+                                      - text: dari config asset dan menampilkan indikator cooldown.
+                                    - listitem [ref=e1748]: Tombol nonaktif saat cooldown atau saat jumlah unit player sudah mencapai batas maksimal.
+                                    - listitem [ref=e1749]: Cooldown baru mulai setelah spawn berhasil. Jika tidak ada tile kosong di area Pemukiman, klik ditolak.
+                                    - listitem [ref=e1750]:
+                                      - text: Config
+                                      - code [ref=e1751]: playerSpawnInterval
+                                      - text: ","
+                                      - code [ref=e1752]: playerWarriorChance
+                                      - text: ", dan"
+                                      - code [ref=e1753]: playerMonkChance
+                                      - text: diganti dengan
+                                      - code [ref=e1754]: warriorSpawnCooldown
+                                      - text: ","
+                                      - code [ref=e1755]: monkSpawnCooldown
+                                      - text: ","
+                                      - code [ref=e1756]: playerMaxCount
+                                      - text: ", dan"
+                                      - code [ref=e1757]: playerSpawnPoint
+                                      - text: .
+                                    - listitem [ref=e1758]: Struktur MVP disesuaikan. View hanya meneruskan klik tombol, sedangkan Presenter yang memvalidasi dan men-spawn.
+                                    - listitem [ref=e1759]: Checklist selesai dan urutan pengerjaan ikut diperbarui.
+                                  - paragraph [ref=e1760]:
+                                    - strong [ref=e1761]: "Default baru yang aku tambahkan (bisa kamu ubah):"
+                                  - list [ref=e1762]:
+                                    - listitem [ref=e1763]: Cooldown tiap tombol independen, tanpa resource atau currency.
+                                    - listitem [ref=e1764]: Player mulai dengan 0 unit dan kedua tombol langsung siap.
+                                    - listitem [ref=e1765]: Ada beberapa domba awal dan jeda sebelum musuh pertama muncul, supaya pemain sempat spawn unit pertama.
+                                  - paragraph [ref=e1766]:
+                                    - text: Ada satu hal yang perlu kamu pikirkan soal balancing. Karena pemain sekarang mengontrol spawn, cooldown tombol jadi pengatur kesulitan utama. Kalau terlalu pendek, pemain bisa spam unit. Kalau terlalu panjang, domba cepat habis. Batas maksimal unit player (
+                                    - code [ref=e1767]: playerMaxCount
+                                    - text: ) membantu mencegah spam, jadi sebaiknya jangan dihilangkan.
+                                - generic [ref=e1772]:
+                                  - generic [ref=e1773]:
+                                    - generic [aria-hidden] [ref=e1775]: 
+                                    - generic [ref=e1776]:
+                                      - button "View PROMPT IMPLEMENTASI GAME" [ref=e1778] [cursor=pointer]: PROMPT IMPLEMENTASI GAME
+                                      - generic [ref=e1779]:
+                                        - generic [ref=e1780]: Document
+                                        - generic [ref=e1781]: ·MD
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - button "Download PROMPT IMPLEMENTASI GAME":
+                                            - generic:
+                                              - generic [aria-hidden]: 
+                            - toolbar "Message actions" [ref=e1783]:
+                              - button "Copy" [ref=e1784] [cursor=pointer]:
+                                - generic [aria-hidden] [ref=e1788]: 
+                              - status [ref=e1789]
+                              - button "Read aloud" [ref=e1790] [cursor=pointer]:
+                                - generic [aria-hidden] [ref=e1794]: 
+                              - button "Good response" [ref=e1795] [cursor=pointer]:
+                                - generic [aria-hidden] [ref=e1799]: 
+                              - button "Bad response" [ref=e1800] [cursor=pointer]:
+                                - generic [aria-hidden] [ref=e1804]: 
+                              - button "Retry" [ref=e1805] [cursor=pointer]:
+                                - generic [aria-hidden] [ref=e1809]: 
+                              - time [ref=e1810]: 12 minutes ago
+                  - status [ref=e1812]
+                  - group [ref=e1813]:
+                    - generic [ref=e1814]:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - status
+                            - generic:
+                              - status
+                          - status
+                          - status [ref=e1815]
+                          - status
+                      - generic [ref=e1817]:
+                        - generic [ref=e1819]:
+                          - generic [ref=e1822]:
+                            - generic [aria-hidden]: Write a message…
+                            - generic [ref=e1823]:
+                              - textbox "Write your prompt to Claude" [ref=e1824]:
+                                - paragraph [ref=e1825]
+                              - status [ref=e1826]
+                          - generic [ref=e1827]:
+                            - button "Add files, connectors, and more" [ref=e1831] [cursor=pointer]:
+                              - generic [aria-hidden] [ref=e1835]: 
+                            - generic:
+                              - group "Dictate" [ref=e1839]:
+                                - button "Dictate" [ref=e1842] [cursor=pointer]:
+                                  - generic [ref=e1845]:
+                                    - generic [aria-hidden]: 
+                                - button "Microphone" [ref=e1848] [cursor=pointer]:
+                                  - generic [aria-hidden] [ref=e1852]: 
+                              - button "Use voice mode" [ref=e1855] [cursor=pointer]
+                        - generic [ref=e1864]:
+                          - note [ref=e1866]:
+                            - link "Claude is AI and can make mistakes." [ref=e1867] [cursor=pointer]:
+                              - /url: https://support.claude.com/articles/8525154-claude-is-providing-incorrect-or-misleading-responses-what-s-going-on
+                          - 'button "Model: Sonnet 5.5 Medium" [ref=e1876] [cursor=pointer]':
+                            - generic [ref=e1880]:
+                              - generic [ref=e1881]: Sonnet 5.5
+                              - generic [ref=e1882]: Medium
+              - separator "Resize file viewer" [ref=e1897]
+              - group [ref=e1900]:
+                - region "Side panel" [ref=e1904]:
+                  - group [ref=e1905]:
+                    - generic [ref=e1909]:
+                      - tablist "Open tabs":
+                        - tab "PROMPT_IMPLEMENTASI_GAME.md" [selected] [ref=e1910] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=e1912]: 
+                          - generic [ref=e1914]:
+                            - generic [ref=e1916]:
+                              - generic [ref=e1917]: PROMPT_IMPLEMENTASI_GAME.md
+                              - generic [aria-hidden]: ⁦_GAME.md⁩…
+                            - generic [ref=e1918]: PROMPT_IMPLEMENTASI_GAME.md
+                        - button "Close tab PROMPT_IMPLEMENTASI_GAME.md" [ref=e1919] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=e1920]: 
+                      - group
+                    - toolbar "PROMPT IMPLEMENTASI GAME · MD controls" [ref=e1924]:
+                      - heading "PROMPT IMPLEMENTASI GAME · MD" [level=2] [ref=e1927]:
+                        - generic [ref=e1928]:
+                          - generic:
+                            - generic:
+                              - generic [ref=e1929]: PROMPT IMPLEMENTASI GAME
+                              - generic [aria-hidden]: ⁦ GAME⁩…
+                            - generic [ref=e1930]: · MD
+                      - radiogroup "File view mode" [ref=e1933]:
+                        - generic [ref=e1935]:
+                          - radio "Preview" [checked] [ref=e1936] [cursor=pointer]:
+                            - generic [aria-hidden]: 
+                          - radio [checked] [aria-hidden] [ref=e1937]
+                          - radio "Code" [ref=e1938] [cursor=pointer]:
+                            - generic [aria-hidden]: 
+                          - radio [aria-hidden] [ref=e1939]
+                      - group "More options" [ref=e1941]:
+                        - button "Copy" [ref=e1944] [cursor=pointer]
+                        - button "More options" [ref=e1951] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=e1955]: 
+                    - group "Side panel controls" [ref=e1956]:
+                      - button "New tab" [ref=e1960] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e1964]: 
+                      - generic [ref=e1965]:
+                        - button "Expand" [ref=e1967] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=e1971]: 
+                        - button "Side panel" [expanded] [ref=e1972] [cursor=pointer]:
+                          - generic [ref=e1975]:
+                            - generic [aria-hidden]: 
+                  - tabpanel "PROMPT_IMPLEMENTASI_GAME.md" [ref=e1976]:
+                    - group "PROMPT IMPLEMENTASI GAME · MD" [active] [ref=e1978]:
+                      - group "PROMPT_IMPLEMENTASI_GAME.md" [ref=e1987]:
+                        - generic [ref=e1989]:
+                          - 'heading "Prompt Implementasi: Game Peperangan Castle vs Pemukiman" [level=1] [ref=e1990]'
+                          - heading "Peran & Konteks" [level=2] [ref=e1991]
+                          - paragraph [ref=e1992]:
+                            - text: Kamu adalah agent yang mengimplementasikan game bertema peperangan berbasis tile/grid dengan
+                            - strong [ref=e1993]: arsitektur MVP (Model-View-Presenter)
+                            - text: . Proyek ini sudah menggunakan MVP dan
+                            - strong [ref=e1994]: asset sudah disiapkan di config
+                            - text: .
+                          - paragraph [ref=e1995]:
+                            - strong [ref=e1996]: "Sebelum menulis kode:"
+                          - list [ref=e1997]:
+                            - listitem [ref=e1998]: "Telusuri struktur proyek yang ada: engine/bahasa, folder MVP, config asset, dan konvensi penamaan."
+                            - listitem [ref=e1999]: Ikuti konvensi yang sudah ada. Jangan mengganti engine, struktur folder, atau pola MVP.
+                            - listitem [ref=e2000]: Gunakan asset yang sudah ada di config. Jangan membuat asset baru. Jika ada asset yang kurang, gunakan placeholder dan catat di laporan akhir.
+                            - listitem [ref=e2001]: Jika sesuatu benar-benar tidak jelas dan tidak bisa disimpulkan dari proyek, ambil default yang masuk akal (lihat bagian "Keputusan Default"), jadikan nilainya configurable, lalu catat asumsinya.
+                          - separator [ref=e2002]
+                          - heading "Ringkasan Game" [level=2] [ref=e2003]
+                          - paragraph [ref=e2004]:
+                            - text: Game strategi real-time berbasis skor dengan kontrol
+                            - strong [ref=e2005]: tombol spawn + tap tile
+                            - text: . Dua kubu bertarung di satu map. Game berlanjut terus selama pemain belum kalah. Skor bertambah selama pemain bertahan.
+                          - 'heading "Kubu 1: Musuh (dari Castle, otomatis/AI)" [level=3] [ref=e2006]'
+                          - table [ref=e2008]:
+                            - rowgroup [ref=e2009]:
+                              - row [ref=e2010]:
+                                - columnheader "Role" [ref=e2011]
+                                - columnheader "Tujuan" [ref=e2012]
+                                - columnheader "Perilaku" [ref=e2013]
+                            - rowgroup [ref=e2014]:
+                              - row [ref=e2015]:
+                                - cell [ref=e2016]:
+                                  - strong [ref=e2017]: Archer
+                                - cell "Menghabiskan seluruh domba di map" [ref=e2018]
+                                - cell [ref=e2019]:
+                                  - text: Memilih domba normal terdekat, menembak panah, domba menjadi
+                                  - emphasis [ref=e2020]: Burning
+                              - row [ref=e2021]:
+                                - cell [ref=e2022]:
+                                  - strong [ref=e2023]: Warrior
+                                - cell "Membunuh seluruh character player" [ref=e2024]
+                                - cell "Memilih character player terdekat, mengejar, menyerang" [ref=e2025]
+                          - 'heading "Kubu 2: Player (dari Pemukiman, dikontrol lewat tombol spawn dan tap)" [level=3] [ref=e2026]'
+                          - table [ref=e2028]:
+                            - rowgroup [ref=e2029]:
+                              - row [ref=e2030]:
+                                - columnheader "Role" [ref=e2031]
+                                - columnheader "Tujuan" [ref=e2032]
+                                - columnheader "Perilaku" [ref=e2033]
+                            - rowgroup [ref=e2034]:
+                              - row [ref=e2035]:
+                                - cell [ref=e2036]:
+                                  - strong [ref=e2037]: Monk
+                                - cell "Menyembuhkan domba yang terbakar" [ref=e2038]
+                                - cell "Mendekati domba terbakar yang di-tap, lalu heal" [ref=e2039]
+                              - row [ref=e2040]:
+                                - cell [ref=e2041]:
+                                  - strong [ref=e2042]: Warrior
+                                - cell "Membunuh character musuh" [ref=e2043]
+                                - cell "Mendekati musuh yang di-tap, lalu menyerang" [ref=e2044]
+                          - heading "Domba" [level=3] [ref=e2045]
+                          - paragraph [ref=e2046]:
+                            - text: "State:"
+                            - code [ref=e2047]: Normal → Burning → Gone
+                          - list [ref=e2048]:
+                            - listitem [ref=e2049]:
+                              - text: Terkena panah archer →
+                              - code [ref=e2050]: Burning
+                              - text: (tampilkan efek fire).
+                            - listitem [ref=e2051]:
+                              - text: Setelah
+                              - code [ref=e2052]: burnDuration
+                              - text: detik tanpa di-heal →
+                              - code [ref=e2053]: Gone
+                              - text: (hilang dari map).
+                            - listitem [ref=e2054]:
+                              - text: Jika di-heal monk saat
+                              - code [ref=e2055]: Burning
+                              - text: → kembali
+                              - code [ref=e2056]: Normal
+                              - text: ", efek fire hilang, timer di-reset."
+                            - listitem [ref=e2057]:
+                              - text: Domba
+                              - strong [ref=e2058]: spawn berkala
+                              - text: (interval dan batas maksimal di config).
+                          - heading "Kondisi Kalah" [level=3] [ref=e2059]
+                          - paragraph [ref=e2060]:
+                            - text: Pemain
+                            - strong [ref=e2061]: kalah ketika pada satu waktu tidak ada domba tersisa di map
+                            - text: (jumlah domba = 0). Setelah itu tampilkan layar game over beserta skor akhir dan opsi restart.
+                          - heading "Combat" [level=3] [ref=e2062]
+                          - list [ref=e2063]:
+                            - listitem [ref=e2064]:
+                              - text: Dibutuhkan
+                              - strong [ref=e2065]: 3 serangan
+                              - text: untuk membunuh character (berlaku untuk player maupun musuh). Implementasikan sebagai HP = 3 dengan damage 1 per serangan, atau hit counter. Keduanya harus bisa diatur lewat config.
+                            - listitem [ref=e2066]: Serangan memiliki cooldown (configurable).
+                          - heading "Spawn Character" [level=3] [ref=e2067]
+                          - paragraph [ref=e2068]:
+                            - strong [ref=e2069]: "Musuh (otomatis):"
+                          - list [ref=e2070]:
+                            - listitem [ref=e2071]:
+                              - text: Spawn
+                              - strong [ref=e2072]: berkala
+                              - text: (interval configurable), role random
+                              - strong [ref=e2073]: Warrior / Archer
+                              - text: berdasarkan persentase di config.
+                            - listitem [ref=e2074]: Spawn point di area Castle.
+                          - paragraph [ref=e2075]:
+                            - strong [ref=e2076]: "Player (manual lewat tombol):"
+                          - list [ref=e2077]:
+                            - listitem [ref=e2078]:
+                              - text: Player
+                              - strong [ref=e2079]: tidak
+                              - text: spawn otomatis. Player men-spawn karakternya sendiri lewat
+                              - strong [ref=e2080]: 2 tombol
+                              - text: ":"
+                              - strong [ref=e2081]: Spawn Warrior
+                              - text: dan
+                              - strong [ref=e2082]: Spawn Monk
+                              - text: .
+                            - listitem [ref=e2083]:
+                              - text: Setiap tombol memiliki
+                              - strong [ref=e2084]: cooldown sendiri
+                              - text: (independen, configurable). Saat cooldown, tombol nonaktif dan menampilkan indikator cooldown (overlay/fill + sisa waktu).
+                            - listitem [ref=e2085]: Saat tombol aktif dan diklik → unit baru muncul di area Pemukiman.
+                            - listitem [ref=e2086]:
+                              - text: Tombol juga nonaktif jika jumlah unit player sudah mencapai batas maksimal (
+                              - code [ref=e2087]: playerMaxCount
+                              - text: ).
+                            - listitem [ref=e2088]:
+                              - text: Jika tile spawn utama terisi, gunakan tile walkable kosong terdekat di area Pemukiman. Jika tidak ada, klik ditolak dan cooldown
+                              - strong [ref=e2089]: tidak
+                              - text: dimulai.
+                            - listitem [ref=e2090]: Cooldown dimulai hanya setelah spawn berhasil.
+                            - listitem [ref=e2091]:
+                              - text: Ikon tombol memakai
+                              - strong [ref=e2092]: character icon
+                              - text: dari config asset.
+                          - paragraph [ref=e2093]: Ada batas maksimal unit per kubu (configurable) agar tidak membludak.
+                          - separator [ref=e2094]
+                          - heading "Kontrol Input (Tombol Spawn + Tap Tile)" [level=2] [ref=e2095]
+                          - paragraph [ref=e2096]: "Pemain memiliki dua jenis input:"
+                          - paragraph [ref=e2097]:
+                            - strong [ref=e2098]: A. Tombol spawn (UI)
+                          - list [ref=e2099]:
+                            - listitem [ref=e2100]:
+                              - code [ref=e2101]: Spawn Warrior
+                              - text: dan
+                              - code [ref=e2102]: Spawn Monk
+                              - text: ", masing-masing dengan cooldown sendiri (lihat bagian Spawn Character)."
+                            - listitem [ref=e2103]: View hanya meneruskan event klik tombol ke Presenter. Validasi cooldown, batas unit, dan proses spawn dilakukan Presenter.
+                          - paragraph [ref=e2104]:
+                            - strong [ref=e2105]: B. Tap tile di map
+                          - paragraph [ref=e2106]: "Hasil tap diselesaikan oleh Presenter:"
+                          - list [ref=e2107]:
+                            - listitem [ref=e2108]:
+                              - strong [ref=e2109]:
+                                - text: Tap tile berisi domba
+                                - code [ref=e2110]: Burning
+                              - text: → pilih monk player terdekat yang
+                              - emphasis [ref=e2111]: idle
+                              - text: → monk bergerak mendekat → heal.
+                            - listitem [ref=e2112]:
+                              - strong [ref=e2113]: Tap tile berisi character musuh
+                              - text: → pilih warrior player terdekat yang
+                              - emphasis [ref=e2114]: idle
+                              - text: → warrior mengejar → serang sampai musuh mati atau target tidak valid.
+                            - listitem [ref=e2115]:
+                              - strong [ref=e2116]: Tap tile lain
+                              - text: → diabaikan (tidak ada efek).
+                          - paragraph [ref=e2117]: "Jika tidak ada unit yang tersedia (belum ada unit yang di-spawn atau semua sibuk), perintah diabaikan. Opsional dan configurable: unit terdekat yang sedang sibuk dialihkan."
+                          - separator [ref=e2118]
+                          - heading "Arsitektur MVP" [level=2] [ref=e2119]
+                          - heading "Model (data & state murni, tanpa dependensi engine/UI)" [level=3] [ref=e2120]
+                          - list [ref=e2121]:
+                            - listitem [ref=e2122]:
+                              - code [ref=e2123]: Unit
+                              - text: ": id, faction ("
+                              - code [ref=e2124]: Enemy
+                              - text: /
+                              - code [ref=e2125]: Player
+                              - text: ), role (
+                              - code [ref=e2126]: Archer
+                              - text: /
+                              - code [ref=e2127]: Warrior
+                              - text: /
+                              - code [ref=e2128]: Monk
+                              - text: ), hp, posisi tile, state, target saat ini, cooldown.
+                            - listitem [ref=e2129]:
+                              - code [ref=e2130]: Sheep
+                              - text: ": id, posisi tile, state ("
+                              - code [ref=e2131]: Normal
+                              - text: /
+                              - code [ref=e2132]: Burning
+                              - text: /
+                              - code [ref=e2133]: Gone
+                              - text: ), burnTimer.
+                            - listitem [ref=e2134]:
+                              - code [ref=e2135]: GridMap
+                              - text: ": ukuran, tile walkable/blocked, area spawn castle & pemukiman."
+                            - listitem [ref=e2136]:
+                              - code [ref=e2137]: GameState
+                              - text: ": daftar unit, daftar domba, skor, status game ("
+                              - code [ref=e2138]: Running
+                              - text: /
+                              - code [ref=e2139]: GameOver
+                              - text: ), timer spawn musuh/domba.
+                            - listitem [ref=e2140]:
+                              - code [ref=e2141]: SpawnButtonState
+                              - text: ": role ("
+                              - code [ref=e2142]: Warrior
+                              - text: /
+                              - code [ref=e2143]: Monk
+                              - text: ), sisa cooldown, apakah bisa di-klik.
+                            - listitem [ref=e2144]:
+                              - code [ref=e2145]: GameConfig
+                              - text: ": seluruh angka balancing (lihat bagian Config)."
+                          - heading "View (hanya tampilan & input, tanpa logika game)" [level=3] [ref=e2146]
+                          - list [ref=e2147]:
+                            - listitem [ref=e2148]: Render tile, sprite unit, sprite domba (dari config asset).
+                            - listitem [ref=e2149]: "Animasi: jalan, serang, efek fire pada domba, efek heal, kematian."
+                            - listitem [ref=e2150]:
+                              - text: "UI: skor,"
+                              - strong [ref=e2151]: dua tombol spawn (Warrior & Monk) dengan character icon dan indikator cooldown
+                              - text: ", layar game over."
+                            - listitem [ref=e2152]:
+                              - text: Menangkap tap →
+                              - strong [ref=e2153]: hanya meneruskan koordinat tile ke Presenter
+                              - text: ; menangkap klik tombol spawn → hanya meneruskan role ke Presenter.
+                            - listitem [ref=e2154]:
+                              - text: Didefinisikan lewat interface (
+                              - code [ref=e2155]: IGameView
+                              - text: ", dst.) agar Presenter bisa dites tanpa engine."
+                          - heading "Presenter (seluruh logika game)" [level=3] [ref=e2156]
+                          - paragraph [ref=e2157]: "Pecah menjadi service kecil agar tidak membengkak:"
+                          - list [ref=e2158]:
+                            - listitem [ref=e2159]:
+                              - code [ref=e2160]: GamePresenter
+                              - text: ": game loop/tick, orkestrasi, cek kondisi kalah, update skor."
+                            - listitem [ref=e2161]:
+                              - code [ref=e2162]: InputResolver
+                              - text: ": ubah tap tile menjadi perintah (heal / serang / abaikan)."
+                            - listitem [ref=e2163]:
+                              - code [ref=e2164]: SpawnButtonPresenter
+                              - text: (atau bagian dari
+                              - code [ref=e2165]: Spawner
+                              - text: "): kelola cooldown tombol, validasi klik, spawn unit player, dan update state tombol ke View."
+                            - listitem [ref=e2166]:
+                              - code [ref=e2167]: EnemyAI
+                              - text: ": keputusan target archer & warrior musuh."
+                            - listitem [ref=e2168]:
+                              - code [ref=e2169]: PathfindingService
+                              - text: ": A* pada grid (4 arah atau 8 arah, ikuti desain grid)."
+                            - listitem [ref=e2170]:
+                              - code [ref=e2171]: CombatResolver
+                              - text: ": serangan, damage, kematian, panah → domba."
+                            - listitem [ref=e2172]:
+                              - code [ref=e2173]: Spawner
+                              - text: ": spawn berkala untuk unit musuh (interval + persentase) dan domba, serta spawn unit player atas permintaan tombol."
+                            - listitem [ref=e2174]:
+                              - code [ref=e2175]: ScoreService
+                              - text: ": perhitungan skor."
+                          - paragraph [ref=e2176]:
+                            - strong [ref=e2177]: "Aturan:"
+                            - text: View tidak boleh berisi logika game. Model tidak boleh tahu tentang View. Presenter menjadi satu-satunya jembatan.
+                          - separator [ref=e2178]
+                          - heading "State Machine Unit" [level=2] [ref=e2179]
+                          - group "Code" [ref=e2180]:
+                            - generic [ref=e2181]:
+                              - button "Copy to clipboard" [ref=e2182] [cursor=pointer]:
+                                - generic [aria-hidden] [ref=e2186]: 
+                              - status [ref=e2187]
+                            - code [ref=e2190]: Idle → MoveToTarget → Attack/Heal (dengan cooldown) → Idle ↘ Dead
+                          - list [ref=e2191]:
+                            - listitem [ref=e2192]:
+                              - strong [ref=e2193]: Validasi target setiap tick.
+                              - text: Target bisa hilang (domba
+                              - code [ref=e2194]: Gone
+                              - text: ), sudah sembuh, atau sudah mati oleh unit lain. Jika tidak valid → kembali
+                              - code [ref=e2195]: Idle
+                              - text: dan cari target baru (untuk AI) atau tunggu perintah (untuk player).
+                            - listitem [ref=e2196]: Hitung ulang path jika target berpindah tile.
+                            - listitem [ref=e2197]: Jangan biarkan dua unit menempati tile yang sama jika grid melarangnya; tangani tabrakan dengan sederhana.
+                            - listitem [ref=e2198]: Unit yang mati harus dibersihkan dari semua referensi target milik unit lain.
+                          - heading "Perilaku AI Musuh" [level=3] [ref=e2199]
+                          - list [ref=e2200]:
+                            - listitem [ref=e2201]:
+                              - strong [ref=e2202]: "Archer:"
+                              - text: pilih domba
+                              - code [ref=e2203]: Normal
+                              - text: terdekat yang belum ditarget archer lain (jika memungkinkan), bergerak sampai masuk
+                              - code [ref=e2204]: attackRange
+                              - text: ", tembak, domba →"
+                              - code [ref=e2205]: Burning
+                              - text: . Lalu cari target berikutnya.
+                            - listitem [ref=e2206]:
+                              - strong [ref=e2207]: "Warrior:"
+                              - text: pilih character player terdekat, kejar, serang. Jika target mati → cari target berikutnya.
+                            - listitem [ref=e2208]:
+                              - text: Jika tidak ada target valid →
+                              - code [ref=e2209]: Idle
+                              - text: atau patroli sederhana.
+                          - separator [ref=e2210]
+                          - heading "Skor" [level=2] [ref=e2211]
+                          - paragraph [ref=e2212]: "Skor bertambah selama pemain bertahan. Default: kombinasi"
+                          - list [ref=e2213]:
+                            - listitem [ref=e2214]: poin per detik bertahan,
+                            - listitem [ref=e2215]: bonus per musuh terbunuh,
+                            - listitem [ref=e2216]: bonus per domba yang berhasil di-heal.
+                          - paragraph [ref=e2217]: Semua bobot ada di config.
+                          - separator [ref=e2218]
+                          - heading "Config (semua angka balancing, jangan hardcode)" [level=2] [ref=e2219]
+                          - paragraph [ref=e2220]: "Tambahkan atau gunakan config yang sudah ada untuk:"
+                          - list [ref=e2221]:
+                            - listitem [ref=e2222]:
+                              - text: "Unit:"
+                              - code [ref=e2223]: maxHp
+                              - text: /
+                              - code [ref=e2224]: hitsToKill
+                              - text: (3),
+                              - code [ref=e2225]: attackCooldown
+                              - text: ","
+                              - code [ref=e2226]: moveSpeed
+                              - text: ","
+                              - code [ref=e2227]: archerRange
+                              - text: ","
+                              - code [ref=e2228]: healDuration
+                              - text: .
+                            - listitem [ref=e2229]:
+                              - text: "Domba:"
+                              - code [ref=e2230]: burnDuration
+                              - text: ","
+                              - code [ref=e2231]: maxSheep
+                              - text: ","
+                              - code [ref=e2232]: sheepSpawnInterval
+                              - text: ", jumlah awal."
+                            - listitem [ref=e2233]:
+                              - text: "Spawn musuh:"
+                              - code [ref=e2234]: enemySpawnInterval
+                              - text: ","
+                              - code [ref=e2235]: enemyMaxCount
+                              - text: ","
+                              - code [ref=e2236]: enemyArcherChance
+                              - text: ","
+                              - code [ref=e2237]: enemyWarriorChance
+                              - text: .
+                            - listitem [ref=e2238]:
+                              - text: "Spawn player (tombol):"
+                              - code [ref=e2239]: warriorSpawnCooldown
+                              - text: ","
+                              - code [ref=e2240]: monkSpawnCooldown
+                              - text: ","
+                              - code [ref=e2241]: playerMaxCount
+                              - text: ","
+                              - code [ref=e2242]: playerSpawnPoint
+                              - text: .
+                            - listitem [ref=e2243]: "Asset: referensi character icon untuk tombol Warrior dan Monk (pakai yang sudah ada di config)."
+                            - listitem [ref=e2244]: "Skor: bobot per detik, per kill, per heal."
+                            - listitem [ref=e2245]: "Opsional: kurva kesulitan (interval spawn musuh makin cepat seiring waktu)."
+                          - separator [ref=e2246]
+                          - heading "Keputusan Default (jika tidak ada arahan lain)" [level=2] [ref=e2247]
+                          - paragraph [ref=e2248]: "Gunakan default berikut, semuanya harus configurable:"
+                          - list [ref=e2249]:
+                            - listitem [ref=e2250]:
+                              - strong [ref=e2251]: "Tombol spawn:"
+                              - text: "cooldown independen per tombol, tanpa resource/currency. Cooldown awal: Warrior lebih pendek dari Monk, atau sama; atur di config. Kedua tombol langsung siap di awal game (tanpa cooldown awal) dan player mulai dengan 0 unit."
+                            - listitem [ref=e2252]:
+                              - strong [ref=e2253]: "Pemilihan unit saat tap:"
+                              - text: unit idle terdekat (jarak path). Jika semua sibuk, perintah diabaikan.
+                            - listitem [ref=e2254]:
+                              - strong [ref=e2255]: "Archer musuh:"
+                              - text: punya range dan cooldown,
+                              - strong [ref=e2256]: bisa diserang
+                              - text: warrior player, HP sama (3 hit).
+                            - listitem [ref=e2257]:
+                              - strong [ref=e2258]: "Target warrior musuh:"
+                              - text: semua character player (warrior dan monk), prioritas terdekat.
+                            - listitem [ref=e2259]:
+                              - strong [ref=e2260]: "Warrior player yang idle:"
+                              - text: menyerang musuh yang berada di tile bersebelahan secara otomatis, selain itu menunggu perintah.
+                            - listitem [ref=e2261]:
+                              - strong [ref=e2262]: "Monk idle:"
+                              - text: tidak bergerak sendiri; hanya bertindak atas tap pemain. 5b.
+                              - strong [ref=e2263]: "Awal game:"
+                              - text: spawn beberapa domba awal dan beri jeda sebelum musuh pertama muncul, agar pemain sempat men-spawn unit pertama.
+                            - listitem [ref=e2264]:
+                              - strong [ref=e2265]:
+                                - text: Domba
+                                - code [ref=e2266]: Normal
+                                - text: ":"
+                              - text: bergerak pelan acak (wander) atau diam. Pilih yang paling sederhana mengikuti asset yang tersedia.
+                          - separator [ref=e2267]
+                          - heading "Urutan Pengerjaan yang Disarankan" [level=2] [ref=e2268]
+                          - list [ref=e2269]:
+                            - listitem [ref=e2270]: Telusuri proyek dan config yang ada, lalu rangkum struktur singkat.
+                            - listitem [ref=e2271]:
+                              - text: "Model:"
+                              - code [ref=e2272]: Unit
+                              - text: ","
+                              - code [ref=e2273]: Sheep
+                              - text: ","
+                              - code [ref=e2274]: GridMap
+                              - text: ","
+                              - code [ref=e2275]: GameState
+                              - text: ","
+                              - code [ref=e2276]: GameConfig
+                              - text: .
+                            - listitem [ref=e2277]:
+                              - code [ref=e2278]: PathfindingService
+                              - text: + unit test.
+                            - listitem [ref=e2279]: View interface + render map, unit, domba (dengan data dummy).
+                            - listitem [ref=e2280]:
+                              - code [ref=e2281]: Spawner
+                              - text: (domba dan musuh berkala).
+                            - listitem [ref=e2282]:
+                              - text: State machine unit +
+                              - code [ref=e2283]: CombatResolver
+                              - text: .
+                            - listitem [ref=e2284]:
+                              - code [ref=e2285]: EnemyAI
+                              - text: .
+                            - listitem [ref=e2286]:
+                              - code [ref=e2287]: InputResolver
+                              - text: "+ penghubung tap dari View. 8b. Tombol spawn Warrior & Monk: UI dengan character icon, cooldown, batas unit, dan spawn unit player."
+                            - listitem [ref=e2288]:
+                              - text: Siklus domba
+                              - code [ref=e2289]: Burning
+                              - text: dan heal oleh monk.
+                            - listitem [ref=e2290]: Skor, kondisi kalah, layar game over, restart.
+                            - listitem [ref=e2291]: Efek visual dan animasi (fire, heal, serang, mati).
+                            - listitem [ref=e2292]: Rapikan, cek semua angka sudah di config, dan uji manual.
+                          - paragraph [ref=e2293]: Kerjakan bertahap. Setiap tahap harus bisa dijalankan dan diuji sebelum lanjut.
+                          - separator [ref=e2294]
+                          - heading "Kriteria Selesai (Definition of Done)" [level=2] [ref=e2295]
+                          - list [ref=e2296]:
+                            - listitem [ref=e2297]:
+                              - checkbox [disabled] [ref=e2298]
+                              - text: Klik tombol Spawn Warrior/Monk memunculkan unit player di area Pemukiman, lalu tombol masuk cooldown.
+                            - listitem [ref=e2299]:
+                              - checkbox [disabled] [ref=e2300]
+                              - text: Tombol tidak bisa diklik saat cooldown atau saat unit player mencapai batas maksimal, dan indikator cooldown tampil jelas.
+                            - listitem [ref=e2301]:
+                              - checkbox [disabled] [ref=e2302]
+                              - text: Tombol memakai character icon dari config asset.
+                            - listitem [ref=e2303]:
+                              - checkbox [disabled] [ref=e2304]
+                              - text: Player tidak men-spawn unit secara otomatis.
+                            - listitem [ref=e2305]:
+                              - checkbox [disabled] [ref=e2306]
+                              - text: Tap domba terbakar → monk idle terdekat datang dan menyembuhkan.
+                            - listitem [ref=e2307]:
+                              - checkbox [disabled] [ref=e2308]
+                              - text: Tap musuh → warrior player terdekat mengejar dan membunuhnya dalam 3 serangan.
+                            - listitem [ref=e2309]:
+                              - checkbox [disabled] [ref=e2310]
+                              - text: Tap tile kosong tidak berefek.
+                            - listitem [ref=e2311]:
+                              - checkbox [disabled] [ref=e2312]
+                              - text: Archer musuh membakar domba, domba hilang setelah
+                              - code [ref=e2313]: burnDuration
+                              - text: jika tidak di-heal.
+                            - listitem [ref=e2314]:
+                              - checkbox [disabled] [ref=e2315]
+                              - text: Warrior musuh mengejar dan membunuh character player dalam 3 serangan.
+                            - listitem [ref=e2316]:
+                              - checkbox [disabled] [ref=e2317]
+                              - text: Musuh (persentase random Warrior/Archer) dan domba spawn berkala sesuai config, serta menghormati batas maksimal.
+                            - listitem [ref=e2318]:
+                              - checkbox [disabled] [ref=e2319]
+                              - text: Game over tepat ketika jumlah domba = 0 pada satu waktu.
+                            - listitem [ref=e2320]:
+                              - checkbox [disabled] [ref=e2321]
+                              - text: Skor bertambah selama game berjalan dan tampil di UI.
+                            - listitem [ref=e2322]:
+                              - checkbox [disabled] [ref=e2323]
+                              - text: Tidak ada logika game di View, dan Model bebas dependensi engine.
+                            - listitem [ref=e2324]:
+                              - checkbox [disabled] [ref=e2325]
+                              - text: Tidak ada magic number; semua balancing ada di config.
+                            - listitem [ref=e2326]:
+                              - checkbox [disabled] [ref=e2327]
+                              - text: Tidak ada crash saat target hilang/mati di tengah aksi.
+                          - heading "Format Laporan Akhir" [level=2] [ref=e2328]
+                          - paragraph [ref=e2329]: "Setelah selesai, berikan laporan singkat berisi:"
+                          - list [ref=e2330]:
+                            - listitem [ref=e2331]: Daftar file yang dibuat/diubah.
+                            - listitem [ref=e2332]: Asumsi dan keputusan default yang dipakai.
+                            - listitem [ref=e2333]: Asset yang kurang atau memakai placeholder.
+                            - listitem [ref=e2334]: Cara menjalankan dan mengujinya.
+                            - listitem [ref=e2335]: Hal yang belum selesai atau saran perbaikan.
+            - status [ref=e1884]
+          - status [ref=e1885]
+  - status [ref=e702]
+  - generic:
+    - generic:
+      - generic:
+        - generic:
+          - status
+          - region "Notifications"
+  - iframe [aria-hidden] [ref=e1887]

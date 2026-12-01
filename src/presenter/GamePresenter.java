@@ -16,6 +16,7 @@ import model.GameConfig;
 import model.GameState;
 import model.GameStatus;
 import model.Sheep;
+import model.SpawnButtonState;
 import model.TiledMap;
 import model.Unit;
 import model.UnitRole;
@@ -381,6 +382,16 @@ public class GamePresenter implements GameContract.Presenter {
         if (gameState.isPaused()) {
             return;
         }
+        if (rtsMode) {
+            if (keyCode == KeyEvent.VK_1 || keyCode == KeyEvent.VK_NUMPAD1) {
+                onSpawnWarriorClicked();
+                return;
+            }
+            if (keyCode == KeyEvent.VK_2 || keyCode == KeyEvent.VK_NUMPAD2) {
+                onSpawnMonkClicked();
+                return;
+            }
+        }
         playerController.handleKeyPressed(keyCode);
     }
 
@@ -453,6 +464,27 @@ public class GamePresenter implements GameContract.Presenter {
         if (view != null) {
             view.refresh();
         }
+    }
+
+    @Override
+    public boolean onSpawnWarriorClicked() {
+        return handleManualSpawn(UnitRole.WARRIOR);
+    }
+
+    @Override
+    public boolean onSpawnMonkClicked() {
+        return handleManualSpawn(UnitRole.MONK);
+    }
+
+    private boolean handleManualSpawn(UnitRole role) {
+        if (!rtsMode || !sessionStarted || !gameState.isRunning()) {
+            return false;
+        }
+        boolean spawned = spawner.requestManualPlayerSpawn(gameState, model, role);
+        if (spawned && view != null) {
+            view.refresh();
+        }
+        return spawned;
     }
 
     /**
@@ -600,6 +632,21 @@ public class GamePresenter implements GameContract.Presenter {
     @Override
     public int getPlayerUnitCount() {
         return gameState.countUnitsByFaction(Faction.PLAYER);
+    }
+
+    @Override
+    public int getPlayerMaxCount() {
+        return spawner.getPlayerMaxCount();
+    }
+
+    @Override
+    public SpawnButtonState getWarriorSpawnState() {
+        return gameState.getWarriorSpawnState();
+    }
+
+    @Override
+    public SpawnButtonState getMonkSpawnState() {
+        return gameState.getMonkSpawnState();
     }
 
     @Override

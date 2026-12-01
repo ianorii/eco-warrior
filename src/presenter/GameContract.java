@@ -14,6 +14,7 @@ import java.util.List;
 
 import model.Character;
 import model.Sheep;
+import model.SpawnButtonState;
 import model.TiledMap;
 import model.Unit;
 import model.VisualEffect;
@@ -40,6 +41,8 @@ public interface GameContract {
         void restartGame();
         void togglePause();
         void resumeGame();
+        boolean onSpawnWarriorClicked();
+        boolean onSpawnMonkClicked();
 
         TiledMap getModel();
         Character getCharacter();
@@ -53,6 +56,9 @@ public interface GameContract {
         int getBurningSheepCount();
         int getEnemyCount();
         int getPlayerUnitCount();
+        int getPlayerMaxCount();
+        SpawnButtonState getWarriorSpawnState();
+        SpawnButtonState getMonkSpawnState();
         boolean isPaused();
         boolean isGameOver();
     }
