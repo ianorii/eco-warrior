@@ -13,7 +13,9 @@ package presenter;
 import java.util.List;
 
 import model.Character;
+import model.Sheep;
 import model.TiledMap;
+import model.Unit;
 import model.VisualEffect;
 
 public interface GameContract {
@@ -33,9 +35,22 @@ public interface GameContract {
         void handleKeyPressed(int keyCode);
         void handleKeyReleased(int keyCode);
         void handleMouseClicked(int mouseX, int mouseY);
+        void handleTileTap(int tileCol, int tileRow);
+        void onViewShown();
+        void restartGame();
+
         TiledMap getModel();
         Character getCharacter();
         List<Character> getNpcs();
         List<VisualEffect> getEffects();
+
+        List<Unit> getUnits();
+        List<Sheep> getSheep();
+        int getScore();
+        int getActiveSheepCount();
+        int getBurningSheepCount();
+        int getEnemyCount();
+        int getPlayerUnitCount();
+        boolean isGameOver();
     }
 }

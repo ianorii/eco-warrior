@@ -14,18 +14,24 @@ import presenter.GameContract;
 import presenter.GameView;
 
 import model.Character;
+import model.Sheep;
 import model.TiledMap;
+import model.Unit;
 import model.VisualEffect;
 
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.InputMap;
+import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.KeyAdapter;
@@ -37,13 +43,15 @@ import java.util.List;
 
 public class GamePanel extends JPanel implements GameView {
     private GameContract.Presenter presenter;  // Kontrak presenter pengatur logika & render
-    private TiledMap tiledMap;        // Referensi peta (fallback jika presenter belum diset)
-    private MapRenderer mapRenderer;  // Renderer peta di sisi view
+    private TiledMap tiledMap;                 // Referensi peta (fallback jika presenter belum diset)
+    private MapRenderer mapRenderer;           // Renderer peta di sisi view
+    private JButton restartButton;             // Tombol restart pada layar Game Over
 
     /**
      * Constructor default : inisialisasi panel dan event listener input.
      */
     public GamePanel() {
+        initUiOverlay();
         initInputListener();
     }
 
@@ -57,30 +65,59 @@ public class GamePanel extends JPanel implements GameView {
         if (tiledMap != null) {
             setPreferredSize(new Dimension(tiledMap.getScreenWidth(), tiledMap.getScreenHeight()));
         }
+        initUiOverlay();
         initInputListener();
     }
 
     /**
-     * Menyiapkan listener input keyboard pada panel.
+     * Menyiapkan tombol Restart untuk overlay Game Over (tampilan dikendalikan state Presenter).
+     */
+    private void initUiOverlay() {
+        setLayout(null);
+        restartButton = new JButton("Restart");
+        restartButton.setFocusable(false);
+        restartButton.setFont(new Font("SansSerif", Font.BOLD, 15));
+        restartButton.setBackground(new Color(46, 125, 50));
+        restartButton.setForeground(Color.WHITE);
+        restartButton.setVisible(false);
+        restartButton.addActionListener(e -> {
+            if (presenter != null) {
+                presenter.restartGame();
+                requestFocusInWindow();
+            }
+        });
+        add(restartButton);
+    }
+
+    /**
+     * Menyiapkan listener input keyboard & tap tile pada panel.
      * Strict view: tidak memproses logika game, hanya meneruskan event ke presenter.
      */
     private void initInputListener() {
         setFocusable(true);
 
-        // Minta fokus otomatis saat panel beralih tampil di layar (misal setelah klik Play dari Menu)
+        // Minta fokus & beri tahu presenter saat panel beralih tampil di layar (klik Play dari Menu)
         addHierarchyListener(e -> {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
                 requestFocusInWindow();
+                if (presenter != null) {
+                    presenter.onViewShown();
+                }
             }
         });
 
-        // Minta fokus dan teruskan klik mouse ke presenter untuk pathfinding NPC
+        // Minta fokus dan teruskan koordinat tile tap ke Presenter
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
                 if (presenter != null) {
-                    presenter.handleMouseClicked(e.getX(), e.getY());
+                    TiledMap map = (presenter.getModel() != null) ? presenter.getModel() : tiledMap;
+                    int tw = (map != null && map.getTileWidth() > 0) ? map.getTileWidth() : 32;
+                    int th = (map != null && map.getTileHeight() > 0) ? map.getTileHeight() : 32;
+                    int tileCol = Math.floorDiv(e.getX(), tw);
+                    int tileRow = Math.floorDiv(e.getY(), th);
+                    presenter.handleTileTap(tileCol, tileRow);
                 }
             }
         });
@@ -207,6 +244,100 @@ public class GamePanel extends JPanel implements GameView {
         Character character = (presenter != null) ? presenter.getCharacter() : null;
         List<Character> npcs = (presenter != null) ? presenter.getNpcs() : Collections.emptyList();
         List<VisualEffect> effects = (presenter != null) ? presenter.getEffects() : Collections.emptyList();
-        mapRenderer.draw(g2d, character, npcs, effects);
+        List<Sheep> sheep = (presenter != null) ? presenter.getSheep() : Collections.emptyList();
+        List<Unit> units = (presenter != null) ? presenter.getUnits() : Collections.emptyList();
+
+        mapRenderer.draw(g2d, character, npcs, effects, sheep, units);
+
+        if (presenter != null) {
+            drawHud(g2d);
+            boolean gameOver = presenter.isGameOver();
+            syncRestartButton(gameOver);
+            if (gameOver) {
+                drawGameOverOverlay(g2d);
+            }
+        }
+    }
+
+    /**
+     * Menggambar panel HUD ringkas (skor, jumlah domba, dan status kubu).
+     */
+    private void drawHud(Graphics2D g2d) {
+        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        g2d.setColor(new Color(18, 24, 30, 185));
+        g2d.fillRoundRect(14, 12, 340, 60, 12, 12);
+        g2d.setColor(new Color(255, 255, 255, 65));
+        g2d.drawRoundRect(14, 12, 340, 60, 12, 12);
+
+        g2d.setFont(new Font("SansSerif", Font.BOLD, 16));
+        g2d.setColor(new Color(255, 224, 102));
+        g2d.drawString("Skor: " + presenter.getScore(), 26, 35);
+
+        g2d.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        g2d.setColor(Color.WHITE);
+        String statusLine = String.format(
+            "Domba: %d (Terbakar: %d)  |  Player: %d  Musuh: %d",
+            presenter.getActiveSheepCount(),
+            presenter.getBurningSheepCount(),
+            presenter.getPlayerUnitCount(),
+            presenter.getEnemyCount()
+        );
+        g2d.drawString(statusLine, 26, 57);
+    }
+
+    /**
+     * Menggambar layar Game Over beserta skor akhir ketika semua domba habis.
+     */
+    private void drawGameOverOverlay(Graphics2D g2d) {
+        int w = getWidth();
+        int h = getHeight();
+
+        g2d.setColor(new Color(0, 0, 0, 165));
+        g2d.fillRect(0, 0, w, h);
+
+        int cardW = 340;
+        int cardH = 200;
+        int cx = (w - cardW) / 2;
+        int cy = (h - cardH) / 2 - 10;
+
+        g2d.setColor(new Color(28, 32, 38, 235));
+        g2d.fillRoundRect(cx, cy, cardW, cardH, 16, 16);
+        g2d.setColor(new Color(229, 83, 75));
+        g2d.drawRoundRect(cx, cy, cardW, cardH, 16, 16);
+
+        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2d.setFont(new Font("SansSerif", Font.BOLD, 28));
+        g2d.setColor(new Color(255, 99, 92));
+        String title = "GAME OVER";
+        int titleW = g2d.getFontMetrics().stringWidth(title);
+        g2d.drawString(title, cx + (cardW - titleW) / 2, cy + 52);
+
+        g2d.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        g2d.setColor(new Color(220, 224, 230));
+        String sub = "Semua domba telah habis!";
+        int subW = g2d.getFontMetrics().stringWidth(sub);
+        g2d.drawString(sub, cx + (cardW - subW) / 2, cy + 80);
+
+        g2d.setFont(new Font("SansSerif", Font.BOLD, 18));
+        g2d.setColor(new Color(255, 224, 102));
+        String scoreText = "Skor Akhir: " + presenter.getScore();
+        int scoreW = g2d.getFontMetrics().stringWidth(scoreText);
+        g2d.drawString(scoreText, cx + (cardW - scoreW) / 2, cy + 112);
+    }
+
+    private void syncRestartButton(boolean visible) {
+        if (restartButton == null) return;
+        int btnW = 140;
+        int btnH = 38;
+        int bx = Math.max(0, (getWidth() - btnW) / 2);
+        int by = Math.max(0, (getHeight() - 200) / 2 + 124);
+        if (restartButton.getX() != bx || restartButton.getY() != by
+                || restartButton.getWidth() != btnW || restartButton.getHeight() != btnH) {
+            javax.swing.SwingUtilities.invokeLater(() -> restartButton.setBounds(bx, by, btnW, btnH));
+        }
+        if (restartButton.isVisible() != visible) {
+            javax.swing.SwingUtilities.invokeLater(() -> restartButton.setVisible(visible));
+        }
     }
 }

@@ -11,14 +11,17 @@ Description: Renderer peta di sisi view. Memuat gambar tileset/sprite sheet
 package view;
 
 import model.Character;
+import model.Sheep;
 import model.TiledMap;
 import model.TiledMap.Layer;
 import model.TiledMap.Tileset;
 import model.Tree;
+import model.Unit;
 import model.VisualEffect;
 import model.WaterFoam;
 
 import javax.imageio.ImageIO;
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -139,6 +142,14 @@ public class MapRenderer {
      * @param effects   daftar efek visual aktif yang akan digambar (boleh null atau kosong)
      */
     public void draw(Graphics2D g2d, Character character, List<Character> npcs, List<VisualEffect> effects) {
+        draw(g2d, character, npcs, effects, null, null);
+    }
+
+    /**
+     * Menggambar seluruh peta beserta karakter, unit RTS, domba, efek visual, dan pohon.
+     */
+    public void draw(Graphics2D g2d, Character character, List<Character> npcs,
+                     List<VisualEffect> effects, List<Sheep> sheepList, List<Unit> units) {
         if (map == null) return;
 
         List<Layer> layers = map.getLayers();
@@ -184,13 +195,18 @@ public class MapRenderer {
             drawTileLayer(g2d, layer);
         }
 
-        // 4. Tree-aware unified depth sorting untuk karakter, efek, dan pohon
+        // 4. Tree-aware unified depth sorting untuk karakter, unit, domba, efek, dan pohon
         List<Tree> trees = map.getTreeSprites();
         List<Character> allChars = new ArrayList<>();
         if (character != null) allChars.add(character);
         if (npcs != null) {
             for (Character npc : npcs) {
                 if (npc != null) allChars.add(npc);
+            }
+        }
+        if (units != null) {
+            for (Unit u : units) {
+                if (u != null && u.isAlive()) allChars.add(u);
             }
         }
 
@@ -229,7 +245,16 @@ public class MapRenderer {
             }
         }
 
-        // 4c. Efek visual (TIER_EFFECT): selalu di atas karakter, tetapi tertutupi pohon jika di belakangnya
+        // 4c. Domba (TIER_CHAR_NORMAL berdasarkan posisi footY)
+        if (sheepList != null) {
+            for (Sheep sheep : sheepList) {
+                if (sheep == null || sheep.isGone()) continue;
+                preloadSheepImages(sheep);
+                items.add(RenderItem.forSheep(sheep.getFootY(), sheep));
+            }
+        }
+
+        // 4d. Efek visual (TIER_EFFECT): selalu di atas karakter/domba, tetapi tertutupi pohon jika di belakangnya
         if (effects != null) {
             for (VisualEffect effect : effects) {
                 if (effect == null || effect.isFinished()) continue;
@@ -249,8 +274,13 @@ public class MapRenderer {
                 SpriteRenderer.drawTree(g2d, item.tree, treeImages.get(item.tree.getTreeType()));
             } else if (item.tier == RenderItem.TIER_EFFECT) {
                 SpriteRenderer.drawEffect(g2d, item.effect, item.effectSheet);
+            } else if (item.sheep != null) {
+                drawSheep(g2d, item.sheep);
             } else {
                 drawCharacter(g2d, item.character);
+                if (item.character instanceof Unit) {
+                    drawUnitHpIndicator(g2d, (Unit) item.character);
+                }
             }
         }
     }
@@ -302,30 +332,36 @@ public class MapRenderer {
         final int tier;
         final int originalY;
         final Character character;
+        final Sheep sheep;
         final VisualEffect effect;
         final BufferedImage effectSheet;
         final Tree tree;
 
-        private RenderItem(int sortY, int tier, int originalY, Character character, VisualEffect effect, BufferedImage effectSheet, Tree tree) {
+        private RenderItem(int sortY, int tier, int originalY, Character character, Sheep sheep, VisualEffect effect, BufferedImage effectSheet, Tree tree) {
             this.sortY = sortY;
             this.tier = tier;
             this.originalY = originalY;
             this.character = character;
+            this.sheep = sheep;
             this.effect = effect;
             this.effectSheet = effectSheet;
             this.tree = tree;
         }
 
         static RenderItem forChar(int sortY, int tier, int originalY, Character c) {
-            return new RenderItem(sortY, tier, originalY, c, null, null, null);
+            return new RenderItem(sortY, tier, originalY, c, null, null, null, null);
+        }
+
+        static RenderItem forSheep(int sortY, Sheep s) {
+            return new RenderItem(sortY, TIER_CHAR_NORMAL, sortY, null, s, null, null, null);
         }
 
         static RenderItem forEffect(int sortY, int originalY, VisualEffect e, BufferedImage sheet) {
-            return new RenderItem(sortY, TIER_EFFECT, originalY, null, e, sheet, null);
+            return new RenderItem(sortY, TIER_EFFECT, originalY, null, null, e, sheet, null);
         }
 
         static RenderItem forTree(int bottomY, Tree t) {
-            return new RenderItem(bottomY, TIER_TREE, bottomY, null, null, null, t);
+            return new RenderItem(bottomY, TIER_TREE, bottomY, null, null, null, null, t);
         }
 
         @Override
@@ -334,6 +370,77 @@ public class MapRenderer {
             if (this.tier != o.tier) return Integer.compare(this.tier, o.tier);
             return Integer.compare(this.originalY, o.originalY);
         }
+    }
+
+    /**
+     * Memuat dan meng-cache sprite sheet milik domba.
+     */
+    private void preloadSheepImages(Sheep sheep) {
+        if (sheep == null) return;
+        if (sheep.getIdleSheet() == null && sheep.getIdleSpritePath() != null) {
+            sheep.setIdleSheet(loadImage(sheep.getIdleSpritePath()));
+        }
+        if (sheep.getMoveSheet() == null && sheep.getMoveSpritePath() != null) {
+            sheep.setMoveSheet(loadImage(sheep.getMoveSpritePath()));
+        }
+        if (sheep.getGrassSheet() == null && sheep.getGrassSpritePath() != null) {
+            sheep.setGrassSheet(loadImage(sheep.getGrassSpritePath()));
+        }
+    }
+
+    /**
+     * Menggambar domba (64x64) serta indikator bar terbakar jika berstatus BURNING.
+     */
+    private void drawSheep(Graphics2D g2d, Sheep sheep) {
+        if (sheep == null || sheep.isGone()) return;
+        BufferedImage sheet = sheep.getActiveSpriteSheet();
+        if (sheet == null) {
+            preloadSheepImages(sheep);
+            sheet = sheep.getActiveSpriteSheet();
+        }
+        int totalFrames = sheep.getTotalFrames();
+        if (sheet != null && totalFrames > 0) {
+            int frameWidth = sheet.getWidth() / totalFrames;
+            int frameHeight = sheet.getHeight();
+            SpriteRenderer.drawFrame(
+                g2d, sheet,
+                sheep.getFrameIdx(), 0,
+                frameWidth, frameHeight,
+                sheep.getX(), sheep.getY(),
+                frameWidth, frameHeight,
+                sheep.isFacingLeft()
+            );
+        }
+        if (sheep.isBurning() && sheep.getMaxBurnDurationMs() > 0) {
+            int barW = 26;
+            int barH = 4;
+            int bx = sheep.getX() + 19;
+            int by = sheep.getY() + 12;
+            double ratio = Math.max(0.0, Math.min(1.0, (double) sheep.getBurnTimerMs() / sheep.getMaxBurnDurationMs()));
+            g2d.setColor(new Color(40, 20, 20, 190));
+            g2d.fillRect(bx, by, barW, barH);
+            g2d.setColor(new Color(255, 110, 30));
+            g2d.fillRect(bx, by, (int) Math.round(barW * ratio), barH);
+        }
+    }
+
+    /**
+     * Menggambar bar HP ringkas di atas unit RTS saat HP berkurang atau unit musuh.
+     */
+    private void drawUnitHpIndicator(Graphics2D g2d, Unit unit) {
+        if (unit == null || !unit.isAlive() || unit.getMaxHp() <= 0) return;
+        if (unit.getHp() >= unit.getMaxHp()) return;
+
+        int barW = 28;
+        int barH = 4;
+        int bx = unit.getX() + 34;
+        int by = unit.getY() + 18;
+        double ratio = Math.max(0.0, Math.min(1.0, (double) unit.getHp() / unit.getMaxHp()));
+
+        g2d.setColor(new Color(25, 25, 25, 200));
+        g2d.fillRect(bx, by, barW, barH);
+        g2d.setColor(unit.getFaction() == model.Faction.PLAYER ? new Color(76, 175, 80) : new Color(229, 57, 53));
+        g2d.fillRect(bx, by, (int) Math.round(barW * ratio), barH);
     }
 
     /**

@@ -20,6 +20,8 @@ public class Projectile extends VisualEffect {
     private final int groundY;            // Batas Y permukaan tanah tempat panah jatuh
     private final int anchorFootY;        // Tumpuan Y untuk depth sorting terhadap pohon
     private final Character owner;        // Karakter penembak agar tidak mengenai diri sendiri
+    private Sheep targetSheep;            // Target domba opsional untuk panah Archer musuh
+    private int remainingFlightTicks = -1; // Hitung mundur tick untuk lintasan parabola tepat sasaran
     private int traveledDistancePx = 0;   // Akumulasi jarak yang sudah ditempuh (piksel)
 
     /**
@@ -80,11 +82,25 @@ public class Projectile extends VisualEffect {
 
         traveledDistancePx += (int) Math.round(Math.hypot(vx, vy));
 
+        if (remainingFlightTicks > 0) {
+            remainingFlightTicks--;
+            if (remainingFlightTicks == 0) {
+                setFinished(true);
+                return;
+            }
+        }
+
         if ((maxDistancePx > 0 && traveledDistancePx >= maxDistancePx)
-                || (gravity > 0 && vy > 0 && exactY >= groundY)) {
+                || (remainingFlightTicks < 0 && gravity > 0 && vy > 0 && exactY >= groundY)) {
             setFinished(true);
         }
     }
+
+    public Sheep getTargetSheep() { return targetSheep; }
+    public void setTargetSheep(Sheep targetSheep) { this.targetSheep = targetSheep; }
+
+    public int getRemainingFlightTicks() { return remainingFlightTicks; }
+    public void setRemainingFlightTicks(int remainingFlightTicks) { this.remainingFlightTicks = remainingFlightTicks; }
 
     @Override
     public int getFootY() {

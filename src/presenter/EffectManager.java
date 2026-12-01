@@ -38,6 +38,13 @@ public class EffectManager {
         effects.remove(effect);
     }
 
+    /**
+     * Menghapus seluruh efek visual aktif (misalnya saat restart permainan).
+     */
+    public void clear() {
+        effects.clear();
+    }
+
     // Mengambil daftar efek visual aktif (read-only) untuk dirender oleh View
     public List<VisualEffect> getEffects() {
         return Collections.unmodifiableList(effects);

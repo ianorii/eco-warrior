@@ -13,10 +13,10 @@ import model.TachievementDAO;   // DAO untuk operasi CRUD tabel tachievement
 import presenter.GamePresenter; // Presenter yang mengatur gameplay dan animasi map
 import presenter.MenuPresenter; // Presenter yang mengatur logika halaman menu
 
-import model.Archer;            // Model karakter pemain aktif (Archer)
-import model.Monk;              // Model karakter NPC Monk
+import model.Archer;            // Model karakter Archer (dipertahankan)
+import model.Monk;              // Model karakter NPC Monk (dipertahankan)
 import model.TiledMap;          // Model peta Tiled (layer, tileset, state sprite)
-import model.Warrior;           // Model karakter Warrior (disimpan untuk penggunaan lanjutan)
+import model.Warrior;           // Model karakter Warrior (dipertahankan)
 import view.GamePanel;          // Panel untuk menampilkan arena permainan
 import view.MainFrame;          // Frame utama aplikasi
 import view.MenuPanel;          // Panel untuk halaman menu utama
@@ -64,14 +64,9 @@ public class Main {
         MenuPresenter presenter = new MenuPresenter(mainFrame, menu, conn);
         presenter.loadTable();
 
-        // Menyambungkan game view dengan game presenter; sementara gunakan Archer
-        // (Warrior tetap dipertahankan di kode dan hanya tidak ditampilkan sementara)
-        // GamePresenter gamePresenter = new GamePresenter(game, tiledMap, new Warrior(320, 260));
-        GamePresenter gamePresenter = new GamePresenter(game, tiledMap, new Archer(320, 260));
-
-        // Meng-instance satu NPC Monk statis (tanpa kontrol dan tidak bergerak)
-        Monk npcMonk = new Monk(480, 260, true);
-        gamePresenter.addNpc(npcMonk);
+        // Menyambungkan game view dengan game presenter dalam mode peperangan RTS (Castle vs Pemukiman)
+        // Class Warrior, Archer, dan Monk tetap dipertahankan di kode
+        GamePresenter gamePresenter = new GamePresenter(game, tiledMap);
 
         // Menampilkan halaman menu sebagai halaman pertama
         mainFrame.showPage("MENU");

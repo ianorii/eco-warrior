@@ -44,6 +44,13 @@ public class TiledMap {
     private List<WaterFoam> waterFoamSprites = new ArrayList<>();
     private List<Tree> treeSprites = new ArrayList<>();
 
+    // Daftar koordinat tile {col, row} untuk navigasi & area spawn RTS
+    private final List<int[]> walkableTiles = new ArrayList<>();
+    private final List<int[]> castleSpawnTiles = new ArrayList<>();
+    private final List<int[]> settlementSpawnTiles = new ArrayList<>();
+    private int castleRegion = REGION_NONE;
+    private int settlementRegion = REGION_NONE;
+
     // Path gambar sprite sheet busa air (dimuat oleh renderer di view)
     private String waterFoamImagePath;
 
@@ -197,6 +204,9 @@ public class TiledMap {
 
             // 6. Inisialisasi state sprite pohon
             initTreeSprites();
+
+            // 7. Identifikasi daftar tile walkable serta area spawn Castle & Pemukiman
+            initSpawnZones();
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -732,6 +742,147 @@ public class TiledMap {
     // Setter daftar state sprite busa air
     public void setWaterFoamSprites(List<WaterFoam> waterFoamSprites) {
         this.waterFoamSprites = waterFoamSprites;
+    }
+
+    /**
+     * Membangun daftar tile walkable serta mengidentifikasi area spawn Castle (musuh)
+     * dan area spawn Pemukiman / House (player) dari layer peta .tmj.
+     */
+    private void initSpawnZones() {
+        walkableTiles.clear();
+        castleSpawnTiles.clear();
+        settlementSpawnTiles.clear();
+
+        for (int r = 0; r < mapHeight; r++) {
+            for (int c = 0; c < mapWidth; c++) {
+                if (getTileRegion(c, r) > REGION_NONE) {
+                    walkableTiles.add(new int[]{c, r});
+                }
+            }
+        }
+
+        List<int[]> castleBuildingTiles = new ArrayList<>();
+        List<int[]> houseBuildingTiles = new ArrayList<>();
+        Set<Long> castleFootprint = new HashSet<>();
+        Set<Long> houseFootprint = new HashSet<>();
+
+        Tileset tsCastle = findTilesetByName("Castle");
+        Tileset tsHouse1 = findTilesetByName("House1");
+        Tileset tsHouse2 = findTilesetByName("House2");
+        Tileset tsHouse3 = findTilesetByName("House3");
+
+        for (Layer layer : layers) {
+            if (layer.data == null) continue;
+            for (int r = 0; r < mapHeight; r++) {
+                for (int c = 0; c < mapWidth; c++) {
+                    int idx = r * mapWidth + c;
+                    if (idx >= layer.data.length) continue;
+                    int gid = layer.data[idx] & 0x1FFFFFFF;
+                    if (gid <= 0) continue;
+
+                    if (isGidInTileset(gid, tsCastle, 20)) {
+                        castleBuildingTiles.add(new int[]{c, r});
+                        castleFootprint.add(tileKey(c, r));
+                    } else if (isGidInTileset(gid, tsHouse1, 6)
+                            || isGidInTileset(gid, tsHouse2, 6)
+                            || isGidInTileset(gid, tsHouse3, 6)) {
+                        houseBuildingTiles.add(new int[]{c, r});
+                        houseFootprint.add(tileKey(c, r));
+                    }
+                }
+            }
+        }
+
+        this.castleRegion = findDominantAdjacentRegion(castleBuildingTiles, castleFootprint);
+        this.settlementRegion = findDominantAdjacentRegion(houseBuildingTiles, houseFootprint);
+        int castleRadius = GameConfig.getInt("rts.spawn.castleRadiusTiles", 2);
+        int settlementRadius = GameConfig.getInt("rts.spawn.settlementRadiusTiles", 1);
+
+        for (int[] tile : walkableTiles) {
+            int c = tile[0];
+            int r = tile[1];
+            int region = getTileRegion(c, r);
+            if (region == REGION_CONNECT) continue;
+            long key = tileKey(c, r);
+
+            if (!castleFootprint.contains(key)
+                    && (castleRegion == REGION_NONE || region == castleRegion)
+                    && isNearAny(c, r, castleBuildingTiles, castleRadius)) {
+                castleSpawnTiles.add(tile);
+            }
+            if (!houseFootprint.contains(key)
+                    && (settlementRegion == REGION_NONE || region == settlementRegion)
+                    && isNearAny(c, r, houseBuildingTiles, settlementRadius)) {
+                settlementSpawnTiles.add(tile);
+            }
+        }
+    }
+
+    private long tileKey(int col, int row) {
+        return (((long) row) << 32) | (col & 0xFFFFFFFFL);
+    }
+
+    /**
+     * Menentukan region elevasi utama tepat di sekeliling bangunan (misal teras Castle/House)
+     * agar unit tidak spawn di balik tebing pada region yang berbeda.
+     */
+    private int findDominantAdjacentRegion(List<int[]> buildingTiles, Set<Long> footprint) {
+        java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
+        for (int[] b : buildingTiles) {
+            for (int dr = -1; dr <= 1; dr++) {
+                for (int dc = -1; dc <= 1; dc++) {
+                    int nc = b[0] + dc;
+                    int nr = b[1] + dr;
+                    if (footprint.contains(tileKey(nc, nr))) continue;
+                    int reg = getTileRegion(nc, nr);
+                    if (reg > REGION_NONE && reg != REGION_CONNECT) {
+                        counts.put(reg, counts.getOrDefault(reg, 0) + 1);
+                    }
+                }
+            }
+        }
+        int bestReg = REGION_NONE;
+        int bestCount = 0;
+        for (java.util.Map.Entry<Integer, Integer> e : counts.entrySet()) {
+            if (e.getValue() > bestCount) {
+                bestCount = e.getValue();
+                bestReg = e.getKey();
+            }
+        }
+        return bestReg;
+    }
+
+    private boolean isGidInTileset(int gid, Tileset ts, int maxTilesCount) {
+        return ts != null && ts.firstGid > 0 && gid >= ts.firstGid && gid < ts.firstGid + maxTilesCount;
+    }
+
+    private boolean isNearAny(int col, int row, List<int[]> anchors, int maxDistTiles) {
+        for (int[] a : anchors) {
+            if (Math.abs(col - a[0]) <= maxDistTiles && Math.abs(row - a[1]) <= maxDistTiles) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public List<int[]> getWalkableTiles() {
+        return Collections.unmodifiableList(walkableTiles);
+    }
+
+    public List<int[]> getCastleSpawnTiles() {
+        return Collections.unmodifiableList(castleSpawnTiles);
+    }
+
+    public List<int[]> getSettlementSpawnTiles() {
+        return Collections.unmodifiableList(settlementSpawnTiles);
+    }
+
+    public int getCastleRegion() {
+        return castleRegion;
+    }
+
+    public int getSettlementRegion() {
+        return settlementRegion;
     }
 
     // Getter daftar state sprite pohon yang aktif
