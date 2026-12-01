@@ -10,7 +10,6 @@ Description: Layanan presenter untuk menyelesaikan aksi combat (3 hit kill),
 
 package presenter;
 
-import model.Archer;
 import model.Faction;
 import model.GameConfig;
 import model.GameState;
@@ -30,7 +29,8 @@ public class CombatResolver {
     private static final int FIRE_SIZE = 40;
     private static final int HEAL_EFFECT_FRAMES = 11;
     private static final int DEATH_FX_FRAMES = 4;
-    private static final int THROW_RELEASE_TICK = Archer.SHOOT_RELEASE_TICK;
+    private static final int DEFAULT_HIT_BLINK_MS = 600;
+    private static final int THROW_RELEASE_TICK = 2;
     private static final int TORCH_STRIKE_TICK = 3;
     private static final int MONK_HEAL_TRIGGER_TICK = 5;
 
@@ -94,7 +94,7 @@ public class CombatResolver {
             int range = GameConfig.getInt("rts.unit.warriorRangeTiles", 1);
             if (dist <= range) {
                 int damage = GameConfig.getInt("rts.unit.damagePerHit", 1);
-                int blinkMs = GameConfig.getInt("rts.combat.hitBlinkMs", CombatManager.DEFAULT_HIT_BLINK_MS);
+                int blinkMs = GameConfig.getInt("rts.combat.hitBlinkMs", DEFAULT_HIT_BLINK_MS);
                 target.takeDamage(damage);
                 target.triggerHitBlink(blinkMs);
 
@@ -130,7 +130,7 @@ public class CombatResolver {
         double vy0 = (dy - 0.5 * gravity * flightTicks * (flightTicks + 1)) / flightTicks;
 
         int groundY = Math.max(spawnY, targetAimY) + 12;
-        String projectileSprite = GameConfig.get("game.dynamite", GameConfig.get("game.arrow"));
+        String projectileSprite = GameConfig.get("game.dynamite");
         Projectile dynamite = new Projectile(
             spawnX, spawnY,
             DYNAMITE_SIZE, DYNAMITE_SIZE,

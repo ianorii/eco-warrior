@@ -87,7 +87,6 @@ public class Spawner {
             return;
         }
 
-        // 1. Spawn Domba berkala
         int sheepInterval = GameConfig.getInt("rts.sheep.spawnIntervalMs", 8000);
         int maxSheep = GameConfig.getInt("rts.sheep.maxSheep", 8);
         state.setSheepSpawnTimerMs(state.getSheepSpawnTimerMs() + deltaMs);
@@ -98,19 +97,16 @@ public class Spawner {
             }
         }
 
-        // 2. Spawn Musuh (Castle) berkala dengan kurva kesulitan opsional
         int enemyInterval = computeEffectiveEnemyIntervalMs(state);
         int enemyMax = GameConfig.getInt("rts.enemy.maxCount", 8);
         state.setEnemySpawnTimerMs(state.getEnemySpawnTimerMs() + deltaMs);
         if (state.getEnemySpawnTimerMs() >= enemyInterval) {
             state.setEnemySpawnTimerMs(0);
             if (state.countUnitsByFaction(Faction.ENEMY) < enemyMax) {
-                UnitRole role = rollEnemyRole();
-                spawnUnit(state, map, Faction.ENEMY, role);
+                spawnUnit(state, map, Faction.ENEMY, rollEnemyRole());
             }
         }
 
-        // 3. Perbarui cooldown tombol spawn Player (Warrior & Monk) menggunakan delta waktu game
         updateSpawnButtons(state, deltaMs);
     }
 

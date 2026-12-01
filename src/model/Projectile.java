@@ -3,9 +3,8 @@ Project    : Eco Warrior
 Filename   : Projectile.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Model state proyektil (misalnya panah Archer) yang mendukung gerak
-             lurus maupun parabola (kecepatan awal vx/vy dan gravitasi),
-             rotasi otomatis mengikuti arah gerak, serta depth sorting pohon.
+Description: Model state proyektil (Dynamite TNT) yang mendukung gerak lurus maupun
+             parabola, putaran lempar, batas jarak tempuh, dan depth sorting pohon.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package model;
@@ -20,7 +19,7 @@ public class Projectile extends VisualEffect {
     private final int groundY;            // Batas Y permukaan tanah tempat panah jatuh
     private final int anchorFootY;        // Tumpuan Y untuk depth sorting terhadap pohon
     private final Character owner;        // Karakter penembak agar tidak mengenai diri sendiri
-    private Sheep targetSheep;            // Target domba opsional untuk panah Archer musuh
+    private Sheep targetSheep;            // Target domba proyektil musuh
     private int remainingFlightTicks = -1; // Hitung mundur tick untuk lintasan parabola tepat sasaran
     private int traveledDistancePx = 0;   // Akumulasi jarak yang sudah ditempuh (piksel)
 

@@ -118,7 +118,6 @@ public class GameHudRenderer {
 
         int hudX = Math.max(HUD_MARGIN, panelW - HUD_MARGIN - PAUSE_BTN_SIZE - HUD_GAP - HUD_W);
 
-        // 1. Bingkai WoodTable ringkas dan interior dark slate
         if (bakedHudFrame != null) {
             hg.drawImage(bakedHudFrame, hudX, HUD_Y, null);
         }
@@ -131,7 +130,6 @@ public class GameHudRenderer {
         hg.setColor(INNER_BORDER);
         hg.drawRoundRect(inX, inY, inW - 1, inH - 1, 5, 5);
 
-        // 2. Baris atas: Ikon Koin + Label SKOR + Bar skor berangka FontSet
         int topRowY = inY + 3;
         if (coinIcon != null) {
             hg.drawImage(coinIcon, inX + 7, topRowY + 4, 16, 16, null);
@@ -149,12 +147,10 @@ public class GameHudRenderer {
         }
         drawNumberRight(hg, String.valueOf(Math.max(0, score)), barX + 12, barY + 4, 116, 14);
 
-        // 3. Garis pemisah tipis antara skor utama dan statistik unit
         int divY = inY + 29;
         hg.setColor(DIVIDER_GOLD);
         hg.drawLine(inX + 6, divY, inX + inW - 6, divY);
 
-        // 4. Baris bawah: 4 kolom statistik ringkas (Domba Aktif, Terbakar, Unit Player, Musuh)
         int colW = (inW - 12) / 4;
         int statY = divY + 2;
 
@@ -307,7 +303,6 @@ public class GameHudRenderer {
         int cx = (panelW - PAUSE_CARD_W) / 2;
         int cy = (panelH - PAUSE_CARD_H) / 2 - 6;
 
-        // 1. Bingkai kayu WoodTable + interior slate gelap
         if (bakedPauseFrame != null) {
             pg.drawImage(bakedPauseFrame, cx, cy, null);
         }
@@ -320,7 +315,6 @@ public class GameHudRenderer {
         pg.setColor(INNER_BORDER);
         pg.drawRoundRect(inX, inY, inW - 1, inH - 1, 8, 8);
 
-        // 2. Pita biru + judul "PAUSED" memakai FontSet huruf
         int ribbonX = (panelW - 310) / 2;
         int ribbonY = cy - 14;
         if (bakedBlueRibbon != null) {
@@ -336,7 +330,6 @@ public class GameHudRenderer {
             pg.drawString(title, (panelW - fm.stringWidth(title)) / 2, ribbonY + 32);
         }
 
-        // 3. Keterangan singkat + skor saat ini
         pg.setFont(new Font("Monospaced", Font.PLAIN, 13));
         pg.setColor(LABEL_CREAM);
         String sub = "Permainan dijeda (P / ESC)";
@@ -370,7 +363,6 @@ public class GameHudRenderer {
         int cx = (panelW - GAMEOVER_CARD_W) / 2;
         int cy = (panelH - GAMEOVER_CARD_H) / 2 - 6;
 
-        // 1. Bingkai kayu WoodTable + interior slate gelap
         if (bakedGameOverFrame != null) {
             og.drawImage(bakedGameOverFrame, cx, cy, null);
         }
@@ -383,7 +375,6 @@ public class GameHudRenderer {
         og.setColor(INNER_BORDER);
         og.drawRoundRect(inX, inY, inW - 1, inH - 1, 8, 8);
 
-        // 2. Pita merah + judul "GAME OVER" menggunakan FontSet huruf
         int ribbonX = (panelW - 356) / 2;
         int ribbonY = cy - 16;
         if (bakedRedRibbon != null) {
@@ -399,14 +390,12 @@ public class GameHudRenderer {
             og.drawString(title, (panelW - fm.stringWidth(title)) / 2, ribbonY + 34);
         }
 
-        // 3. Subjudul keterangan kekalahan
         og.setFont(new Font("Monospaced", Font.PLAIN, 14));
         og.setColor(LABEL_CREAM);
         String sub = "Semua domba telah habis!";
         FontMetrics subFm = og.getFontMetrics();
         og.drawString(sub, (panelW - subFm.stringWidth(sub)) / 2, cy + 72);
 
-        // 4. Label "SKOR AKHIR" + Bar skor akhir berangka FontSet
         og.setFont(new Font("Monospaced", Font.BOLD, 13));
         og.setColor(LABEL_GOLD);
         String scoreTitle = "SKOR AKHIR";

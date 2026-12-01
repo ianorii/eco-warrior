@@ -102,59 +102,15 @@ public class MapRenderer {
      *
      * @param g2d objek grafis tujuan
      */
-    public void draw(Graphics2D g2d) {
-        draw(g2d, null);
-    }
-
     /**
-     * Menggambar seluruh peta beserta karakter ke canvas:
-     * 1. Air dasar (layer pertama)
-     * 2. Efek busa air
-     * 3. Layer daratan, tangga, bangunan
-     * 4. Sprite pohon dan karakter dengan depth sorting (z-ordering berdasarkan posisi Y)
-     *
-     * @param g2d       objek grafis tujuan
-     * @param character state karakter yang akan digambar (boleh null)
+     * Menggambar seluruh peta beserta unit RTS, domba, efek visual, dan pohon.
      */
-    public void draw(Graphics2D g2d, Character character) {
-        draw(g2d, character, null, null);
-    }
-
-    /**
-     * Menggambar seluruh peta beserta karakter pemain dan daftar NPC ke canvas.
-     */
-    public void draw(Graphics2D g2d, Character character, List<Character> npcs) {
-        draw(g2d, character, npcs, null);
-    }
-
-    /**
-     * Menggambar seluruh peta beserta karakter pemain, daftar NPC, dan efek visual ke canvas:
-     * 1. Air dasar (layer pertama)
-     * 2. Efek busa air
-     * 3. Layer daratan, tangga, bangunan
-     * 4. Tree-aware depth sorting:
-     *    - Karakter yang sedang menyerang (isAttacking) dan VisualEffect digambar di atas karakter lain
-     *    - Karakter maupun efek tetap tertutupi oleh Tree jika berada di belakangnya
-     *
-     * @param g2d       objek grafis tujuan
-     * @param character state karakter pemain yang akan digambar (boleh null)
-     * @param npcs      daftar NPC yang akan digambar (boleh null atau kosong)
-     * @param effects   daftar efek visual aktif yang akan digambar (boleh null atau kosong)
-     */
-    public void draw(Graphics2D g2d, Character character, List<Character> npcs, List<VisualEffect> effects) {
-        draw(g2d, character, npcs, effects, null, null);
-    }
-
-    /**
-     * Menggambar seluruh peta beserta karakter, unit RTS, domba, efek visual, dan pohon.
-     */
-    public void draw(Graphics2D g2d, Character character, List<Character> npcs,
-                     List<VisualEffect> effects, List<Sheep> sheepList, List<Unit> units) {
+    public void draw(Graphics2D g2d, List<Unit> units, List<Sheep> sheepList, List<VisualEffect> effects) {
         if (map == null) return;
 
         List<Layer> layers = map.getLayers();
 
-        // 1. Gambar layer dasar air (abaikan jika layer tersebut adalah layer navigasi/walkable/connect)
+        // Gambar layer dasar air (abaikan jika merupakan layer navigasi)
         if (!layers.isEmpty()) {
             Layer baseLayer = layers.get(0);
             if (!isNavOrCollisionLayer(baseLayer.name)) {
@@ -162,90 +118,64 @@ public class MapRenderer {
             }
         }
 
-        // 2. Gambar efek sprite busa air
         for (WaterFoam foam : map.getWaterFoamSprites()) {
             SpriteRenderer.drawWaterFoam(g2d, foam, waterFoamImage);
         }
 
-        // 3. Gambar layer daratan, tangga, dan bangunan
+        // Gambar layer daratan, tangga, dan bangunan
         for (int i = 1; i < layers.size(); i++) {
             Layer layer = layers.get(i);
             String name = layer.name != null ? layer.name : "";
 
-            // Layer "water foam" sudah digambar sebagai sprite animasi
-            if (name.trim().equalsIgnoreCase("water foam")) {
+            if (name.trim().equalsIgnoreCase("water foam") || isNavOrCollisionLayer(name)) {
                 continue;
             }
-
-            // Layer navigasi ("walkable1/2/3", "connect", dll) hanya untuk logika pergerakan, tidak digambar
-            if (isNavOrCollisionLayer(name)) {
-                continue;
-            }
-
-            // Layer pohon ditangani khusus
             if (name.equals("Tree") || name.equals("Tile Layer 10") || name.equals("Tile Layer 11")) {
-                // Pada layer "Tree", tetap gambar tile selain pohon (misalnya House3)
                 if (name.equals("Tree")) {
                     drawNonTreeTiles(g2d, layer);
                 }
                 continue;
             }
-
-            // Gambar layer standar (daratan, tangga, bangunan)
             drawTileLayer(g2d, layer);
         }
 
-        // 4. Tree-aware unified depth sorting untuk karakter, unit, domba, efek, dan pohon
+        // Unified depth sorting untuk unit, domba, efek, dan pohon agar urutan gambar akurat
         List<Tree> trees = map.getTreeSprites();
-        List<Character> allChars = new ArrayList<>();
-        if (character != null) allChars.add(character);
-        if (npcs != null) {
-            for (Character npc : npcs) {
-                if (npc != null) allChars.add(npc);
-            }
-        }
-        if (units != null) {
-            for (Unit u : units) {
-                if (u != null && u.isAlive()) allChars.add(u);
-            }
-        }
-
         List<RenderItem> items = new ArrayList<>();
 
-        // 4a. Pohon (TIER_TREE)
         for (Tree tree : trees) {
             int bottomY = tree.getY() + tree.getHeight();
             items.add(RenderItem.forTree(bottomY, tree));
         }
 
-        // 4b. Karakter (TIER_CHAR_NORMAL vs TIER_CHAR_ACTIVE untuk serangan)
-        for (Character c : allChars) {
-            preloadCharacterImages(c);
-            int[] size = getCharacterBoundsSize(c);
-            int footY = c.getY() + 64;
+        if (units != null) {
+            for (Unit c : units) {
+                if (c == null || !c.isAlive()) continue;
+                preloadCharacterImages(c);
+                int[] size = getCharacterBoundsSize(c);
+                int footY = c.getY() + 64;
 
-            if (!c.isAttacking()) {
-                items.add(RenderItem.forChar(footY, RenderItem.TIER_CHAR_NORMAL, footY, c));
-            } else {
-                int minTreeY = findMinOccludingTreeY(trees, c.getX(), c.getY(), size[0], size[1], footY);
-                int sortY = footY;
-                // Dorong karakter yang sedang menyerang ke atas karakter diam/lari yang beririsan dengannya,
-                // tetap dibatasi <= minTreeY agar tidak menembus pohon yang menutupinya
-                for (Character other : allChars) {
-                    if (other == c || other.isAttacking()) continue;
-                    int[] oSize = getCharacterBoundsSize(other);
-                    if (rectanglesOverlap(c.getX(), c.getY(), size[0], size[1], other.getX(), other.getY(), oSize[0], oSize[1])) {
-                        int otherFootY = other.getY() + 64;
-                        if (otherFootY > sortY && otherFootY <= minTreeY) {
-                            sortY = otherFootY;
+                if (!c.isAttacking()) {
+                    items.add(RenderItem.forChar(footY, RenderItem.TIER_CHAR_NORMAL, footY, c));
+                } else {
+                    int minTreeY = findMinOccludingTreeY(trees, c.getX(), c.getY(), size[0], size[1], footY);
+                    int sortY = footY;
+                    // Dorong unit penyerang di atas unit diam/lari yang beririsan tanpa menembus pohon
+                    for (Unit other : units) {
+                        if (other == null || !other.isAlive() || other == c || other.isAttacking()) continue;
+                        int[] oSize = getCharacterBoundsSize(other);
+                        if (rectanglesOverlap(c.getX(), c.getY(), size[0], size[1], other.getX(), other.getY(), oSize[0], oSize[1])) {
+                            int otherFootY = other.getY() + 64;
+                            if (otherFootY > sortY && otherFootY <= minTreeY) {
+                                sortY = otherFootY;
+                            }
                         }
                     }
+                    items.add(RenderItem.forChar(sortY, RenderItem.TIER_CHAR_ACTIVE, footY, c));
                 }
-                items.add(RenderItem.forChar(sortY, RenderItem.TIER_CHAR_ACTIVE, footY, c));
             }
         }
 
-        // 4c. Domba (TIER_CHAR_NORMAL berdasarkan posisi footY)
         if (sheepList != null) {
             for (Sheep sheep : sheepList) {
                 if (sheep == null || sheep.isGone()) continue;
@@ -254,7 +184,6 @@ public class MapRenderer {
             }
         }
 
-        // 4d. Efek visual (TIER_EFFECT): selalu di atas karakter/domba, tetapi tertutupi pohon jika di belakangnya
         if (effects != null) {
             for (VisualEffect effect : effects) {
                 if (effect == null || effect.isFinished()) continue;
@@ -486,23 +415,6 @@ public class MapRenderer {
             }
         }
         CharacterRenderer.draw(g2d, character, sheet);
-    }
-
-    /**
-     * Mengambil sprite sheet milik suatu karakter untuk aksi tertentu (memuat jika belum di-cache).
-     *
-     * @param character  objek karakter
-     * @param actionName nama aksi karakter
-     * @return BufferedImage sprite sheet, atau null jika tidak tersedia
-     */
-    public BufferedImage getCharacterImage(Character character, String actionName) {
-        if (character == null || actionName == null) return null;
-        Character.Action action = character.getAction(actionName);
-        if (action == null) return null;
-        if (action.getSpriteSheet() == null && action.getSpritePath() != null) {
-            action.setSpriteSheet(loadImage(action.getSpritePath()));
-        }
-        return action.getSpriteSheet();
     }
 
     /**

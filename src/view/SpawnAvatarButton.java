@@ -213,7 +213,6 @@ public class SpawnAvatarButton extends JButton {
         Graphics2D g2d = (Graphics2D) g.create();
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // 1. Dasar tombol SmallBlueSquareButton
         BufferedImage baseImg = (pressedVisual && bakedPressed != null) ? bakedPressed : bakedRegular;
         if (baseImg != null) {
             g2d.drawImage(baseImg, shakeOffsetX, 0, w, h, null);
@@ -224,7 +223,6 @@ public class SpawnAvatarButton extends JButton {
         int faceW = Math.max(8, w - 14);
         int faceH = Math.max(8, h - 15);
 
-        // 2. Ikon avatar (berwarna saat normal/cooldown, grayscale saat kapasitas penuh tanpa cooldown)
         BufferedImage avatar = (atUnitCap && !coolingDown && cachedGrayAvatar != null)
             ? cachedGrayAvatar
             : cachedColorAvatar;
@@ -234,7 +232,6 @@ public class SpawnAvatarButton extends JButton {
             g2d.drawImage(avatar, ax, ay, null);
         }
 
-        // 3. Sorot hover atau kilau putih singkat saat cooldown baru selesai
         if (ready && getModel().isRollover() && !pressedVisual) {
             g2d.setColor(new Color(255, 255, 255, 34));
             g2d.fillRoundRect(faceX, faceY, faceW, faceH, 8, 8);
@@ -245,7 +242,6 @@ public class SpawnAvatarButton extends JButton {
             g2d.fillRoundRect(faceX, faceY, faceW, faceH, 8, 8);
         }
 
-        // 4. Indikator Cooldown: gelapkan avatar, overlay menyusut atas->bawah, dan angka detik FontSet
         if (coolingDown) {
             g2d.setColor(COOLDOWN_DIM);
             g2d.fillRoundRect(faceX, faceY, faceW, faceH, 8, 8);
@@ -270,7 +266,6 @@ public class SpawnAvatarButton extends JButton {
             drawCenterCountdown(g2d, secText, faceX, faceY, faceW, faceH);
         }
 
-        // 5. Status Penuh (max unit): bingkai merah jelas (tanpa angka jika tidak sedang cooldown)
         if (atUnitCap) {
             if (!coolingDown) {
                 g2d.setColor(CAP_TINT);
@@ -281,7 +276,6 @@ public class SpawnAvatarButton extends JButton {
             g2d.drawRoundRect(faceX, faceY, faceW - 1, faceH - 1, 8, 8);
         }
 
-        // 6. Badge Hotkey ('1' / '2') di pojok kiri atas agar tidak menabrak angka cooldown tengah
         if (!hotkeyLabel.isEmpty()) {
             int bx = shakeOffsetX + 2;
             int by = 2 + pressOffsetY;

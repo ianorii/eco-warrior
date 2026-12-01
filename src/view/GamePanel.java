@@ -13,7 +13,6 @@ package view;
 import presenter.GameContract;
 import presenter.GameView;
 
-import model.Character;
 import model.GameConfig;
 import model.Sheep;
 import model.TiledMap;
@@ -36,7 +35,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
 import java.awt.event.HierarchyEvent;
-import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -233,58 +231,14 @@ public class GamePanel extends JPanel implements GameView {
             }
         });
 
-        // KeyListener standar saat panel memiliki fokus keyboard (abaikan hotkey yang ditangani InputMap)
-        addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyPressed(KeyEvent e) {
-                int code = e.getKeyCode();
-                if (code == KeyEvent.VK_1 || code == KeyEvent.VK_NUMPAD1
-                        || code == KeyEvent.VK_2 || code == KeyEvent.VK_NUMPAD2
-                        || code == KeyEvent.VK_P || code == KeyEvent.VK_ESCAPE) {
-                    return;
-                }
-                if (presenter != null) {
-                    presenter.handleKeyPressed(code);
-                }
-            }
-
-            @Override
-            public void keyReleased(KeyEvent e) {
-                if (presenter != null) {
-                    presenter.handleKeyReleased(e.getKeyCode());
-                }
-            }
-        });
-
-        // Key Bindings (WHEN_IN_FOCUSED_WINDOW) sebagai jaminan agar kontrol SELALU merespons
-        bindKey("MOVE_UP", KeyEvent.VK_UP, false);
-        bindKey("MOVE_DOWN", KeyEvent.VK_DOWN, false);
-        bindKey("MOVE_LEFT", KeyEvent.VK_LEFT, false);
-        bindKey("MOVE_RIGHT", KeyEvent.VK_RIGHT, false);
-        bindKey("MOVE_W", KeyEvent.VK_W, false);
-        bindKey("MOVE_S", KeyEvent.VK_S, false);
-        bindKey("MOVE_A", KeyEvent.VK_A, false);
-        bindKey("MOVE_D", KeyEvent.VK_D, false);
-        bindKey("ATTACK_SPACE", KeyEvent.VK_SPACE, false);
-        bindKey("ATTACK_J", KeyEvent.VK_J, false);
-        bindKey("PAUSE_P", KeyEvent.VK_P, false);
-        bindKey("PAUSE_ESC", KeyEvent.VK_ESCAPE, false);
+        // Key Bindings level window (Pause + Hotkey Spawn)
+        bindKey("PAUSE_P", KeyEvent.VK_P);
+        bindKey("PAUSE_ESC", KeyEvent.VK_ESCAPE);
 
         bindSpawnKey("SPAWN_WARRIOR_1", KeyEvent.VK_1, UnitRole.WARRIOR);
         bindSpawnKey("SPAWN_WARRIOR_NUM1", KeyEvent.VK_NUMPAD1, UnitRole.WARRIOR);
         bindSpawnKey("SPAWN_MONK_2", KeyEvent.VK_2, UnitRole.MONK);
         bindSpawnKey("SPAWN_MONK_NUM2", KeyEvent.VK_NUMPAD2, UnitRole.MONK);
-
-        bindKey("RELEASE_UP", KeyEvent.VK_UP, true);
-        bindKey("RELEASE_DOWN", KeyEvent.VK_DOWN, true);
-        bindKey("RELEASE_LEFT", KeyEvent.VK_LEFT, true);
-        bindKey("RELEASE_RIGHT", KeyEvent.VK_RIGHT, true);
-        bindKey("RELEASE_W", KeyEvent.VK_W, true);
-        bindKey("RELEASE_S", KeyEvent.VK_S, true);
-        bindKey("RELEASE_A", KeyEvent.VK_A, true);
-        bindKey("RELEASE_D", KeyEvent.VK_D, true);
-        bindKey("RELEASE_SPACE", KeyEvent.VK_SPACE, true);
-        bindKey("RELEASE_J", KeyEvent.VK_J, true);
     }
 
     /**
@@ -320,34 +274,21 @@ public class GamePanel extends JPanel implements GameView {
         requestFocusInWindow();
     }
 
-    /**
-     * Mendaftarkan satu keybinding pada level window.
-     */
-    private void bindKey(String actionKey, int keyCode, boolean onKeyRelease) {
+    private void bindKey(String actionKey, int keyCode) {
         InputMap inputMap = getInputMap(WHEN_IN_FOCUSED_WINDOW);
         ActionMap actionMap = getActionMap();
 
-        inputMap.put(KeyStroke.getKeyStroke(keyCode, 0, onKeyRelease), actionKey);
+        inputMap.put(KeyStroke.getKeyStroke(keyCode, 0, false), actionKey);
         actionMap.put(actionKey, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 if (presenter != null && isShowing()) {
-                    if (onKeyRelease) {
-                        presenter.handleKeyReleased(keyCode);
-                    } else {
-                        presenter.handleKeyPressed(keyCode);
-                    }
+                    presenter.handleKeyPressed(keyCode);
                 }
             }
         });
     }
 
-    // Getter presenter pengendali permainan
-    public GameContract.Presenter getPresenter() {
-        return presenter;
-    }
-
-    // Setter presenter pengendali permainan
     @Override
     public void setPresenter(GameContract.Presenter presenter) {
         this.presenter = presenter;
@@ -355,20 +296,6 @@ public class GamePanel extends JPanel implements GameView {
         if (presenter != null && presenter.getModel() != null) {
             TiledMap map = presenter.getModel();
             setPreferredSize(new Dimension(map.getScreenWidth(), map.getScreenHeight()));
-        }
-    }
-
-    // Getter peta permainan TiledMap
-    public TiledMap getTiledMap() {
-        return tiledMap;
-    }
-
-    // Setter peta permainan TiledMap
-    public void setTiledMap(TiledMap tiledMap) {
-        this.tiledMap = tiledMap;
-        this.mapRenderer = null;
-        if (tiledMap != null) {
-            setPreferredSize(new Dimension(tiledMap.getScreenWidth(), tiledMap.getScreenHeight()));
         }
     }
 
@@ -395,13 +322,11 @@ public class GamePanel extends JPanel implements GameView {
         }
 
         Graphics2D g2d = (Graphics2D) g;
-        Character character = (presenter != null) ? presenter.getCharacter() : null;
-        List<Character> npcs = (presenter != null) ? presenter.getNpcs() : Collections.emptyList();
         List<VisualEffect> effects = (presenter != null) ? presenter.getEffects() : Collections.emptyList();
         List<Sheep> sheep = (presenter != null) ? presenter.getSheep() : Collections.emptyList();
         List<Unit> units = (presenter != null) ? presenter.getUnits() : Collections.emptyList();
 
-        mapRenderer.draw(g2d, character, npcs, effects, sheep, units);
+        mapRenderer.draw(g2d, units, sheep, effects);
 
         if (presenter != null) {
             boolean paused = presenter.isPaused();

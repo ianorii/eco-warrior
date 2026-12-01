@@ -3,39 +3,28 @@ Project    : Eco Warrior
 Filename   : GameContract.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Kontrak komunikasi MVP untuk halaman permainan (Gameplay),
-             mendefinisikan interface View dan Presenter agar rendering dan
-             logika permainan sepenuhnya terpisah.
+Description: Kontrak MVP antara halaman permainan (GamePanel) dan GamePresenter.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package presenter;
 
-import java.util.List;
-
-import model.Character;
 import model.Sheep;
 import model.SpawnButtonState;
 import model.TiledMap;
 import model.Unit;
 import model.VisualEffect;
 
+import java.util.List;
+
 public interface GameContract {
 
-    /**
-     * Kontrak View permainan yang menerima pembaruan render dari Presenter.
-     */
     interface View {
         void setPresenter(Presenter presenter);
         void refresh();
     }
 
-    /**
-     * Kontrak Presenter permainan yang menangani input dan menyediakan state untuk dirender View.
-     */
     interface Presenter {
         void handleKeyPressed(int keyCode);
-        void handleKeyReleased(int keyCode);
-        void handleMouseClicked(int mouseX, int mouseY);
         void handleTileTap(int tileCol, int tileRow);
         void onViewShown();
         void restartGame();
@@ -45,10 +34,7 @@ public interface GameContract {
         boolean onSpawnMonkClicked();
 
         TiledMap getModel();
-        Character getCharacter();
-        List<Character> getNpcs();
         List<VisualEffect> getEffects();
-
         List<Unit> getUnits();
         List<Sheep> getSheep();
         int getScore();

@@ -52,15 +52,12 @@ public class EnemyAI {
                 unit.setCooldownTimerMs(unit.getCooldownTimerMs() - deltaMs);
             }
 
-            // 1. Validasi target aktif agar tidak mengejar unit mati atau domba yang sudah hilang/sembuh
             validateUnitTarget(unit);
 
-            // 2. Pengambilan keputusan jika unit sedang IDLE
             if (unit.isIdle()) {
                 assignIdleDecision(unit, state, pathfinder, tw, th, warriorRange);
             }
 
-            // 3. Eksekusi state machine unit
             UnitState unitState = unit.getUnitState();
             if (unitState == UnitState.MOVE_TO_TARGET) {
                 handleMoveState(unit, allUnits, pathfinder, tw, th, moveSpeed,

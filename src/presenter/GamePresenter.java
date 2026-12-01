@@ -3,14 +3,12 @@ Project    : Eco Warrior
 Filename   : GamePresenter.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Presenter utama (koordinator) yang menjalankan game loop dan
-             menghubungkan GameView dengan model peta serta modul-modul logika
-             (CollisionManager, PlayerController, NpcController, EffectManager).
+Description: Presenter utama yang menjalankan game loop 10 FPS serta mengorkestrasi
+             AI musuh, input tap pemain, spawner, combat, skor, dan status jeda.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package presenter;
 
-import model.Character;
 import model.Faction;
 import model.GameConfig;
 import model.GameState;
@@ -32,8 +30,8 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 public class GamePresenter implements GameContract.Presenter {
-    private static final int ANIM_FPS = 10;                     // Animasi berjalan 10 FPS
-    private static final long ANIM_PERIOD_MS = 1000 / ANIM_FPS; // Periode per tick (100 ms)
+    private static final int ANIM_FPS = 10;
+    private static final long ANIM_PERIOD_MS = 1000 / ANIM_FPS;
 
     private static final int[][] WANDER_DIRS = {
         { 0, -1}, { 0, 1}, {-1, 0}, { 1, 0},
@@ -41,120 +39,46 @@ public class GamePresenter implements GameContract.Presenter {
     };
 
     private GameContract.View view;
-    private TiledMap model;
+    private final TiledMap model;
 
-    // Modul mode klasik / sandbox (dipertahankan untuk kompatibilitas)
-    private final boolean rtsMode;
-    private final NpcController npcController;
-    private final EffectManager effectManager;
-    private final CollisionManager collisionManager;
-    private final CombatManager combatManager;
-    private final Pathfinder pathfinder;
-    private final PlayerController playerController;
-
-    // Modul mode RTS Castle vs Pemukiman
-    private final GameState gameState;
+    private final GameState gameState = new GameState();
+    private final EffectManager effectManager = new EffectManager();
     private final PathfindingService pathfindingService;
-    private final ScoreService scoreService;
-    private final Spawner spawner;
-    private final CombatResolver combatResolver;
-    private final EnemyAI enemyAI;
-    private final InputResolver inputResolver;
+    private final ScoreService scoreService = new ScoreService();
+    private final Spawner spawner = new Spawner();
+    private final CombatResolver combatResolver = new CombatResolver();
+    private final EnemyAI enemyAI = new EnemyAI();
+    private final InputResolver inputResolver = new InputResolver();
     private final Random wanderRandom = new Random();
-    private boolean sessionStarted = false;
 
+    private boolean sessionStarted = false;
     private ScheduledExecutorService animScheduler;
     private ScheduledFuture<?> animTask;
 
     /**
-     * Constructor RTS utama (Castle vs Pemukiman): memulai simulasi RTS penuh
-     * saat halaman game mulai tampil (onViewShown / startRtsSession).
-     *
-     * @param view  view halaman permainan (kontrak GameContract.View)
-     * @param model objek peta permainan TiledMap
+     * Menyiapkan seluruh service RTS, entitas awal arena, dan loop permainan.
      */
     public GamePresenter(GameContract.View view, TiledMap model) {
         this.view = view;
         this.model = model;
-        this.rtsMode = true;
-
-        this.npcController = new NpcController();
-        this.effectManager = new EffectManager();
-        this.collisionManager = new CollisionManager(model, null, this.npcController);
-        this.combatManager = new CombatManager();
-        this.pathfinder = new Pathfinder(model, this.collisionManager);
-        this.playerController = new PlayerController(null, model, this.collisionManager, this.combatManager, this.npcController, this.effectManager);
-
-        this.gameState = new GameState();
         this.pathfindingService = new PathfindingService(model);
-        this.scoreService = new ScoreService();
-        this.spawner = new Spawner();
-        this.combatResolver = new CombatResolver();
-        this.enemyAI = new EnemyAI();
-        this.inputResolver = new InputResolver();
-
         this.spawner.spawnInitialEntities(this.gameState, model);
 
         if (view != null) {
             view.setPresenter(this);
         }
-
         initAnimation();
     }
 
-    /**
-     * Constructor dengan karakter kustom (mode sandbox kompatibilitas untuk Character/Warrior/Archer/Monk).
-     *
-     * @param view      view halaman permainan (kontrak GameContract.View)
-     * @param model     objek peta permainan TiledMap
-     * @param character objek model karakter pemain
-     */
-    public GamePresenter(GameContract.View view, TiledMap model, Character character) {
-        this.view = view;
-        this.model = model;
-        this.rtsMode = false;
-        this.sessionStarted = true;
-
-        Character player = (character != null) ? character : new Character(320, 260);
-        this.npcController = new NpcController();
-        this.effectManager = new EffectManager();
-        this.collisionManager = new CollisionManager(model, player, this.npcController);
-        this.combatManager = new CombatManager();
-        this.pathfinder = new Pathfinder(model, this.collisionManager);
-        this.npcController.setNavigationDependencies(model, this.collisionManager, this.pathfinder);
-        this.playerController = new PlayerController(player, model, this.collisionManager, this.combatManager, this.npcController, this.effectManager);
-
-        this.gameState = new GameState();
-        this.pathfindingService = new PathfindingService(model);
-        this.scoreService = new ScoreService();
-        this.spawner = new Spawner();
-        this.combatResolver = new CombatResolver();
-        this.enemyAI = new EnemyAI();
-        this.inputResolver = new InputResolver();
-
-        if (view != null) {
-            view.setPresenter(this);
-        }
-
-        initAnimation();
-    }
-
-    /**
-     * Menyiapkan penjadwal animasi untuk memutakhirkan game loop secara berkala.
-     */
     private void initAnimation() {
         animScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "game-animation");
             thread.setDaemon(true);
             return thread;
         });
-
         startAnimation();
     }
 
-    /**
-     * Satu siklus game loop : perbarui mode RTS (atau sandbox kompatibilitas) lalu refresh view.
-     */
     private void tick() {
         if (gameState.isPaused()) {
             return;
@@ -165,27 +89,19 @@ public class GamePresenter implements GameContract.Presenter {
             model.updateAnimation();
         }
 
-        if (rtsMode) {
-            if (sessionStarted && gameState.isRunning()) {
-                scoreService.updateSurvivalScore(gameState, deltaMs);
-                combatResolver.updateProjectiles(gameState, effectManager);
-                combatResolver.updateBurningSheep(gameState, deltaMs);
+        if (sessionStarted && gameState.isRunning()) {
+            scoreService.updateSurvivalScore(gameState, deltaMs);
+            combatResolver.updateProjectiles(gameState, effectManager);
+            combatResolver.updateBurningSheep(gameState, deltaMs);
 
-                // Kondisi kalah: game over tepat ketika tidak ada domba tersisa (jumlah domba = 0)
-                if (gameState.countActiveSheep() == 0) {
-                    gameState.setStatus(GameStatus.GAME_OVER);
-                } else {
-                    updateSheepBehaviorAndAnimations(deltaMs);
-                    enemyAI.updateUnits(gameState, model, pathfindingService, combatResolver, effectManager, scoreService, deltaMs);
-                    spawner.update(gameState, model, deltaMs);
-                    effectManager.update(deltaMs);
-                }
+            if (gameState.countActiveSheep() == 0) {
+                gameState.setStatus(GameStatus.GAME_OVER);
+            } else {
+                updateSheepBehaviorAndAnimations(deltaMs);
+                enemyAI.updateUnits(gameState, model, pathfindingService, combatResolver, effectManager, scoreService, deltaMs);
+                spawner.update(gameState, model, deltaMs);
+                effectManager.update(deltaMs);
             }
-        } else {
-            playerController.update(deltaMs);
-            npcController.update(deltaMs, playerController.getCharacter());
-            combatManager.updateProjectiles(effectManager, model, npcController.getNpcs());
-            effectManager.update(deltaMs);
         }
 
         if (view != null) {
@@ -193,10 +109,6 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
-    /**
-     * Memperbarui gerakan santai (wander) domba Normal, pergerakan domba Burning
-     * mendekati Monk terdekat, dan frame animasi seluruh domba.
-     */
     private void updateSheepBehaviorAndAnimations(int deltaMs) {
         if (model == null) return;
 
@@ -230,9 +142,6 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
-    /**
-     * Menggerakkan domba yang sedang terbakar mendekati unit Monk player terdekat.
-     */
     private void moveBurningSheepTowardNearestMonk(Sheep sheep, int tw, int th, int speedPx) {
         Unit nearestMonk = findNearestPlayerMonk(sheep, tw, th);
         if (nearestMonk == null) {
@@ -243,10 +152,7 @@ public class GamePresenter implements GameContract.Presenter {
 
         int monkCol = nearestMonk.getTileCol(tw);
         int monkRow = nearestMonk.getTileRow(th);
-        int sheepCol = sheep.getTileCol();
-        int sheepRow = sheep.getTileRow();
-
-        if (pathfindingService.isWithinActionRange(sheepCol, sheepRow, monkCol, monkRow, 1)) {
+        if (pathfindingService.isWithinActionRange(sheep.getTileCol(), sheep.getTileRow(), monkCol, monkRow, 1)) {
             sheep.clearPath();
             sheep.setAnim(Sheep.Anim.IDLE);
             return;
@@ -256,8 +162,7 @@ public class GamePresenter implements GameContract.Presenter {
                 || sheep.getWaypointIdx() >= sheep.getPath().size()
                 || sheep.getGoalCol() != monkCol
                 || sheep.getGoalRow() != monkRow) {
-            List<int[]> path = pathfindingService.findPathToRangeForSheep(sheep, monkCol, monkRow, 1);
-            sheep.setPath(path);
+            sheep.setPath(pathfindingService.findPathToRangeForSheep(sheep, monkCol, monkRow, 1));
             sheep.setWaypointIdx(0);
             sheep.setGoalCol(monkCol);
             sheep.setGoalRow(monkRow);
@@ -299,6 +204,7 @@ public class GamePresenter implements GameContract.Presenter {
             }
             if (!isTileOccupiedByAnySheepOrUnit(nc, nr, sheep, tw, th)) {
                 sheep.setMoveTarget(nc, nr);
+                sheep.setFacingLeft(d[0] < 0);
                 sheep.setAnim(Sheep.Anim.MOVE);
                 return;
             }
@@ -348,30 +254,19 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
-    /**
-     * Memulai timer animasi jika belum berjalan.
-     */
     public void startAnimation() {
         if (animScheduler == null || (animTask != null && !animTask.isDone())) {
             return;
         }
-
-        animTask = animScheduler.scheduleAtFixedRate(
-            this::tick, 0, ANIM_PERIOD_MS, TimeUnit.MILLISECONDS
-        );
+        animTask = animScheduler.scheduleAtFixedRate(this::tick, 0, ANIM_PERIOD_MS, TimeUnit.MILLISECONDS);
     }
 
-    /**
-     * Menghentikan timer animasi (misalnya saat jeda atau keluar permainan).
-     */
     public void stopAnimation() {
         if (animTask != null) {
             animTask.cancel(false);
             animTask = null;
         }
     }
-
-    // --- Delegasi Input & Pergerakan Pemain ---
 
     @Override
     public void handleKeyPressed(int keyCode) {
@@ -382,67 +277,26 @@ public class GamePresenter implements GameContract.Presenter {
         if (gameState.isPaused()) {
             return;
         }
-        if (rtsMode) {
-            if (keyCode == KeyEvent.VK_1 || keyCode == KeyEvent.VK_NUMPAD1) {
-                onSpawnWarriorClicked();
-                return;
-            }
-            if (keyCode == KeyEvent.VK_2 || keyCode == KeyEvent.VK_NUMPAD2) {
-                onSpawnMonkClicked();
-                return;
-            }
-        }
-        playerController.handleKeyPressed(keyCode);
-    }
-
-    @Override
-    public void handleKeyReleased(int keyCode) {
-        if (gameState.isPaused()) {
-            return;
-        }
-        if (playerController.handleKeyReleased(keyCode) && view != null) {
-            view.refresh();
+        if (keyCode == KeyEvent.VK_1 || keyCode == KeyEvent.VK_NUMPAD1) {
+            onSpawnWarriorClicked();
+        } else if (keyCode == KeyEvent.VK_2 || keyCode == KeyEvent.VK_NUMPAD2) {
+            onSpawnMonkClicked();
         }
     }
 
-    /**
-     * Menangani klik mouse pada layar permainan (diteruskan ke tap tile di mode RTS).
-     *
-     * @param mouseX koordinat X klik mouse (piksel)
-     * @param mouseY koordinat Y klik mouse (piksel)
-     */
-    @Override
-    public void handleMouseClicked(int mouseX, int mouseY) {
-        if (rtsMode) {
-            if (model == null) return;
-            int tw = (model.getTileWidth() > 0) ? model.getTileWidth() : 32;
-            int th = (model.getTileHeight() > 0) ? model.getTileHeight() : 32;
-            handleTileTap(Math.floorDiv(mouseX, tw), Math.floorDiv(mouseY, th));
-        } else {
-            npcController.moveMonkToPixel(mouseX, mouseY);
-        }
-    }
-
-    /**
-     * Menangani input tap koordinat tile dari View ke InputResolver.
-     */
     @Override
     public void handleTileTap(int tileCol, int tileRow) {
-        if (!rtsMode || !sessionStarted || !gameState.isRunning()) {
+        if (!sessionStarted || !gameState.isRunning()) {
             return;
         }
-        boolean accepted = inputResolver.resolveTileTap(tileCol, tileRow, gameState, model, pathfindingService);
-        if (accepted && view != null) {
+        if (inputResolver.resolveTileTap(tileCol, tileRow, gameState, model, pathfindingService) && view != null) {
             view.refresh();
         }
     }
 
-    /**
-     * Dipanggil View ketika panel game mulai tampil di layar agar simulasi RTS mulai berjalan.
-     */
     @Override
     public void onViewShown() {
-        if (rtsMode && !sessionStarted) {
+        if (!sessionStarted) {
             sessionStarted = true;
             if (view != null) {
                 view.refresh();
@@ -450,17 +304,12 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
-    /**
-     * Mengulang sesi permainan RTS dari awal setelah Game Over atau saat restart manual.
-     */
     @Override
     public void restartGame() {
         effectManager.clear();
         gameState.reset();
-        if (rtsMode) {
-            spawner.spawnInitialEntities(gameState, model);
-            sessionStarted = true;
-        }
+        spawner.spawnInitialEntities(gameState, model);
+        sessionStarted = true;
         if (view != null) {
             view.refresh();
         }
@@ -477,7 +326,7 @@ public class GamePresenter implements GameContract.Presenter {
     }
 
     private boolean handleManualSpawn(UnitRole role) {
-        if (!rtsMode || !sessionStarted || !gameState.isRunning()) {
+        if (!sessionStarted || !gameState.isRunning()) {
             return false;
         }
         boolean spawned = spawner.requestManualPlayerSpawn(gameState, model, role);
@@ -487,25 +336,15 @@ public class GamePresenter implements GameContract.Presenter {
         return spawned;
     }
 
-    /**
-     * Mengubah status jeda permainan (berjalan <-> dijeda).
-     */
     @Override
     public void togglePause() {
         if (isGameOver()) return;
-        if (gameState.isPaused()) {
-            gameState.setStatus(GameStatus.RUNNING);
-        } else if (gameState.isRunning()) {
-            gameState.setStatus(GameStatus.PAUSED);
-        }
+        gameState.setStatus(gameState.isPaused() ? GameStatus.RUNNING : GameStatus.PAUSED);
         if (view != null) {
             view.refresh();
         }
     }
 
-    /**
-     * Melanjutkan kembali permainan yang sedang dijeda.
-     */
     @Override
     public void resumeGame() {
         if (gameState.isPaused()) {
@@ -516,238 +355,56 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
-    public void moveCharacter(int dx, int dy) {
-        Character c = playerController.getCharacter();
-        if (c != null) {
-            c.move(dx, dy);
-            if (view != null) {
-                view.refresh();
-            }
-        }
-    }
-
-    public void setCharacterAnimation(Character.Animation animation) {
-        Character c = playerController.getCharacter();
-        if (c != null) {
-            c.setAnimation(animation);
-            if (view != null) {
-                view.refresh();
-            }
-        }
-    }
-
-    // --- Akses Model & View ---
+    public GameContract.View getView() { return view; }
+    public void setView(GameContract.View view) { this.view = view; }
 
     @Override
-    public TiledMap getModel() {
-        return model;
-    }
-
-    public void setModel(TiledMap model) {
-        this.model = model;
-        this.collisionManager.setModel(model);
-        this.pathfinder.setModel(model);
-        this.npcController.setModel(model);
-        this.playerController.setModel(model);
-    }
+    public TiledMap getModel() { return model; }
 
     @Override
-    public Character getCharacter() {
-        return playerController.getCharacter();
-    }
-
-    public void setCharacter(Character character) {
-        this.playerController.setCharacter(character);
-        this.collisionManager.setPlayer(this.playerController.getCharacter());
-    }
-
-    public GameContract.View getView() {
-        return view;
-    }
-
-    public void setView(GameContract.View view) {
-        this.view = view;
-    }
-
-    // --- Akses Modul NPC & Efek Visual ---
-
-    public void addNpc(Character npc) {
-        npcController.addNpc(npc);
-    }
-
-    public void removeNpc(Character npc) {
-        npcController.removeNpc(npc);
-    }
+    public List<VisualEffect> getEffects() { return effectManager.getEffects(); }
 
     @Override
-    public List<Character> getNpcs() {
-        return npcController.getNpcs();
-    }
-
-    public void addEffect(VisualEffect effect) {
-        effectManager.addEffect(effect);
-    }
-
-    public void removeEffect(VisualEffect effect) {
-        effectManager.removeEffect(effect);
-    }
+    public List<Unit> getUnits() { return Collections.unmodifiableList(gameState.getUnits()); }
 
     @Override
-    public List<VisualEffect> getEffects() {
-        return effectManager.getEffects();
-    }
-
-    // --- Akses State RTS untuk View (Kontrak GameContract.Presenter) ---
+    public List<Sheep> getSheep() { return Collections.unmodifiableList(gameState.getSheepList()); }
 
     @Override
-    public List<Unit> getUnits() {
-        return rtsMode ? Collections.unmodifiableList(gameState.getUnits()) : Collections.emptyList();
-    }
+    public int getScore() { return gameState.getScore(); }
 
     @Override
-    public List<Sheep> getSheep() {
-        return rtsMode ? Collections.unmodifiableList(gameState.getSheepList()) : Collections.emptyList();
-    }
+    public int getActiveSheepCount() { return gameState.countActiveSheep(); }
 
     @Override
-    public int getScore() {
-        return gameState.getScore();
-    }
+    public int getBurningSheepCount() { return gameState.countBurningSheep(); }
 
     @Override
-    public int getActiveSheepCount() {
-        return gameState.countActiveSheep();
-    }
+    public int getEnemyCount() { return gameState.countUnitsByFaction(Faction.ENEMY); }
 
     @Override
-    public int getBurningSheepCount() {
-        return gameState.countBurningSheep();
-    }
+    public int getPlayerUnitCount() { return gameState.countUnitsByFaction(Faction.PLAYER); }
 
     @Override
-    public int getEnemyCount() {
-        return gameState.countUnitsByFaction(Faction.ENEMY);
-    }
+    public int getPlayerMaxCount() { return spawner.getPlayerMaxCount(); }
 
     @Override
-    public int getPlayerUnitCount() {
-        return gameState.countUnitsByFaction(Faction.PLAYER);
-    }
+    public SpawnButtonState getWarriorSpawnState() { return gameState.getWarriorSpawnState(); }
 
     @Override
-    public int getPlayerMaxCount() {
-        return spawner.getPlayerMaxCount();
-    }
+    public SpawnButtonState getMonkSpawnState() { return gameState.getMonkSpawnState(); }
 
     @Override
-    public SpawnButtonState getWarriorSpawnState() {
-        return gameState.getWarriorSpawnState();
-    }
+    public boolean isPaused() { return gameState.isPaused() && !isGameOver(); }
 
     @Override
-    public SpawnButtonState getMonkSpawnState() {
-        return gameState.getMonkSpawnState();
-    }
+    public boolean isGameOver() { return gameState.isGameOver(); }
 
-    @Override
-    public boolean isPaused() {
-        return gameState.isPaused() && !isGameOver();
-    }
-
-    @Override
-    public boolean isGameOver() {
-        return rtsMode && gameState.isGameOver();
-    }
-
-    public GameState getGameState() {
-        return gameState;
-    }
-
-    public PathfindingService getPathfindingService() {
-        return pathfindingService;
-    }
-
-    public Spawner getSpawner() {
-        return spawner;
-    }
-
-    public CombatResolver getCombatResolver() {
-        return combatResolver;
-    }
-
-    public EnemyAI getEnemyAI() {
-        return enemyAI;
-    }
-
-    public InputResolver getInputResolver() {
-        return inputResolver;
-    }
-
-    public ScoreService getScoreService() {
-        return scoreService;
-    }
-
-    // --- Delegasi Validasi Okupansi & Walkability ---
-
-    public boolean isTileOccupied(int col, int row) {
-        return collisionManager.isTileOccupied(col, row);
-    }
-
-    public boolean isTileOccupiedByOther(int col, int row, Character self) {
-        return collisionManager.isTileOccupiedByOther(col, row, self);
-    }
-
-    public boolean isTileWalkable(int col, int row) {
-        return collisionManager.isTileWalkable(col, row);
-    }
-
-    public boolean isTileWalkableFor(int col, int row, Character self) {
-        return collisionManager.isTileWalkableFor(col, row, self);
-    }
-
-    public boolean isCharacterPositionOccupiedByOther(Character mover, int posX, int posY) {
-        return collisionManager.isCharacterPositionOccupiedByOther(mover, posX, posY);
-    }
-
-    public boolean isCharacterMoveAllowedFor(Character mover, int nextX, int nextY, int moverRegion) {
-        return collisionManager.isCharacterMoveAllowedFor(mover, nextX, nextY, moverRegion);
-    }
-
-    public int getActiveRegion() {
-        return playerController.getActiveRegion();
-    }
-
-    public void setActiveRegion(int activeRegion) {
-        playerController.setActiveRegion(activeRegion);
-    }
-
-    public boolean isAttacking() {
-        return playerController.isAttacking();
-    }
-
-    // --- Getter Modul Presenter (untuk akses langsung jika dibutuhkan) ---
-
-    public CollisionManager getCollisionManager() {
-        return collisionManager;
-    }
-
-    public PlayerController getPlayerController() {
-        return playerController;
-    }
-
-    public NpcController getNpcController() {
-        return npcController;
-    }
-
-    public EffectManager getEffectManager() {
-        return effectManager;
-    }
-
-    public CombatManager getCombatManager() {
-        return combatManager;
-    }
-
-    public Pathfinder getPathfinder() {
-        return pathfinder;
-    }
+    public GameState getGameState() { return gameState; }
+    public PathfindingService getPathfindingService() { return pathfindingService; }
+    public Spawner getSpawner() { return spawner; }
+    public CombatResolver getCombatResolver() { return combatResolver; }
+    public EnemyAI getEnemyAI() { return enemyAI; }
+    public EffectManager getEffectManager() { return effectManager; }
+    public ScoreService getScoreService() { return scoreService; }
 }

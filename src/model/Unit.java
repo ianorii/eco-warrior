@@ -3,9 +3,9 @@ Project    : Eco Warrior
 Filename   : Unit.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Model unit RTS permainan (Enemy Archer/Warrior dari Castle dan
+Description: Model unit RTS permainan (Enemy TNT/Torch dari Castle dan
              Player Warrior/Monk dari Pemukiman). Mewarisi Character agar
-             kompatibel dengan MapRenderer, Pathfinder, dan CollisionManager.
+             kompatibel dengan MapRenderer dan A* PathfindingService.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package model;
@@ -62,17 +62,17 @@ public class Unit extends Character {
         actions.clear();
         if (role == UnitRole.ARCHER) {
             // Enemy penyerang domba: TNT Purple (grid 7 kolom x 3 baris, 192x192 -> render 96x96)
-            String tntPath = GameConfig.get("game.tnt", GameConfig.get("game.archerIdle"));
+            String tntPath = GameConfig.get("game.tnt");
             addAction(new Action("IDLE", 6, 100, true, tntPath, 7, 3, 0, 96));
-            addAction(new Action("RUN", 6, 100, true, GameConfig.get("game.archerRun", tntPath), 7, 3, 1, 96));
-            addAction(new Action("SHOOT", 7, 100, false, GameConfig.get("game.archerShoot", tntPath), 7, 3, 2, 96));
+            addAction(new Action("RUN", 6, 100, true, tntPath, 7, 3, 1, 96));
+            addAction(new Action("SHOOT", 7, 100, false, tntPath, 7, 3, 2, 96));
         } else if (role == UnitRole.WARRIOR && faction == Faction.ENEMY) {
             // Enemy penyerang player: Torch Red (grid 7 kolom x 5 baris, 192x192 -> render 96x96)
-            String torchPath = GameConfig.get("game.torch", GameConfig.get("game.warriorEnemyIdle"));
+            String torchPath = GameConfig.get("game.torch");
             addAction(new Action("IDLE", 7, 100, true, torchPath, 7, 5, 0, 96));
-            addAction(new Action("RUN", 6, 100, true, GameConfig.get("game.warriorEnemyRun", torchPath), 7, 5, 1, 96));
-            addAction(new Action("ATTACK1", 6, 100, false, GameConfig.get("game.warriorEnemyAttack1", torchPath), 7, 5, 2, 96));
-            addAction(new Action("ATTACK2", 6, 100, false, GameConfig.get("game.warriorEnemyAttack2", torchPath), 7, 5, 2, 96));
+            addAction(new Action("RUN", 6, 100, true, torchPath, 7, 5, 1, 96));
+            addAction(new Action("ATTACK1", 6, 100, false, torchPath, 7, 5, 2, 96));
+            addAction(new Action("ATTACK2", 6, 100, false, torchPath, 7, 5, 2, 96));
         } else if (role == UnitRole.WARRIOR) {
             addAction(new Action("IDLE", 8, 100, true, GameConfig.get("game.warriorIdle")));
             addAction(new Action("RUN", 6, 100, true, GameConfig.get("game.warriorRun")));

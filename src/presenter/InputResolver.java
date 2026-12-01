@@ -43,7 +43,6 @@ public class InputResolver {
         int th = (map.getTileHeight() > 0) ? map.getTileHeight() : 32;
         boolean allowReassignBusy = GameConfig.getBoolean("rts.input.reassignBusyUnit", false);
 
-        // 1. Cek tap domba Burning terlebih dahulu
         Sheep burningSheep = findBurningSheepAtTile(tileCol, tileRow, state.getSheepList());
         if (burningSheep != null) {
             int healRange = GameConfig.getInt("rts.unit.monkRangeTiles", 1);
@@ -55,27 +54,27 @@ public class InputResolver {
             if (monk == null) {
                 return false;
             }
-            commandMonkHeal(monk, burningSheep, state.getUnits(), pathfinder, tw, th, healRange);
+            assignMoveOrder(monk, null, burningSheep, burningSheep.getTileCol(), burningSheep.getTileRow(),
+                healRange, state.getUnits(), pathfinder, tw, th);
             return true;
         }
 
-        // 2. Cek tap character musuh
         Unit enemy = findEnemyUnitAtTile(tileCol, tileRow, state.getUnits(), tw, th);
         if (enemy != null) {
             int warriorRange = GameConfig.getInt("rts.unit.warriorRangeTiles", 1);
+            int ec = enemy.getTileCol(tw);
+            int er = enemy.getTileRow(th);
             Unit warrior = findBestPlayerUnit(
-                state.getUnits(), UnitRole.WARRIOR,
-                enemy.getTileCol(tw), enemy.getTileRow(th),
+                state.getUnits(), UnitRole.WARRIOR, ec, er,
                 warriorRange, allowReassignBusy, pathfinder, tw, th
             );
             if (warrior == null) {
                 return false;
             }
-            commandWarriorAttack(warrior, enemy, state.getUnits(), pathfinder, tw, th, warriorRange);
+            assignMoveOrder(warrior, enemy, null, ec, er, warriorRange, state.getUnits(), pathfinder, tw, th);
             return true;
         }
 
-        // 3. Tap tile lain diabaikan
         return false;
     }
 
@@ -142,29 +141,16 @@ public class InputResolver {
         return best;
     }
 
-    private void commandMonkHeal(Unit monk, Sheep sheep, List<Unit> units, PathfindingService pathfinder,
-                                 int tw, int th, int range) {
-        monk.clearNavigation();
-        monk.setTargetUnit(null);
-        monk.setTargetSheep(sheep);
-        monk.setGoalCol(sheep.getTileCol());
-        monk.setGoalRow(sheep.getTileRow());
-        monk.setPath(pathfinder.findPathToRange(monk, monk.getTileCol(tw), monk.getTileRow(th),
-            sheep.getTileCol(), sheep.getTileRow(), range, units));
-        monk.setUnitState(UnitState.MOVE_TO_TARGET);
-    }
-
-    private void commandWarriorAttack(Unit warrior, Unit enemy, List<Unit> units, PathfindingService pathfinder,
-                                      int tw, int th, int range) {
-        warrior.clearNavigation();
-        warrior.setTargetSheep(null);
-        warrior.setTargetUnit(enemy);
-        int ec = enemy.getTileCol(tw);
-        int er = enemy.getTileRow(th);
-        warrior.setGoalCol(ec);
-        warrior.setGoalRow(er);
-        warrior.setPath(pathfinder.findPathToRange(warrior, warrior.getTileCol(tw), warrior.getTileRow(th),
-            ec, er, range, units));
-        warrior.setUnitState(UnitState.MOVE_TO_TARGET);
+    private void assignMoveOrder(Unit unit, Unit targetUnit, Sheep targetSheep,
+                                 int goalCol, int goalRow, int range,
+                                 List<Unit> units, PathfindingService pathfinder, int tw, int th) {
+        unit.clearNavigation();
+        unit.setTargetUnit(targetUnit);
+        unit.setTargetSheep(targetSheep);
+        unit.setGoalCol(goalCol);
+        unit.setGoalRow(goalRow);
+        unit.setPath(pathfinder.findPathToRange(unit, unit.getTileCol(tw), unit.getTileRow(th),
+            goalCol, goalRow, range, units));
+        unit.setUnitState(UnitState.MOVE_TO_TARGET);
     }
 }
