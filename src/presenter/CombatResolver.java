@@ -85,14 +85,16 @@ public class CombatResolver {
             return;
         }
 
-        // Unit Warrior (Player maupun Enemy): 3 hit untuk membunuh target, wajib berada di layer yang sama
+        // Unit Warrior (Player maupun Enemy): 3 hit untuk membunuh target pada layer & jarak piksel melee yang valid
         Unit target = actor.getTargetUnit();
         if (target != null && target.isAlive() && target.getFaction() != actor.getFaction()
                 && isSameLayer(map, actor.getTileCol(tw), actor.getTileRow(th), target.getTileCol(tw), target.getTileRow(th))) {
             int dist = chebyshev(actor.getTileCol(tw), actor.getTileRow(th),
                 target.getTileCol(tw), target.getTileRow(th));
             int range = GameConfig.getInt("rts.unit.warriorRangeTiles", 1);
-            if (dist <= range) {
+            int meleeReachPx = GameConfig.getInt("rts.unit.meleeReachPx", 40);
+            double footDistPx = Math.hypot(actor.getX() - target.getX(), actor.getY() - target.getY());
+            if (dist <= range && footDistPx <= meleeReachPx) {
                 int damage = GameConfig.getInt("rts.unit.damagePerHit", 1);
                 int blinkMs = GameConfig.getInt("rts.combat.hitBlinkMs", DEFAULT_HIT_BLINK_MS);
                 target.takeDamage(damage);

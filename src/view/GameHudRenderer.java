@@ -405,9 +405,9 @@ public class GameHudRenderer {
     }
 
     /**
-     * Menggambar layar Game Over beserta pita merah dan kotak skor akhir berangka FontSet.
+     * Menggambar layar Game Over beserta pita merah, alasan kekalahan, dan skor akhir.
      */
-    public void drawGameOverOverlay(Graphics2D g2d, int panelW, int panelH, int finalScore) {
+    public void drawGameOverOverlay(Graphics2D g2d, int panelW, int panelH, int finalScore, String reason) {
         Graphics2D og = (Graphics2D) g2d.create();
         og.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
@@ -447,7 +447,7 @@ public class GameHudRenderer {
 
         og.setFont(new Font("Monospaced", Font.PLAIN, 14));
         og.setColor(LABEL_CREAM);
-        String sub = "Semua domba telah habis!";
+        String sub = (reason != null && !reason.isBlank()) ? reason : "Semua domba telah habis!";
         FontMetrics subFm = og.getFontMetrics();
         og.drawString(sub, (panelW - subFm.stringWidth(sub)) / 2, cy + 72);
 

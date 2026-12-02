@@ -87,13 +87,21 @@ public class Spawner {
             return;
         }
 
-        int sheepInterval = GameConfig.getInt("rts.sheep.spawnIntervalMs", 8000);
+        // 1. Spawn Domba berkala (tertahan saat ada domba terbakar + jeda beberapa detik setelahnya)
+        int sheepInterval = GameConfig.getInt("rts.sheep.spawnIntervalMs", 15000);
+        int burnSpawnDelay = Math.max(0, GameConfig.getInt("rts.sheep.burnSpawnDelayMs", 5000));
         int maxSheep = GameConfig.getInt("rts.sheep.maxSheep", 8);
-        state.setSheepSpawnTimerMs(state.getSheepSpawnTimerMs() + deltaMs);
-        if (state.getSheepSpawnTimerMs() >= sheepInterval) {
-            state.setSheepSpawnTimerMs(0);
-            if (state.countActiveSheep() < maxSheep) {
-                spawnSheep(state, map);
+        if (state.countBurningSheep() > 0) {
+            state.setSheepBurnSpawnDelayMs(burnSpawnDelay);
+        } else if (state.getSheepBurnSpawnDelayMs() > 0) {
+            state.setSheepBurnSpawnDelayMs(Math.max(0, state.getSheepBurnSpawnDelayMs() - deltaMs));
+        } else {
+            state.setSheepSpawnTimerMs(state.getSheepSpawnTimerMs() + deltaMs);
+            if (state.getSheepSpawnTimerMs() >= sheepInterval) {
+                state.setSheepSpawnTimerMs(0);
+                if (state.countActiveSheep() < maxSheep) {
+                    spawnSheep(state, map);
+                }
             }
         }
 

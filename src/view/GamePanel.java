@@ -514,7 +514,11 @@ public class GamePanel extends JPanel implements GameView {
      */
     private void drawGameOverOverlay(Graphics2D g2d) {
         if (hudRenderer == null || presenter == null) return;
-        hudRenderer.drawGameOverOverlay(g2d, getWidth(), getHeight(), presenter.getScore());
+        hudRenderer.drawGameOverOverlay(
+            g2d, getWidth(), getHeight(),
+            presenter.getScore(),
+            presenter.getGameOverReason()
+        );
     }
 
     /**

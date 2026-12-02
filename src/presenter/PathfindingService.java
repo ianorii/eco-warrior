@@ -13,6 +13,7 @@ package presenter;
 import model.Sheep;
 import model.TiledMap;
 import model.Unit;
+import model.UnitRole;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -95,6 +96,41 @@ public class PathfindingService {
     }
 
     /**
+     * Jarak piksel Euclidean antara tumpuan kaki kedua unit.
+     */
+    public double getFootDistancePx(Unit a, Unit b) {
+        if (a == null || b == null) return Double.MAX_VALUE;
+        return Math.hypot(a.getX() - b.getX(), a.getY() - b.getY());
+    }
+
+    /**
+     * Mengecek apakah dua unit bersebelahan secara ortogonal (N/S/E/W) di layer yang sama.
+     */
+    public boolean isCardinalAdjacent(int c1, int r1, int c2, int r2) {
+        return isSameLayer(c1, r1, c2, r2) && (Math.abs(c1 - c2) + Math.abs(r1 - r2) == 1);
+    }
+
+    /**
+     * Mengecek apakah penyerang melee berada pada jarak tempur nyata (tile bersebelahan,
+     * satu layer, serta jarak piksel kaki masuk dalam {@code maxReachPx}).
+     */
+    public boolean isWithinMeleeReach(Unit attacker, Unit target, int maxReachPx) {
+        if (attacker == null || target == null || !attacker.isAlive() || !target.isAlive()) {
+            return false;
+        }
+        int tw = getTileWidth();
+        int th = getTileHeight();
+        int ac = attacker.getTileCol(tw);
+        int ar = attacker.getTileRow(th);
+        int tc = target.getTileCol(tw);
+        int tr = target.getTileRow(th);
+        if (!isSameLayer(ac, ar, tc, tr) || chebyshevDistance(ac, ar, tc, tr) > 1) {
+            return false;
+        }
+        return getFootDistancePx(attacker, target) <= maxReachPx;
+    }
+
+    /**
      * Mengecek apakah posisi (c1, r1) memenuhi jarak serang/heal {@code rangeTiles}
      * terhadap (c2, r2) DAN berada pada layer yang sama (tidak terhalang tebing beda elevasi).
      */
@@ -144,16 +180,25 @@ public class PathfindingService {
      * Mencari jalur A* tepat menuju tile (goalCol, goalRow).
      */
     public List<int[]> findPath(Unit mover, int startCol, int startRow, int goalCol, int goalRow, List<Unit> units) {
-        return searchPath(mover, startCol, startRow, goalCol, goalRow, 0, false, units);
+        return searchPath(mover, startCol, startRow, goalCol, goalRow, 0, false, false, units);
     }
 
     /**
      * Mencari jalur A* terdekat menuju tile yang masuk jangkauan {@code rangeTiles}
-     * dari target (targetCol, targetRow) dan tidak menumpuk di atas target.
+     * dari target. Untuk Warrior melee, memprioritaskan tile ortogonal agar benar-benar rapat.
      */
     public List<int[]> findPathToRange(Unit mover, int startCol, int startRow,
                                        int targetCol, int targetRow, int rangeTiles, List<Unit> units) {
-        return searchPath(mover, startCol, startRow, targetCol, targetRow, Math.max(1, rangeTiles), true, units);
+        int range = Math.max(1, rangeTiles);
+        if (mover != null && mover.getRole() == UnitRole.WARRIOR && range <= 1) {
+            if (!isCardinalAdjacent(startCol, startRow, targetCol, targetRow)) {
+                List<int[]> cardinalPath = searchPath(mover, startCol, startRow, targetCol, targetRow, range, true, true, units);
+                if (!cardinalPath.isEmpty()) {
+                    return cardinalPath;
+                }
+            }
+        }
+        return searchPath(mover, startCol, startRow, targetCol, targetRow, range, true, false, units);
     }
 
     /**
@@ -163,7 +208,7 @@ public class PathfindingService {
         if (mover == null || map == null) return Integer.MAX_VALUE;
         int startCol = mover.getTileCol(getTileWidth());
         int startRow = mover.getTileRow(getTileHeight());
-        if (isGoalReached(startCol, startRow, targetCol, targetRow, Math.max(1, rangeTiles), true)) {
+        if (isGoalReached(startCol, startRow, targetCol, targetRow, Math.max(1, rangeTiles), true, false)) {
             return 0;
         }
         List<int[]> path = findPathToRange(mover, startCol, startRow, targetCol, targetRow, rangeTiles, units);
@@ -184,10 +229,10 @@ public class PathfindingService {
             return Collections.emptyList();
         }
         int range = Math.max(1, rangeTiles);
-        if (isGoalReached(startCol, startRow, targetCol, targetRow, range, true)) {
+        if (isGoalReached(startCol, startRow, targetCol, targetRow, range, true, false)) {
             return Collections.emptyList();
         }
-        return searchPathIgnoringUnits(null, startCol, startRow, targetCol, targetRow, range, true);
+        return searchPathIgnoringUnits(null, startCol, startRow, targetCol, targetRow, range, true, false);
     }
 
     /**
@@ -244,7 +289,7 @@ public class PathfindingService {
 
     private List<int[]> searchPath(Unit mover, int startCol, int startRow,
                                    int targetCol, int targetRow, int rangeTiles,
-                                   boolean excludeExactTargetTile, List<Unit> units) {
+                                   boolean excludeExactTargetTile, boolean cardinalOnly, List<Unit> units) {
         if (map == null) return Collections.emptyList();
         int cols = map.getMapWidth();
         int rows = map.getMapHeight();
@@ -252,7 +297,7 @@ public class PathfindingService {
         if (isOutOfBounds(startCol, startRow, cols, rows) || isOutOfBounds(targetCol, targetRow, cols, rows)) {
             return Collections.emptyList();
         }
-        if (isGoalReached(startCol, startRow, targetCol, targetRow, rangeTiles, excludeExactTargetTile)) {
+        if (isGoalReached(startCol, startRow, targetCol, targetRow, rangeTiles, excludeExactTargetTile, cardinalOnly)) {
             return Collections.emptyList();
         }
         if (rangeTiles == 0 && !isTileWalkableFor(targetCol, targetRow, mover, units)) {
@@ -273,7 +318,7 @@ public class PathfindingService {
             Node current = openSet.poll();
             if (closed[current.row][current.col]) continue;
 
-            if (isGoalReached(current.col, current.row, targetCol, targetRow, rangeTiles, excludeExactTargetTile)) {
+            if (isGoalReached(current.col, current.row, targetCol, targetRow, rangeTiles, excludeExactTargetTile, cardinalOnly)) {
                 return reconstructPath(current);
             }
             closed[current.row][current.col] = true;
@@ -296,7 +341,6 @@ public class PathfindingService {
                     continue;
                 }
 
-                // Mencegah memotong sudut dinding/tangga saat melangkah diagonal
                 if (dc != 0 && dr != 0) {
                     int adjColReg = map.getTileRegion(current.col + dc, current.row);
                     int adjRowReg = map.getTileRegion(current.col, current.row + dr);
@@ -317,16 +361,15 @@ public class PathfindingService {
             }
         }
 
-        // Fallback: jika semua tile in-range ditempati unit lain, cari jalur terdekat mengabaikan okupansi dinamis
         if (!unitsEmpty(units)) {
-            return searchPathIgnoringUnits(mover, startCol, startRow, targetCol, targetRow, rangeTiles, excludeExactTargetTile);
+            return searchPathIgnoringUnits(mover, startCol, startRow, targetCol, targetRow, rangeTiles, excludeExactTargetTile, cardinalOnly);
         }
         return Collections.emptyList();
     }
 
     private List<int[]> searchPathIgnoringUnits(Unit mover, int startCol, int startRow,
                                                 int targetCol, int targetRow, int rangeTiles,
-                                                boolean excludeExactTargetTile) {
+                                                boolean excludeExactTargetTile, boolean cardinalOnly) {
         int cols = map.getMapWidth();
         int rows = map.getMapHeight();
         int[][] bestG = new int[rows][cols];
@@ -341,7 +384,7 @@ public class PathfindingService {
         while (!openSet.isEmpty()) {
             Node current = openSet.poll();
             if (closed[current.row][current.col]) continue;
-            if (isGoalReached(current.col, current.row, targetCol, targetRow, rangeTiles, excludeExactTargetTile)) {
+            if (isGoalReached(current.col, current.row, targetCol, targetRow, rangeTiles, excludeExactTargetTile, cardinalOnly)) {
                 return reconstructPath(current);
             }
             closed[current.row][current.col] = true;
@@ -375,14 +418,85 @@ public class PathfindingService {
     }
 
     private boolean isGoalReached(int col, int row, int targetCol, int targetRow,
-                                  int rangeTiles, boolean excludeExactTargetTile) {
+                                  int rangeTiles, boolean excludeExactTargetTile, boolean cardinalOnly) {
         if (rangeTiles <= 0) {
             return col == targetCol && row == targetRow;
+        }
+        if (cardinalOnly) {
+            return isCardinalAdjacent(col, row, targetCol, targetRow);
         }
         if (excludeExactTargetTile) {
             return isWithinActionRange(col, row, targetCol, targetRow, rangeTiles);
         }
         return chebyshevDistance(col, row, targetCol, targetRow) <= rangeTiles && isSameLayer(col, row, targetCol, targetRow);
+    }
+
+    /**
+     * Merapatkan posisi piksel penyerang melee ke arah target saat sudah berada di tile bersebelahan
+     * namun jarak pikselnya masih di luar jangkauan pukul.
+     */
+    public boolean stepCloserToUnitPixels(Unit mover, Unit target, int speedPx, List<Unit> units) {
+        if (mover == null || target == null || map == null) return false;
+        int diffX = target.getX() - mover.getX();
+        int diffY = target.getY() - mover.getY();
+        int dx = clampStep(diffX, speedPx);
+        int dy = clampStep(diffY, speedPx);
+        if (dx == 0 && dy == 0) return false;
+
+        if (dx < 0) mover.setFacingLeft(true);
+        else if (dx > 0) mover.setFacingLeft(false);
+
+        int tw = getTileWidth();
+        int th = getTileHeight();
+        int targetCol = target.getTileCol(tw);
+        int targetRow = target.getTileRow(th);
+
+        int activeRegion = mover.getActiveRegion();
+        if (activeRegion == TiledMap.REGION_NONE && map.hasWalkableLayer()) {
+            activeRegion = map.getPixelRegion(mover.getX() + 48, mover.getY() + 63);
+        }
+
+        int curX = mover.getX();
+        int curY = mover.getY();
+        int maxW = Math.max(0, map.getScreenWidth() - 96);
+        int maxH = Math.max(0, map.getScreenHeight() - 96);
+
+        int stepX = Integer.signum(dx);
+        for (int i = 0; i < Math.abs(dx); i++) {
+            int nextX = curX + stepX;
+            int nc = Math.floorDiv(nextX + 48, tw);
+            int nr = Math.floorDiv(curY + 63, th);
+            if (nextX >= 0 && nextX <= maxW && !(nc == targetCol && nr == targetRow)
+                    && !isTileOccupiedByOther(nc, nr, mover, units)
+                    && map.isCharacterMoveAllowed(nextX, curY, activeRegion)) {
+                curX = nextX;
+                activeRegion = map.resolveActiveRegion(curX, curY, activeRegion);
+            } else {
+                break;
+            }
+        }
+
+        int stepY = Integer.signum(dy);
+        for (int i = 0; i < Math.abs(dy); i++) {
+            int nextY = curY + stepY;
+            int nc = Math.floorDiv(curX + 48, tw);
+            int nr = Math.floorDiv(nextY + 63, th);
+            if (nextY >= 0 && nextY <= maxH && !(nc == targetCol && nr == targetRow)
+                    && !isTileOccupiedByOther(nc, nr, mover, units)
+                    && map.isCharacterMoveAllowed(curX, nextY, activeRegion)) {
+                curY = nextY;
+                activeRegion = map.resolveActiveRegion(curX, curY, activeRegion);
+            } else {
+                break;
+            }
+        }
+
+        boolean moved = (curX != mover.getX() || curY != mover.getY());
+        mover.setX(curX);
+        mover.setY(curY);
+        mover.setActiveRegion(activeRegion);
+        mover.setAction(moved ? "RUN" : "IDLE");
+        return moved;
     }
 
     /**

@@ -94,19 +94,40 @@ public class GamePresenter implements GameContract.Presenter {
             combatResolver.updateProjectiles(gameState, effectManager);
             combatResolver.updateBurningSheep(gameState, deltaMs);
 
-            if (gameState.countActiveSheep() == 0) {
-                gameState.setStatus(GameStatus.GAME_OVER);
-            } else {
+            if (!evaluateGameOver()) {
                 updateSheepBehaviorAndAnimations(deltaMs);
                 enemyAI.updateUnits(gameState, model, pathfindingService, combatResolver, effectManager, scoreService, deltaMs);
-                spawner.update(gameState, model, deltaMs);
-                effectManager.update(deltaMs);
+                if (!evaluateGameOver()) {
+                    spawner.update(gameState, model, deltaMs);
+                    effectManager.update(deltaMs);
+                }
             }
         }
 
         if (view != null) {
             view.refresh();
         }
+    }
+
+    /**
+     * Memeriksa dua kondisi kekalahan: seluruh domba habis atau seluruh unit player habis
+     * (tetap Game Over meskipun cooldown spawn tombol Warrior/Monk sudah siap).
+     */
+    public boolean evaluateGameOver() {
+        if (!gameState.isRunning()) {
+            return gameState.isGameOver();
+        }
+        if (gameState.countActiveSheep() == 0) {
+            gameState.setGameOverReason("Semua domba telah habis!");
+            gameState.setStatus(GameStatus.GAME_OVER);
+            return true;
+        }
+        if (gameState.countUnitsByFaction(Faction.PLAYER) == 0) {
+            gameState.setGameOverReason("Semua karakter player telah habis!");
+            gameState.setStatus(GameStatus.GAME_OVER);
+            return true;
+        }
+        return false;
     }
 
     private void updateSheepBehaviorAndAnimations(int deltaMs) {
@@ -419,6 +440,9 @@ public class GamePresenter implements GameContract.Presenter {
 
     @Override
     public boolean isGameOver() { return gameState.isGameOver(); }
+
+    @Override
+    public String getGameOverReason() { return gameState.getGameOverReason(); }
 
     public GameState getGameState() { return gameState; }
     public PathfindingService getPathfindingService() { return pathfindingService; }

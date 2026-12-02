@@ -41,6 +41,7 @@ public class EnemyAI {
         int archerRange = GameConfig.getInt("rts.unit.archerRangeTiles", 3);
         int warriorRange = GameConfig.getInt("rts.unit.warriorRangeTiles", 1);
         int monkRange = GameConfig.getInt("rts.unit.monkRangeTiles", 1);
+        int meleeReachPx = GameConfig.getInt("rts.unit.meleeReachPx", 40);
 
         List<Unit> allUnits = state.getUnits();
 
@@ -55,13 +56,13 @@ public class EnemyAI {
             validateUnitTarget(unit);
 
             if (unit.isIdle()) {
-                assignIdleDecision(unit, state, pathfinder, tw, th, warriorRange);
+                assignIdleDecision(unit, state, pathfinder, tw, th, meleeReachPx);
             }
 
             UnitState unitState = unit.getUnitState();
             if (unitState == UnitState.MOVE_TO_TARGET) {
                 handleMoveState(unit, allUnits, pathfinder, tw, th, moveSpeed,
-                    archerRange, warriorRange, monkRange);
+                    archerRange, warriorRange, monkRange, meleeReachPx);
             } else if (unitState == UnitState.ATTACK || unitState == UnitState.HEAL) {
                 handleActionState(unit, state, map, combatResolver, effectManager, scoreService,
                     tw, th, attackCooldown, healCooldown, archerRange, warriorRange, monkRange);
@@ -98,7 +99,7 @@ public class EnemyAI {
         }
     }
 
-    private void assignIdleDecision(Unit unit, GameState state, PathfindingService pathfinder, int tw, int th, int warriorRange) {
+    private void assignIdleDecision(Unit unit, GameState state, PathfindingService pathfinder, int tw, int th, int meleeReachPx) {
         if (unit.getFaction() == Faction.ENEMY) {
             if (unit.getRole() == UnitRole.ARCHER) {
                 int initialGraceMs = GameConfig.getInt("rts.enemy.initialGraceMs", 4000);
@@ -120,9 +121,9 @@ public class EnemyAI {
             return;
         }
 
-        // Player Warrior yang idle otomatis menyerang musuh yang berdiri tepat di tile bersebelahan di layer yang sama
+        // Player Warrior yang idle otomatis menyerang musuh yang berdiri tepat di jarak tempur melee
         if (unit.getRole() == UnitRole.WARRIOR) {
-            Unit adjacentEnemy = findAdjacentOpponent(unit, state.getUnits(), Faction.ENEMY, pathfinder, tw, th, warriorRange);
+            Unit adjacentEnemy = findAdjacentOpponent(unit, state.getUnits(), Faction.ENEMY, pathfinder, meleeReachPx);
             if (adjacentEnemy != null) {
                 unit.setTargetUnit(adjacentEnemy);
                 unit.setUnitState(UnitState.MOVE_TO_TARGET);
@@ -181,14 +182,10 @@ public class EnemyAI {
     }
 
     private Unit findAdjacentOpponent(Unit self, List<Unit> units, Faction targetFaction,
-                                        PathfindingService pathfinder, int tw, int th, int range) {
-        int sc = self.getTileCol(tw);
-        int sr = self.getTileRow(th);
+                                        PathfindingService pathfinder, int meleeReachPx) {
         for (Unit other : units) {
             if (other == null || !other.isAlive() || other.getFaction() != targetFaction) continue;
-            int oc = other.getTileCol(tw);
-            int or = other.getTileRow(th);
-            if (pathfinder.isWithinActionRange(sc, sr, oc, or, range)) {
+            if (pathfinder.isWithinMeleeReach(self, other, meleeReachPx)) {
                 return other;
             }
         }
@@ -197,7 +194,7 @@ public class EnemyAI {
 
     private void handleMoveState(Unit unit, List<Unit> allUnits, PathfindingService pathfinder,
                                  int tw, int th, int moveSpeed,
-                                 int archerRange, int warriorRange, int monkRange) {
+                                 int archerRange, int warriorRange, int monkRange, int meleeReachPx) {
         int[] targetTile = resolveTargetTile(unit, tw, th);
         if (targetTile == null) {
             unit.clearTargetsAndReturnIdle();
@@ -208,8 +205,47 @@ public class EnemyAI {
         int curCol = unit.getTileCol(tw);
         int curRow = unit.getTileRow(th);
 
-        // Hanya boleh mulai Attack/Heal jika dalam jangkauan DAN berada di layer elevasi yang sama
-        if (pathfinder.isWithinActionRange(curCol, curRow, targetTile[0], targetTile[1], range)) {
+        if (unit.getRole() == UnitRole.WARRIOR && unit.getTargetUnit() != null) {
+            if (pathfinder.isWithinMeleeReach(unit, unit.getTargetUnit(), meleeReachPx)) {
+                unit.clearNavigation();
+                faceTargetTile(unit, targetTile[0], tw);
+                if (unit.getCooldownTimerMs() <= 0) {
+                    startUnitAction(unit);
+                } else {
+                    unit.setAction("IDLE");
+                }
+                return;
+            }
+
+            // Jika sudah bertetangga secara tile namun jarak piksel masih di luar jangkauan pukul,
+            // kejar tile ortogonal atau rapatkan posisi piksel sebelum menyerang.
+            if (pathfinder.isWithinActionRange(curCol, curRow, targetTile[0], targetTile[1], range)) {
+                if (!pathfinder.isCardinalAdjacent(curCol, curRow, targetTile[0], targetTile[1])) {
+                    if (unit.getPath().isEmpty()
+                            || unit.getWaypointIdx() >= unit.getPath().size()
+                            || unit.getGoalCol() != targetTile[0]
+                            || unit.getGoalRow() != targetTile[1]) {
+                        List<int[]> cardPath = pathfinder.findPathToRange(unit, curCol, curRow, targetTile[0], targetTile[1], range, allUnits);
+                        if (!cardPath.isEmpty()) {
+                            int[] end = cardPath.get(cardPath.size() - 1);
+                            if (pathfinder.isCardinalAdjacent(end[0], end[1], targetTile[0], targetTile[1])) {
+                                unit.setPath(cardPath);
+                                unit.setWaypointIdx(0);
+                                unit.setGoalCol(targetTile[0]);
+                                unit.setGoalRow(targetTile[1]);
+                                pathfinder.stepAlongPath(unit, moveSpeed, allUnits);
+                                return;
+                            }
+                        }
+                    } else {
+                        pathfinder.stepAlongPath(unit, moveSpeed, allUnits);
+                        return;
+                    }
+                }
+                pathfinder.stepCloserToUnitPixels(unit, unit.getTargetUnit(), moveSpeed, allUnits);
+                return;
+            }
+        } else if (pathfinder.isWithinActionRange(curCol, curRow, targetTile[0], targetTile[1], range)) {
             unit.clearNavigation();
             faceTargetTile(unit, targetTile[0], tw);
             if (unit.getCooldownTimerMs() <= 0) {

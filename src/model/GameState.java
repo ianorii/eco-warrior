@@ -24,9 +24,11 @@ public class GameState {
     private int healsCount = 0;
 
     private GameStatus status = GameStatus.RUNNING;
+    private String gameOverReason = "";
 
     private int enemySpawnTimerMs = 0;
     private int sheepSpawnTimerMs = 0;
+    private int sheepBurnSpawnDelayMs = 0;
 
     private final SpawnButtonState warriorSpawnState = new SpawnButtonState(UnitRole.WARRIOR, 7000);
     private final SpawnButtonState monkSpawnState = new SpawnButtonState(UnitRole.MONK, 9000);
@@ -43,8 +45,10 @@ public class GameState {
         killsCount = 0;
         healsCount = 0;
         status = GameStatus.RUNNING;
+        gameOverReason = "";
         enemySpawnTimerMs = 0;
         sheepSpawnTimerMs = 0;
+        sheepBurnSpawnDelayMs = 0;
         warriorSpawnState.reset(warriorSpawnState.getCooldownDurationMs(), 0, true);
         monkSpawnState.reset(monkSpawnState.getCooldownDurationMs(), 0, true);
         nextUnitId = 1;
@@ -165,11 +169,19 @@ public class GameState {
     public boolean isPaused() { return status == GameStatus.PAUSED; }
     public boolean isGameOver() { return status == GameStatus.GAME_OVER; }
 
+    public String getGameOverReason() { return gameOverReason; }
+    public void setGameOverReason(String gameOverReason) {
+        this.gameOverReason = (gameOverReason != null) ? gameOverReason : "";
+    }
+
     public int getEnemySpawnTimerMs() { return enemySpawnTimerMs; }
     public void setEnemySpawnTimerMs(int enemySpawnTimerMs) { this.enemySpawnTimerMs = enemySpawnTimerMs; }
 
     public int getSheepSpawnTimerMs() { return sheepSpawnTimerMs; }
     public void setSheepSpawnTimerMs(int sheepSpawnTimerMs) { this.sheepSpawnTimerMs = sheepSpawnTimerMs; }
+
+    public int getSheepBurnSpawnDelayMs() { return sheepBurnSpawnDelayMs; }
+    public void setSheepBurnSpawnDelayMs(int sheepBurnSpawnDelayMs) { this.sheepBurnSpawnDelayMs = Math.max(0, sheepBurnSpawnDelayMs); }
 
     public SpawnButtonState getWarriorSpawnState() { return warriorSpawnState; }
     public SpawnButtonState getMonkSpawnState() { return monkSpawnState; }

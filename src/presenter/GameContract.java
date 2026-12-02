@@ -50,5 +50,6 @@ public interface GameContract {
         SpawnButtonState getMonkSpawnState();
         boolean isPaused();
         boolean isGameOver();
+        String getGameOverReason();
     }
 }
