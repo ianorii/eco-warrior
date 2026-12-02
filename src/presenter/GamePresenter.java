@@ -325,6 +325,26 @@ public class GamePresenter implements GameContract.Presenter {
         return handleManualSpawn(UnitRole.MONK);
     }
 
+    @Override
+    public boolean canDropPlayerAt(UnitRole role, int tileCol, int tileRow) {
+        if (!sessionStarted || !gameState.isRunning()) {
+            return false;
+        }
+        return spawner.canDropPlayerUnitAt(gameState, model, role, tileCol, tileRow);
+    }
+
+    @Override
+    public boolean onSpawnPlayerAtTile(UnitRole role, int tileCol, int tileRow) {
+        if (!sessionStarted || !gameState.isRunning()) {
+            return false;
+        }
+        boolean spawned = spawner.requestDropPlayerSpawn(gameState, model, role, tileCol, tileRow);
+        if (spawned && view != null) {
+            view.refresh();
+        }
+        return spawned;
+    }
+
     private boolean handleManualSpawn(UnitRole role) {
         if (!sessionStarted || !gameState.isRunning()) {
             return false;

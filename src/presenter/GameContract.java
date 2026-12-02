@@ -12,6 +12,7 @@ import model.Sheep;
 import model.SpawnButtonState;
 import model.TiledMap;
 import model.Unit;
+import model.UnitRole;
 import model.VisualEffect;
 
 import java.util.List;
@@ -32,6 +33,8 @@ public interface GameContract {
         void resumeGame();
         boolean onSpawnWarriorClicked();
         boolean onSpawnMonkClicked();
+        boolean canDropPlayerAt(UnitRole role, int tileCol, int tileRow);
+        boolean onSpawnPlayerAtTile(UnitRole role, int tileCol, int tileRow);
 
         TiledMap getModel();
         List<VisualEffect> getEffects();

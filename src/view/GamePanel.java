@@ -15,6 +15,7 @@ import presenter.GameView;
 
 import model.GameConfig;
 import model.Sheep;
+import model.SpawnButtonState;
 import model.TiledMap;
 import model.Unit;
 import model.UnitRole;
@@ -29,10 +30,12 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.KeyEvent;
@@ -58,6 +61,15 @@ public class GamePanel extends JPanel implements GameView {
     private SpawnAvatarButton monkSpawnBtn;    // Tombol manual spawn Monk
     private Timer hudAnimTimer;                // Timer repaint halus efek getar/kilau tombol
     private BufferedImage playIcon;
+
+    // State drag-and-drop penempatan unit dari tombol spawn ke tile map
+    private static final int DRAG_THRESHOLD_PX = 6;
+    private UnitRole pendingDragRole;
+    private Point dragPressPoint;
+    private boolean isDraggingUnit = false;
+    private int dragCursorX = -1;
+    private int dragCursorY = -1;
+    private UnitRole suppressClickRole;
 
     /**
      * Constructor default : inisialisasi panel dan event listener input.
@@ -159,23 +171,25 @@ public class GamePanel extends JPanel implements GameView {
         });
         add(restartButton);
 
-        // Dua tombol spawn manual (Warrior & Monk) di dock tengah bawah
+        // Dua tombol spawn manual (Warrior & Monk) di dock tengah bawah (klik atau drag & drop ke map)
         warriorSpawnBtn = new SpawnAvatarButton(
             "1", warriorAvatar, squareBlueReg, squareBluePres,
             hudRenderer.getNumberFontSheet(), GameHudRenderer.SPAWN_BTN_SIZE
         );
-        warriorSpawnBtn.setToolTipText("Spawn Warrior (Hotkey 1)");
+        warriorSpawnBtn.setToolTipText("Spawn Warrior (Klik / Drag ke Map / Hotkey 1)");
         warriorSpawnBtn.setFocusable(false);
         warriorSpawnBtn.addActionListener(e -> triggerSpawn(UnitRole.WARRIOR, false));
+        attachSpawnDragHandler(warriorSpawnBtn, UnitRole.WARRIOR);
         add(warriorSpawnBtn);
 
         monkSpawnBtn = new SpawnAvatarButton(
             "2", monkAvatar, squareBlueReg, squareBluePres,
             hudRenderer.getNumberFontSheet(), GameHudRenderer.SPAWN_BTN_SIZE
         );
-        monkSpawnBtn.setToolTipText("Spawn Monk (Hotkey 2)");
+        monkSpawnBtn.setToolTipText("Spawn Monk (Klik / Drag ke Map / Hotkey 2)");
         monkSpawnBtn.setFocusable(false);
         monkSpawnBtn.addActionListener(e -> triggerSpawn(UnitRole.MONK, false));
+        attachSpawnDragHandler(monkSpawnBtn, UnitRole.MONK);
         add(monkSpawnBtn);
 
         hudAnimTimer = new Timer(33, e -> {
@@ -259,8 +273,100 @@ public class GamePanel extends JPanel implements GameView {
         });
     }
 
+    /**
+     * Memasang listener mouse press/drag/release pada tombol spawn agar unit dapat
+     * ditarik (drag and drop) langsung ke tile tertentu di map.
+     */
+    private void attachSpawnDragHandler(SpawnAvatarButton btn, UnitRole role) {
+        MouseAdapter dragAdapter = new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (!SwingUtilities.isLeftMouseButton(e)) return;
+                pendingDragRole = role;
+                dragPressPoint = SwingUtilities.convertPoint(btn, e.getPoint(), GamePanel.this);
+                dragCursorX = dragPressPoint.x;
+                dragCursorY = dragPressPoint.y;
+                isDraggingUnit = false;
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                if (pendingDragRole != role || presenter == null || presenter.isPaused() || presenter.isGameOver()) {
+                    return;
+                }
+                Point pt = SwingUtilities.convertPoint(btn, e.getPoint(), GamePanel.this);
+                dragCursorX = pt.x;
+                dragCursorY = pt.y;
+
+                if (!isDraggingUnit && isSpawnButtonReady(role)
+                        && (pt.distance(dragPressPoint) >= DRAG_THRESHOLD_PX || !btn.contains(e.getPoint()))) {
+                    isDraggingUnit = true;
+                    setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                }
+                if (isDraggingUnit) {
+                    repaint();
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                if (pendingDragRole != role || !SwingUtilities.isLeftMouseButton(e)) return;
+                boolean wasDragging = isDraggingUnit;
+                Point releasePt = SwingUtilities.convertPoint(btn, e.getPoint(), GamePanel.this);
+                clearDragState();
+
+                if (wasDragging) {
+                    suppressClickRole = role;
+                    SwingUtilities.invokeLater(() -> {
+                        if (suppressClickRole == role) {
+                            suppressClickRole = null;
+                        }
+                    });
+                    if (presenter != null && !presenter.isPaused() && !presenter.isGameOver()) {
+                        boolean insideDock = (hudRenderer != null)
+                            && hudRenderer.isPointInsideSpawnDock(releasePt.x, releasePt.y, getWidth(), getHeight());
+                        if (!insideDock) {
+                            TiledMap map = (presenter.getModel() != null) ? presenter.getModel() : tiledMap;
+                            int tw = (map != null && map.getTileWidth() > 0) ? map.getTileWidth() : 32;
+                            int th = (map != null && map.getTileHeight() > 0) ? map.getTileHeight() : 32;
+                            int tileCol = Math.floorDiv(releasePt.x, tw);
+                            int tileRow = Math.floorDiv(releasePt.y, th);
+                            boolean spawned = presenter.onSpawnPlayerAtTile(role, tileCol, tileRow);
+                            if (!spawned) {
+                                btn.triggerRejectShake();
+                            }
+                        }
+                    }
+                    requestFocusInWindow();
+                    repaint();
+                }
+            }
+        };
+        btn.addMouseListener(dragAdapter);
+        btn.addMouseMotionListener(dragAdapter);
+    }
+
+    private boolean isSpawnButtonReady(UnitRole role) {
+        if (presenter == null) return false;
+        SpawnButtonState state = (role == UnitRole.MONK)
+            ? presenter.getMonkSpawnState()
+            : presenter.getWarriorSpawnState();
+        return state != null && state.isEnabled();
+    }
+
+    private void clearDragState() {
+        pendingDragRole = null;
+        dragPressPoint = null;
+        isDraggingUnit = false;
+        setCursor(Cursor.getDefaultCursor());
+    }
+
     private void triggerSpawn(UnitRole role, boolean fromHotkey) {
         if (presenter == null) return;
+        if (!fromHotkey && suppressClickRole == role) {
+            suppressClickRole = null;
+            return;
+        }
         SpawnAvatarButton btn = (role == UnitRole.MONK) ? monkSpawnBtn : warriorSpawnBtn;
         if (fromHotkey && btn != null) {
             btn.triggerHotkeyPress();
@@ -282,6 +388,11 @@ public class GamePanel extends JPanel implements GameView {
         actionMap.put(actionKey, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                if (keyCode == KeyEvent.VK_ESCAPE && isDraggingUnit) {
+                    clearDragState();
+                    repaint();
+                    return;
+                }
                 if (presenter != null && isShowing()) {
                     presenter.handleKeyPressed(keyCode);
                 }
@@ -331,6 +442,19 @@ public class GamePanel extends JPanel implements GameView {
         if (presenter != null) {
             boolean paused = presenter.isPaused();
             boolean gameOver = presenter.isGameOver();
+            if (paused || gameOver) {
+                if (isDraggingUnit || pendingDragRole != null) {
+                    clearDragState();
+                }
+            } else if (isDraggingUnit && pendingDragRole != null && hudRenderer != null) {
+                int tw = (map.getTileWidth() > 0) ? map.getTileWidth() : 32;
+                int th = (map.getTileHeight() > 0) ? map.getTileHeight() : 32;
+                int hoverCol = Math.floorDiv(dragCursorX, tw);
+                int hoverRow = Math.floorDiv(dragCursorY, th);
+                boolean insideDock = hudRenderer.isPointInsideSpawnDock(dragCursorX, dragCursorY, getWidth(), getHeight());
+                boolean validDrop = !insideDock && presenter.canDropPlayerAt(pendingDragRole, hoverCol, hoverRow);
+                hudRenderer.drawDragSpawnPreview(g2d, pendingDragRole, hoverCol, hoverRow, tw, th, validDrop);
+            }
             syncSpawnButtonsState();
             drawHud(g2d);
             if (!paused && !gameOver && hudRenderer != null) {

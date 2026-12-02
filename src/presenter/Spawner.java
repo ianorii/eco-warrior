@@ -151,6 +151,44 @@ public class Spawner {
         return true;
     }
 
+    /**
+     * Memeriksa apakah unit Player dapat di-drop pada koordinat tile (col, row).
+     */
+    public boolean canDropPlayerUnitAt(GameState state, TiledMap map, UnitRole role, int col, int row) {
+        if (state == null || map == null || !state.isRunning()) {
+            return false;
+        }
+        if (role != UnitRole.WARRIOR && role != UnitRole.MONK) {
+            return false;
+        }
+        if (col < 0 || row < 0 || col >= map.getMapWidth() || row >= map.getMapHeight()) {
+            return false;
+        }
+        SpawnButtonState btnState = state.getSpawnButtonState(role);
+        if (btnState == null || btnState.isCoolingDown() || !canSpawnPlayerUnit(state)) {
+            return false;
+        }
+        return map.isTileWalkable(col, row) && !isOccupiedByEntity(col, row, state, map);
+    }
+
+    /**
+     * Memproses drag-and-drop spawn unit Player tepat ke tile (col, row) di map.
+     * Cooldown hanya dimulai jika penempatan valid dan berhasil.
+     */
+    public boolean requestDropPlayerSpawn(GameState state, TiledMap map, UnitRole role, int col, int row) {
+        if (!canDropPlayerUnitAt(state, map, role, col, row)) {
+            refreshSpawnButtonStates(state);
+            return false;
+        }
+        createUnitAtTile(state, map, Faction.PLAYER, role, col, row);
+        SpawnButtonState btnState = state.getSpawnButtonState(role);
+        if (btnState != null) {
+            btnState.startCooldown();
+        }
+        refreshSpawnButtonStates(state);
+        return true;
+    }
+
     public int getPlayerMaxCount() {
         return Math.max(1, GameConfig.getInt("rts.player.maxCount", 8));
     }
@@ -226,12 +264,16 @@ public class Spawner {
 
     private Unit createAndPlaceUnit(GameState state, TiledMap map, Faction faction, UnitRole role, List<int[]> candidates) {
         int[] tile = candidates.get(random.nextInt(candidates.size()));
+        return createUnitAtTile(state, map, faction, role, tile[0], tile[1]);
+    }
+
+    private Unit createUnitAtTile(GameState state, TiledMap map, Faction faction, UnitRole role, int col, int row) {
         int tw = (map.getTileWidth() > 0) ? map.getTileWidth() : 32;
         int th = (map.getTileHeight() > 0) ? map.getTileHeight() : 32;
         int maxHp = GameConfig.getInt("rts.unit.maxHp", 3);
 
-        Unit unit = new Unit(state.allocateUnitId(), faction, role, tile[0], tile[1], tw, th, maxHp);
-        unit.setActiveRegion(map.getTileRegion(tile[0], tile[1]));
+        Unit unit = new Unit(state.allocateUnitId(), faction, role, col, row, tw, th, maxHp);
+        unit.setActiveRegion(map.getTileRegion(col, row));
         unit.setFacingLeft(faction == Faction.PLAYER);
         state.addUnit(unit);
         return unit;

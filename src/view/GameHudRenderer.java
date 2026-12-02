@@ -11,8 +11,12 @@ Description: Renderer HUD scoring ringkas, overlay Pause, dan overlay Game Over
 package view;
 
 import model.GameConfig;
+import model.UnitRole;
 
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
@@ -62,6 +66,7 @@ public class GameHudRenderer {
     private final BufferedImage sheepSheet;
     private final BufferedImage fireSheet;
     private final BufferedImage blueWarriorSheet;
+    private final BufferedImage blueMonkSheet;
     private final BufferedImage enemyTorchSheet;
 
     // Gambar ter-cache yang sudah dipanggang utuh
@@ -88,7 +93,12 @@ public class GameHudRenderer {
 
         sheepSheet        = UiSpriteRenderer.loadImage("assets/image/Terrain/Resources/Meat/Sheep/Sheep_Idle.png");
         fireSheet         = UiSpriteRenderer.loadImage("assets/image/Particle FX/Fire_02.png");
-        blueWarriorSheet  = UiSpriteRenderer.loadImage("assets/image/Units/Blue Units/Warrior/Warrior_Idle.png");
+        blueWarriorSheet  = UiSpriteRenderer.loadImage(
+            GameConfig.get("game.warriorIdle", "assets/image/Units/Blue Units/Warrior/Warrior_Idle.png")
+        );
+        blueMonkSheet     = UiSpriteRenderer.loadImage(
+            GameConfig.get("game.monkIdle", "assets/image/Units/Blue Units/Monk/Idle.png")
+        );
         enemyTorchSheet   = UiSpriteRenderer.loadImage(
             GameConfig.get("game.torch", "assets/image/Units/Enemy/Torch_Red.png")
         );
@@ -250,6 +260,51 @@ public class GameHudRenderer {
         int dockX = getDockX(panelW);
         int dockY = getDockY(panelH);
         return x >= dockX && x <= dockX + DOCK_W && y >= dockY && y <= dockY + DOCK_H;
+    }
+
+    /**
+     * Menggambar preview drag-and-drop unit pada tile tujuan (sorotan hijau/merah + sprite transparan).
+     */
+    public void drawDragSpawnPreview(Graphics2D g2d, UnitRole role,
+                                     int tileCol, int tileRow, int tileW, int tileH,
+                                     boolean validDrop) {
+        if (role == null || tileW <= 0 || tileH <= 0) return;
+
+        int tileX = tileCol * tileW;
+        int tileY = tileRow * tileH;
+
+        Graphics2D dg = (Graphics2D) g2d.create();
+        Color fill = validDrop ? new Color(64, 214, 108, 95) : new Color(224, 64, 64, 95);
+        Color rim = validDrop ? new Color(148, 255, 174, 230) : new Color(255, 130, 130, 230);
+
+        dg.setColor(fill);
+        dg.fillRoundRect(tileX + 1, tileY + 1, tileW - 2, tileH - 2, 6, 6);
+        dg.setColor(rim);
+        dg.setStroke(new BasicStroke(2.0f));
+        dg.drawRoundRect(tileX + 1, tileY + 1, tileW - 2, tileH - 2, 6, 6);
+
+        BufferedImage sheet = (role == UnitRole.MONK) ? blueMonkSheet : blueWarriorSheet;
+        int totalFrames = (role == UnitRole.MONK) ? 6 : 8;
+        if (sheet != null && totalFrames > 0) {
+            int frameW = sheet.getWidth() / totalFrames;
+            int frameH = sheet.getHeight();
+            int drawX = tileX + (tileW / 2) - 48;
+            int drawY = tileY + (tileH / 2) - 63;
+
+            Composite prevComp = dg.getComposite();
+            dg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, validDrop ? 0.78f : 0.42f));
+            SpriteRenderer.drawFrame(dg, sheet, 0, 0, frameW, frameH, drawX, drawY, 96, 96, true);
+            dg.setComposite(prevComp);
+        }
+
+        if (!validDrop) {
+            dg.setColor(new Color(255, 160, 160, 220));
+            dg.setStroke(new BasicStroke(2.0f));
+            dg.drawLine(tileX + 8, tileY + 8, tileX + tileW - 8, tileY + tileH - 8);
+            dg.drawLine(tileX + tileW - 8, tileY + 8, tileX + 8, tileY + tileH - 8);
+        }
+
+        dg.dispose();
     }
 
     public BufferedImage getNumberFontSheet() {
