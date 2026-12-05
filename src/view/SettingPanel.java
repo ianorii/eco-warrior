@@ -18,6 +18,11 @@ import javax.swing.JPanel;          // Panel penampung komponen
 
 import presenter.SettingContract;   // Kontrak MVP untuk komunikasi SettingPanel <-> SettingPresenter
 
+/**
+ * Panel halaman pengaturan (Setting) pada antarmuka aplikasi.
+ * Mengimplementasikan {@link SettingContract.View} sebagai tampilan pasif
+ * yang meneruskan interaksi ke presenter terkait.
+ */
 public class SettingPanel extends JPanel implements SettingContract.View {
     private JLabel titleLabel;                  // Judul halaman pengaturan
 

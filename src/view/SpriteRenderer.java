@@ -18,8 +18,16 @@ import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 
+/**
+ * Kelas utilitas renderer sprite dasar pada sisi view.
+ * Menyediakan helper statis untuk menggambar frame sprite sheet, busa air,
+ * pohon, dan efek visual (termasuk rotasi dan mirror horizontal).
+ */
 public final class SpriteRenderer {
 
+    /**
+     * Constructor privat untuk mencegah instansiasi kelas utilitas.
+     */
     private SpriteRenderer() {
         // Utility class : tidak perlu diinstansiasi
     }

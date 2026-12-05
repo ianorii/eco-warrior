@@ -9,6 +9,10 @@ Description: Kontrak antarmuka navigasi antarhalaman agar Presenter dapat
 
 package presenter;
 
+/**
+ * Kontrak navigasi antarhalaman aplikasi sehingga Presenter dapat meminta
+ * perpindahan tampilan tanpa ketergantungan langsung pada Swing Frame.
+ */
 public interface PageNavigator {
     /**
      * Menampilkan halaman berdasarkan nama kartu/rute yang terdaftar.

@@ -9,6 +9,8 @@ Description: Helper rendering UI untuk memuat dan menggambar aset sprite UI
 
 package view;
 
+import model.GameConfig;
+
 import javax.imageio.ImageIO;
 import java.awt.AlphaComposite;
 import java.awt.Composite;
@@ -20,16 +22,35 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Kelas utilitas renderer komponen antarmuka (UI) berbasis sprite.
+ * Menyediakan fungsi pemuatan gambar, pemanggangan (baking) panel 9-slice
+ * dan bar/pita 3-slice ke dalam {@link BufferedImage}, serta penggambaran
+ * huruf dan angka bitmap dari FontSet.
+ */
 public final class UiSpriteRenderer {
-    private static final int NUMBER_LINE_HEIGHT = 257;
+    private static final int NUMBER_LINE_HEIGHT = 257; // Tinggi baris acuan angka pada FontSet
+    private static BufferedImage cachedCursorBorderSheet;
 
     // Peta koordinat tight bounding box huruf A-Z dan angka 0-9 (+ - x) pada FontSet
     private static final Map<Character, Rectangle> LETTER_GLYPHS = createLetterGlyphMap();
     private static final Map<Character, GlyphMetric> NUMBER_GLYPHS = createNumberGlyphMap();
 
+    /**
+     * Struktur metrik satu glyph angka/simbol pada sprite sheet FontSet.
+     */
     private static final class GlyphMetric {
-        final int x, y, width, height, offsetY;
+        final int x, y, width, height, offsetY; // Koordinat, ukuran sumber, dan offset baseline vertikal
 
+        /**
+         * Constructor : menyimpan posisi serta dimensi glyph pada sprite sheet.
+         *
+         * @param x       koordinat X awal glyph di sprite sheet
+         * @param y       koordinat Y awal glyph di sprite sheet
+         * @param width   lebar glyph dalam piksel
+         * @param height  tinggi glyph dalam piksel
+         * @param offsetY pergeseran vertikal relatif terhadap garis atas baris angka
+         */
         GlyphMetric(int x, int y, int width, int height, int offsetY) {
             this.x = x;
             this.y = y;
@@ -39,6 +60,9 @@ public final class UiSpriteRenderer {
         }
     }
 
+    /**
+     * Constructor privat untuk mencegah instansiasi kelas utilitas.
+     */
     private UiSpriteRenderer() {
         // Utility class : tidak perlu diinstansiasi
     }
@@ -60,8 +84,59 @@ public final class UiSpriteRenderer {
     }
 
     /**
+     * Mengambil (dengan cache) sprite border panel kursor sudut (Cursor_04.png) dari GameConfig.
+     */
+    public static BufferedImage getCursorBorderImage() {
+        if (cachedCursorBorderSheet == null) {
+            cachedCursorBorderSheet = loadImage(
+                GameConfig.get("game.cursorBorder", "assets/image/UI Elements/UI Elements/Cursors/Cursor_04.png")
+            );
+        }
+        return cachedCursorBorderSheet;
+    }
+
+    /**
+     * Menggambar border panel 4 sudut (dari Cursor_04.png 128x128) di sekeliling kotak target (x, y, width, height)
+     * agar bagian yang sedang diarahkan oleh kursor mendapat sorotan bingkai sudut yang tajam.
+     */
+    public static void drawCornerBorder(Graphics2D g2d, BufferedImage borderSheet,
+                                        int x, int y, int width, int height,
+                                        float maxCornerScale, float alpha) {
+        if (g2d == null || borderSheet == null || width <= 0 || height <= 0 || alpha <= 0f) return;
+
+        // Potongan ketat ke-4 siku sudut pada Cursor_04.png (128x128): tiap siku berukuran 22x26
+        int srcW = 22;
+        int srcH = 26;
+        int cw = Math.max(4, Math.min(Math.round(width * 0.44f), Math.round(srcW * maxCornerScale)));
+        int ch = Math.max(4, Math.min(Math.round(height * 0.44f), Math.round(srcH * maxCornerScale)));
+
+        Graphics2D cg = (Graphics2D) g2d.create();
+        cg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        if (alpha < 1.0f) {
+            cg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0f, Math.min(1f, alpha))));
+        }
+
+        // Kiri atas (3,3)-(25,29)
+        cg.drawImage(borderSheet, x, y, x + cw, y + ch, 3, 3, 25, 29, null);
+        // Kanan atas (103,3)-(125,29)
+        cg.drawImage(borderSheet, x + width - cw, y, x + width, y + ch, 103, 3, 125, 29, null);
+        // Kiri bawah (3,99)-(25,125)
+        cg.drawImage(borderSheet, x, y + height - ch, x + cw, y + height, 3, 99, 25, 125, null);
+        // Kanan bawah (103,99)-(125,125)
+        cg.drawImage(borderSheet, x + width - cw, y + height - ch, x + width, y + height, 103, 99, 125, 125, null);
+
+        cg.dispose();
+    }
+
+    /**
      * Merender panel 9-slice 7x7 tile (448x448) ke dalam satu BufferedImage utuh
      * agar bebas garis sambungan pada berbagai skala layar.
+     *
+     * @param sheet       sprite sheet sumber 7x7 tile
+     * @param width       lebar gambar hasil
+     * @param height      tinggi gambar hasil
+     * @param borderScale faktor skala ketebalan bingkai tepi
+     * @return gambar panel utuh, atau null jika parameter tidak valid
      */
     public static BufferedImage buildNineSlice7x7Image(BufferedImage sheet, int width, int height, float borderScale) {
         if (sheet == null || width <= 0 || height <= 0) return null;
@@ -75,6 +150,16 @@ public final class UiSpriteRenderer {
     /**
      * Merender panel/tombol 9-slice 5x5 tile (320x320) ke dalam satu BufferedImage utuh
      * agar bebas garis sambungan pada berbagai skala layar.
+     *
+     * @param sheet       sprite sheet sumber 5x5 tile
+     * @param width       lebar gambar hasil
+     * @param height      tinggi gambar hasil
+     * @param borderScale faktor skala ketebalan bingkai tepi
+     * @param padLeft     inset kiri area transparan pada sheet
+     * @param padTop      inset atas area transparan pada sheet
+     * @param padRight    inset kanan area transparan pada sheet
+     * @param padBottom   inset bawah area transparan pada sheet
+     * @return gambar panel/tombol utuh, atau null jika parameter tidak valid
      */
     public static BufferedImage buildNineSlice5x5Image(BufferedImage sheet, int width, int height,
                                                       float borderScale,
@@ -89,6 +174,11 @@ public final class UiSpriteRenderer {
 
     /**
      * Merender bar horizontal 3-slice ke dalam satu BufferedImage utuh.
+     *
+     * @param sheet  sprite sheet bar horizontal
+     * @param width  lebar bar hasil
+     * @param height tinggi bar hasil
+     * @return gambar bar utuh, atau null jika parameter tidak valid
      */
     public static BufferedImage buildThreeSliceBarImage(BufferedImage sheet, int width, int height) {
         if (sheet == null || width <= 0 || height <= 0) return null;
@@ -106,6 +196,7 @@ public final class UiSpriteRenderer {
      * @param colorRow indeks warna baris (0=Biru, 1=Merah, 2=Kuning, 3=Ungu, 4=Hitam)
      * @param width    lebar pita tujuan
      * @param height   tinggi pita tujuan
+     * @return gambar pita utuh, atau null jika parameter tidak valid
      */
     public static BufferedImage buildThreeSliceRibbonImage(BufferedImage sheet, int colorRow, int width, int height) {
         if (sheet == null || width <= 0 || height <= 0) return null;

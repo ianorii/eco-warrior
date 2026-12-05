@@ -17,8 +17,16 @@ import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
+/**
+ * Kelas utilitas renderer karakter pada sisi view.
+ * Bertugas menggambar frame animasi aktif karakter beserta efek berkedip (blink)
+ * dan pembalikan arah horizontal secara otomatis.
+ */
 public final class CharacterRenderer {
 
+    /**
+     * Constructor privat untuk mencegah instansiasi kelas utilitas.
+     */
     private CharacterRenderer() {
         // Utility class : tidak perlu diinstansiasi
     }

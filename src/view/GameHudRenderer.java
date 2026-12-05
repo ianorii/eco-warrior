@@ -23,8 +23,14 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
+/**
+ * Renderer HUD permainan pada sisi view.
+ * Menggambar panel scoring di pojok kanan atas, dock spawn unit di tengah bawah,
+ * pratinjau drag-and-drop unit pada tile, serta overlay jeda (Pause) dan Game Over
+ * menggunakan gambar statis yang dipanggang (9-slice / 3-slice baking).
+ */
 public class GameHudRenderer {
-    private static final String UI_BASE = "assets/image/UI Elements/UI Elements/";
+    private static final String UI_BASE = "assets/image/UI Elements/UI Elements/"; // Direktori dasar aset UI
 
     // Dimensi ringkas HUD scoring dan tombol pause di pojok kanan atas
     public static final int HUD_MARGIN    = 10;
@@ -81,7 +87,8 @@ public class GameHudRenderer {
     private BufferedImage bakedGameOverScoreBar;
 
     /**
-     * Constructor : memuat seluruh aset grafis HUD, ikon unit, dan FontSet.
+     * Constructor : memuat seluruh aset grafis HUD, ikon unit, dan FontSet,
+     * lalu memanggang elemen bingkai statis agar rendering lebih efisien.
      */
     public GameHudRenderer() {
         numberFontSheet   = UiSpriteRenderer.loadImage(UI_BASE + "FontSet/Gemini_Generated_Image_m2kneam2kneam2kn.png");
@@ -106,6 +113,10 @@ public class GameHudRenderer {
         bakeStaticElements();
     }
 
+    /**
+     * Memanggang bingkai 9-slice, bar 3-slice, dan pita dekoratif berukuran tetap
+     * ke dalam cache {@link BufferedImage} agar tidak dihitung ulang setiap frame.
+     */
     private void bakeStaticElements() {
         bakedHudFrame         = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, HUD_W, HUD_H, 0.25f);
         bakedHudScoreBar      = UiSpriteRenderer.buildThreeSliceBarImage(bigBarSheet, 140, 24);
@@ -120,6 +131,14 @@ public class GameHudRenderer {
 
     /**
      * Menggambar panel scoring HUD ringkas di pojok kanan atas (di sebelah kiri tombol Pause).
+     *
+     * @param g2d          objek grafis tujuan
+     * @param panelW       lebar panel permainan
+     * @param score        skor pemain saat ini
+     * @param activeSheep  jumlah domba yang masih aktif
+     * @param burningSheep jumlah domba yang sedang terbakar
+     * @param playerUnits  jumlah unit milik pemain
+     * @param enemyUnits   jumlah unit musuh yang aktif
      */
     public void drawHud(Graphics2D g2d, int panelW, int score, int activeSheep, int burningSheep,
                         int playerUnits, int enemyUnits) {
@@ -184,8 +203,14 @@ public class GameHudRenderer {
     }
 
     /**
-     * Menggambar dock spawn unit Player (bingkai WoodTable + 8 pip kapasitas unit)
+     * Menggambar dock spawn unit Player (bingkai WoodTable + pip kapasitas unit)
      * di tengah bawah layar.
+     *
+     * @param g2d            objek grafis tujuan
+     * @param panelW         lebar panel permainan
+     * @param panelH         tinggi panel permainan
+     * @param playerUnits    jumlah unit pemain aktif saat ini
+     * @param playerMaxCount kapasitas maksimum unit pemain
      */
     public void drawSpawnDock(Graphics2D g2d, int panelW, int panelH, int playerUnits, int playerMaxCount) {
         if (panelW <= 0 || panelH <= 0) return;
@@ -236,26 +261,65 @@ public class GameHudRenderer {
         dg.dispose();
     }
 
+    /**
+     * Menghitung koordinat X pojok kiri dock spawn agar terpusat horizontal.
+     *
+     * @param panelW lebar panel permainan
+     * @return posisi X dock spawn
+     */
     public int getDockX(int panelW) {
         return Math.max(0, (panelW - DOCK_W) / 2);
     }
 
+    /**
+     * Menghitung koordinat Y pojok atas dock spawn di bagian bawah layar.
+     *
+     * @param panelH tinggi panel permainan
+     * @return posisi Y dock spawn
+     */
     public int getDockY(int panelH) {
         return Math.max(0, panelH - DOCK_H - DOCK_MARGIN_BOTTOM);
     }
 
+    /**
+     * Menghitung koordinat X tombol spawn Warrior di dalam dock.
+     *
+     * @param panelW lebar panel permainan
+     * @return posisi X tombol Warrior
+     */
     public int getWarriorButtonX(int panelW) {
         return getDockX(panelW) + (DOCK_W - (SPAWN_BTN_SIZE * 2 + SPAWN_BTN_GAP)) / 2;
     }
 
+    /**
+     * Menghitung koordinat X tombol spawn Monk di sebelah kanan tombol Warrior.
+     *
+     * @param panelW lebar panel permainan
+     * @return posisi X tombol Monk
+     */
     public int getMonkButtonX(int panelW) {
         return getWarriorButtonX(panelW) + SPAWN_BTN_SIZE + SPAWN_BTN_GAP;
     }
 
+    /**
+     * Menghitung koordinat Y tombol spawn di dalam dock (di bawah bar pip kapasitas).
+     *
+     * @param panelH tinggi panel permainan
+     * @return posisi Y tombol spawn
+     */
     public int getSpawnButtonY(int panelH) {
         return getDockY(panelH) + 8 + 18;
     }
 
+    /**
+     * Memeriksa apakah titik koordinat layar berada di dalam area dock spawn.
+     *
+     * @param x      koordinat X kursor
+     * @param y      koordinat Y kursor
+     * @param panelW lebar panel permainan
+     * @param panelH tinggi panel permainan
+     * @return true jika titik berada di dalam batas dock spawn
+     */
     public boolean isPointInsideSpawnDock(int x, int y, int panelW, int panelH) {
         int dockX = getDockX(panelW);
         int dockY = getDockY(panelH);
@@ -264,6 +328,14 @@ public class GameHudRenderer {
 
     /**
      * Menggambar preview drag-and-drop unit pada tile tujuan (sorotan hijau/merah + sprite transparan).
+     *
+     * @param g2d       objek grafis tujuan
+     * @param role      peran unit yang sedang diseret (Warrior atau Monk)
+     * @param tileCol   indeks kolom tile tujuan
+     * @param tileRow   indeks baris tile tujuan
+     * @param tileW     lebar satu tile dalam piksel
+     * @param tileH     tinggi satu tile dalam piksel
+     * @param validDrop true jika tile valid untuk penempatan unit, false jika terhalang/tidak valid
      */
     public void drawDragSpawnPreview(Graphics2D g2d, UnitRole role,
                                      int tileCol, int tileRow, int tileW, int tileH,
@@ -304,15 +376,64 @@ public class GameHudRenderer {
             dg.drawLine(tileX + tileW - 8, tileY + 8, tileX + 8, tileY + tileH - 8);
         }
 
+        // Bingkai sudut panel kursor (Cursor_04) tepat di tile yang sedang disorot
+        UiSpriteRenderer.drawCornerBorder(
+            dg,
+            UiSpriteRenderer.getCursorBorderImage(),
+            tileX - 3, tileY - 3, tileW + 6, tileH + 6,
+            0.65f,
+            1.0f
+        );
+
         dg.dispose();
     }
 
+    /**
+     * Menggambar border panel kursor (Cursor_04) di tile peta yang sedang diarahkan oleh kursor.
+     * Ketika mengarah ke target interaktif (domba terbakar / unit musuh), border sedikit diperbesar & lebih terang.
+     */
+    public void drawTileCursorBorder(Graphics2D g2d, int tileCol, int tileRow,
+                                     int tileW, int tileH, boolean interactiveTarget) {
+        if (tileCol < 0 || tileRow < 0 || tileW <= 0 || tileH <= 0) return;
+
+        int pad = interactiveTarget ? 4 : 1;
+        int bx = tileCol * tileW - pad;
+        int by = tileRow * tileH - pad;
+        int bw = tileW + pad * 2;
+        int bh = tileH + pad * 2;
+
+        UiSpriteRenderer.drawCornerBorder(
+            g2d,
+            UiSpriteRenderer.getCursorBorderImage(),
+            bx, by, bw, bh,
+            interactiveTarget ? 0.68f : 0.55f,
+            interactiveTarget ? 1.0f : 0.65f
+        );
+    }
+
+    /**
+     * Mengembalikan sprite sheet FontSet angka yang dipakai HUD dan tombol spawn.
+     *
+     * @return sprite sheet angka FontSet
+     */
     public BufferedImage getNumberFontSheet() {
         return numberFontSheet;
     }
 
     /**
      * Menggambar satu sel statistik (ikon sprite proporsional + angka FontSet).
+     *
+     * @param g2d            objek grafis tujuan
+     * @param x              posisi X sel
+     * @param y              posisi Y sel
+     * @param w              lebar sel
+     * @param iconSheet      sprite sheet ikon
+     * @param sx1            koordinat X kiri area ikon sumber
+     * @param sy1            koordinat Y atas area ikon sumber
+     * @param sx2            koordinat X kanan area ikon sumber
+     * @param sy2            koordinat Y bawah area ikon sumber
+     * @param countText      teks angka statistik yang ditampilkan
+     * @param alertHighlight true untuk memberi sorotan latar merah peringatan
      */
     private void drawStatCell(Graphics2D g2d, int x, int y, int w,
                               BufferedImage iconSheet, int sx1, int sy1, int sx2, int sy2,
@@ -347,6 +468,11 @@ public class GameHudRenderer {
 
     /**
      * Menggambar layar Pause di tengah arena permainan beserta skor saat ini.
+     *
+     * @param g2d          objek grafis tujuan
+     * @param panelW       lebar panel permainan
+     * @param panelH       tinggi panel permainan
+     * @param currentScore skor pemain saat permainan dijeda
      */
     public void drawPauseOverlay(Graphics2D g2d, int panelW, int panelH, int currentScore) {
         Graphics2D pg = (Graphics2D) g2d.create();
@@ -406,6 +532,12 @@ public class GameHudRenderer {
 
     /**
      * Menggambar layar Game Over beserta pita merah, alasan kekalahan, dan skor akhir.
+     *
+     * @param g2d        objek grafis tujuan
+     * @param panelW     lebar panel permainan
+     * @param panelH     tinggi panel permainan
+     * @param finalScore skor akhir permainan
+     * @param reason     teks alasan kekalahan (fallback jika kosong)
      */
     public void drawGameOverOverlay(Graphics2D g2d, int panelW, int panelH, int finalScore, String reason) {
         Graphics2D og = (Graphics2D) g2d.create();
@@ -470,6 +602,16 @@ public class GameHudRenderer {
         og.dispose();
     }
 
+    /**
+     * Menggambar rangkaian angka FontSet secara rata kanan di dalam kotak acuan.
+     *
+     * @param g2d         objek grafis tujuan
+     * @param text        teks angka yang akan digambar
+     * @param boxX        posisi X kiri kotak acuan
+     * @param boxY        posisi Y atas kotak acuan
+     * @param boxW        lebar kotak acuan
+     * @param digitHeight tinggi angka dalam piksel
+     */
     private void drawNumberRight(Graphics2D g2d, String text, int boxX, int boxY,
                                  int boxW, int digitHeight) {
         if (numberFontSheet != null) {
@@ -484,6 +626,16 @@ public class GameHudRenderer {
         }
     }
 
+    /**
+     * Menggambar rangkaian angka FontSet secara rata tengah di dalam kotak acuan.
+     *
+     * @param g2d         objek grafis tujuan
+     * @param text        teks angka yang akan digambar
+     * @param boxX        posisi X kiri kotak acuan
+     * @param boxY        posisi Y atas kotak acuan
+     * @param boxW        lebar kotak acuan
+     * @param digitHeight tinggi angka dalam piksel
+     */
     private void drawNumberCentered(Graphics2D g2d, String text, int boxX, int boxY,
                                     int boxW, int digitHeight) {
         if (numberFontSheet != null) {

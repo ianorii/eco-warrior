@@ -13,6 +13,9 @@ import java.io.FileInputStream; // Untuk membuka dan membaca file konfigurasi
 import java.io.IOException;     // Exception saat file konfigurasi gagal dibaca
 import java.util.Properties;    // Untuk menyimpan pasangan key-value dari file .properties
 
+/**
+ * Class utilitas statis untuk membaca konfigurasi permainan dari file config/game.properties.
+ */
 public class GameConfig {
     // Atribut untuk baca config, static agar hanya dimuat sekali untuk seluruh program
     private static Properties props = new Properties();

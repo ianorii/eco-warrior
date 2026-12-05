@@ -11,6 +11,10 @@ package model;
 
 import java.awt.image.BufferedImage;
 
+/**
+ * Class model state untuk satu efek visual animasi sementara (misalnya efek api,
+ * efek penyembuhan Monk, atau dasar animasi proyektil).
+ */
 public class VisualEffect {
     private int x, y;                     // Posisi koordinat layar efek
     private int width = 96;               // Lebar gambar tujuan efek (piksel)
@@ -106,43 +110,68 @@ public class VisualEffect {
         return baseY + 64;
     }
 
+    // Getter koordinat X layar efek
     public int getX() { return x; }
+    // Setter koordinat X layar efek
     public void setX(int x) { this.x = x; }
 
+    // Getter koordinat Y layar efek
     public int getY() { return y; }
+    // Setter koordinat Y layar efek
     public void setY(int y) { this.y = y; }
 
+    // Getter lebar render efek (piksel)
     public int getWidth() { return width; }
+    // Setter lebar render efek (piksel)
     public void setWidth(int width) { this.width = width; }
 
+    // Getter tinggi render efek (piksel)
     public int getHeight() { return height; }
+    // Setter tinggi render efek (piksel)
     public void setHeight(int height) { this.height = height; }
 
+    // Getter jumlah total frame animasi efek
     public int getTotalFrames() { return totalFrames; }
+    // Getter durasi tampil setiap frame (ms)
     public int getFrameDurationMs() { return frameDurationMs; }
 
+    // Getter indeks frame animasi aktif saat ini
     public int getFrameIdx() { return frameIdx; }
+    // Setter indeks frame animasi aktif (dibungkus modulo totalFrames)
     public void setFrameIdx(int frameIdx) {
         this.frameIdx = (totalFrames > 0) ? Math.abs(frameIdx) % totalFrames : 0;
     }
 
+    // Mengecek apakah animasi efek berjalan berulang (looping)
     public boolean isLoop() { return loop; }
 
+    // Mengecek apakah sprite efek di-mirror menghadap ke kiri
     public boolean isFacingLeft() { return facingLeft; }
+    // Mengatur arah hadap sprite efek (true = menghadap kiri)
     public void setFacingLeft(boolean facingLeft) { this.facingLeft = facingLeft; }
 
+    // Mengecek apakah efek non-looping sudah selesai diputar
     public boolean isFinished() { return finished; }
+    // Menandai status selesai pada efek visual
     public void setFinished(boolean finished) { this.finished = finished; }
 
+    // Getter sudut rotasi render efek dalam radian
     public double getRotationRad() { return rotationRad; }
+    // Setter sudut rotasi render efek dalam radian
     public void setRotationRad(double rotationRad) { this.rotationRad = rotationRad; }
 
+    // Getter path file sprite sheet efek
     public String getSpritePath() { return spritePath; }
+    // Setter path file sprite sheet efek
     public void setSpritePath(String spritePath) { this.spritePath = spritePath; }
 
+    // Getter cache BufferedImage sprite sheet efek
     public BufferedImage getSpriteSheet() { return spriteSheet; }
+    // Setter cache BufferedImage sprite sheet efek
     public void setSpriteSheet(BufferedImage spriteSheet) { this.spriteSheet = spriteSheet; }
 
+    // Getter karakter target yang posisinya diikuti oleh efek
     public Character getFollowTarget() { return followTarget; }
+    // Setter karakter target yang posisinya diikuti oleh efek
     public void setFollowTarget(Character followTarget) { this.followTarget = followTarget; }
 }

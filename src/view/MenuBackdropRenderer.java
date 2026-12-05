@@ -18,6 +18,11 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
+/**
+ * Renderer latar pemandangan khusus halaman menu utama.
+ * Menggambar langit senja, awan bergerak, laut berkilau, tebing pesisir kiri-kanan,
+ * bangunan, pepohonan, domba, dan prajurit secara dekoratif tanpa memuat peta permainan.
+ */
 public class MenuBackdropRenderer {
     // Dimensi kanvas referensi latar menu
     private static final int BASE_WIDTH  = 1024;
@@ -87,6 +92,14 @@ public class MenuBackdropRenderer {
         cloud3X = advanceCloud(cloud3X, 0.9f, 288);
     }
 
+    /**
+     * Menggeser posisi awan secara horizontal dan mengembalikannya ke sisi kiri saat melewati layar.
+     *
+     * @param x     posisi X awan saat ini
+     * @param speed kecepatan gerak horizontal per tick
+     * @param width lebar sprite awan untuk batas wrap-around
+     * @return posisi X awan terbaru
+     */
     private float advanceCloud(float x, float speed, int width) {
         x += speed;
         if (x > BASE_WIDTH + 40) {
@@ -97,6 +110,10 @@ public class MenuBackdropRenderer {
 
     /**
      * Menggambar seluruh latar pemandangan menu agar pas dengan ukuran panel.
+     *
+     * @param g2d    objek grafis tujuan
+     * @param width  lebar panel tujuan
+     * @param height tinggi panel tujuan
      */
     public void draw(Graphics2D g2d, int width, int height) {
         if (width <= 0 || height <= 0) return;
@@ -125,6 +142,11 @@ public class MenuBackdropRenderer {
         sg.dispose();
     }
 
+    /**
+     * Menggambar gradasi langit senja, kabut cakrawala, permukaan laut, serta kilau ombak.
+     *
+     * @param g2d objek grafis yang sudah diskalakan ke kanvas referensi
+     */
     private void drawSkyAndOcean(Graphics2D g2d) {
         // Gradasi langit dari biru tua ke horizon toska hangat
         GradientPaint skyGrad = new GradientPaint(
@@ -161,6 +183,11 @@ public class MenuBackdropRenderer {
         }
     }
 
+    /**
+     * Menggambar tiga lapisan awan semi-transparan di langit bagian atas.
+     *
+     * @param g2d objek grafis tujuan
+     */
     private void drawClouds(Graphics2D g2d) {
         Composite oldComp = g2d.getComposite();
         g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
@@ -170,6 +197,11 @@ public class MenuBackdropRenderer {
         g2d.setComposite(oldComp);
     }
 
+    /**
+     * Menggambar animasi batu karang berombak di perairan tengah.
+     *
+     * @param g2d objek grafis tujuan
+     */
     private void drawWaterRocks(Graphics2D g2d) {
         int f1 = animTick % 16;
         int f2 = (animTick + 7) % 16;
@@ -179,6 +211,8 @@ public class MenuBackdropRenderer {
 
     /**
      * Menggambar tebing hijau di sisi kiri layar (Kastil Biru, pohon, dan Warrior).
+     *
+     * @param g2d objek grafis tujuan
      */
     private void drawLeftCliffOutpost(Graphics2D g2d) {
         // Busa ombak digambar tepat di garis dasar tebing sebelum lapisan tebing menimpanya
@@ -202,6 +236,8 @@ public class MenuBackdropRenderer {
 
     /**
      * Menggambar tebing hijau di sisi kanan layar (Tower, House, pohon, dan Sheep).
+     *
+     * @param g2d objek grafis tujuan
      */
     private void drawRightCliffOutpost(Graphics2D g2d) {
         int foamFrame = (animTick + 5) % 16;
@@ -229,6 +265,12 @@ public class MenuBackdropRenderer {
 
     /**
      * Menyusun potongan tile tebing (rumput atas + dinding batu) dari Tilemap_color1.png.
+     *
+     * @param g2d       objek grafis tujuan
+     * @param startX    posisi X awal platform tebing
+     * @param startY    posisi Y awal platform tebing
+     * @param cols      jumlah kolom tile horizontal
+     * @param grassRows jumlah baris tile rumput di atas tebing batu
      */
     private void drawCliffPlatform(Graphics2D g2d, int startX, int startY, int cols, int grassRows) {
         if (terrainTilemap == null) return;
@@ -256,6 +298,15 @@ public class MenuBackdropRenderer {
         }
     }
 
+    /**
+     * Menggambar satu tile medan dari sprite sheet {@code Tilemap_color1.png}.
+     *
+     * @param g2d     objek grafis tujuan
+     * @param tileCol indeks kolom tile pada tileset
+     * @param tileRow indeks baris tile pada tileset
+     * @param destX   posisi X tujuan pada kanvas
+     * @param destY   posisi Y tujuan pada kanvas
+     */
     private void drawTerrainTile(Graphics2D g2d, int tileCol, int tileRow, int destX, int destY) {
         int sx = tileCol * TILE_SIZE;
         int sy = tileRow * TILE_SIZE;
@@ -267,6 +318,18 @@ public class MenuBackdropRenderer {
         );
     }
 
+    /**
+     * Menggambar satu frame dari sprite sheet berjajar horizontal secara berulang.
+     *
+     * @param g2d         objek grafis tujuan
+     * @param sheet       sprite sheet horizontal
+     * @param frameIdx    indeks frame saat ini
+     * @param totalFrames jumlah seluruh frame pada sprite sheet
+     * @param destX       posisi X tujuan
+     * @param destY       posisi Y tujuan
+     * @param destW       lebar gambar tujuan
+     * @param destH       tinggi gambar tujuan
+     */
     private void drawHorizontalFrame(Graphics2D g2d, BufferedImage sheet, int frameIdx, int totalFrames,
                                      int destX, int destY, int destW, int destH) {
         if (sheet == null || totalFrames <= 0) return;
@@ -276,6 +339,11 @@ public class MenuBackdropRenderer {
         g2d.drawImage(sheet, destX, destY, destX + destW, destY + destH, sx, 0, sx + fw, fh, null);
     }
 
+    /**
+     * Menggambar lapisan vignette gelap dan gradasi atas-bawah agar kontras elemen UI terjaga.
+     *
+     * @param g2d objek grafis tujuan
+     */
     private void drawAtmosphericVignette(Graphics2D g2d) {
         g2d.setColor(new Color(10, 16, 24, 95));
         g2d.fillRect(0, 0, BASE_WIDTH, BASE_HEIGHT);

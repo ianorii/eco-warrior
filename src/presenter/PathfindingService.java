@@ -21,10 +21,18 @@ import java.util.Collections;
 import java.util.List;
 import java.util.PriorityQueue;
 
+/**
+ * Layanan pathfinding A* 8-arah pada grid {@link TiledMap} dengan validasi transisi
+ * region elevasi ({@link TiledMap#REGION_CONNECT}), pencegahan corner-cutting diagonal,
+ * dan penghindaran okupansi antar-unit.
+ */
 public class PathfindingService {
+    /** Biaya langkah ortogonal pada algoritma A* (skala x10). */
     private static final int COST_STRAIGHT = 10;
+    /** Biaya langkah diagonal pada algoritma A* (aproksimasi 10 * sqrt(2)). */
     private static final int COST_DIAGONAL = 14;
 
+    /** Tabel 8 arah gerak [dc, dr, stepCost] untuk ekspansi tetangga A*. */
     private static final int[][] DIRECTIONS = {
         { 0, -1, COST_STRAIGHT},
         { 0,  1, COST_STRAIGHT},
@@ -36,6 +44,10 @@ public class PathfindingService {
         { 1,  1, COST_DIAGONAL}
     };
 
+    /**
+     * Simpul internal A* yang menyimpan koordinat tile, biaya tempuh {@code g},
+     * estimasi heuristik {@code h}, total skor {@code f = g + h}, dan referensi parent.
+     */
     private static final class Node implements Comparable<Node> {
         final int col;
         final int row;
@@ -44,6 +56,15 @@ public class PathfindingService {
         final int f;
         final Node parent;
 
+        /**
+         * Membuat simpul A* baru.
+         *
+         * @param col    indeks kolom tile
+         * @param row    indeks baris tile
+         * @param g      biaya riil dari titik awal
+         * @param h      nilai heuristik ke tujuan
+         * @param parent simpul pendahulu untuk rekonstruksi jalur
+         */
         Node(int col, int row, int g, int h, Node parent) {
             this.col = col;
             this.row = row;
@@ -53,6 +74,10 @@ public class PathfindingService {
             this.parent = parent;
         }
 
+        /**
+         * Membandingkan prioritas simpul berdasarkan nilai {@code f} terkecil,
+         * dengan {@code h} terkecil sebagai pemecah seri.
+         */
         @Override
         public int compareTo(Node other) {
             if (this.f != other.f) {
@@ -62,12 +87,23 @@ public class PathfindingService {
         }
     }
 
+    /** Peta tile aktif yang menjadi acuan walkability dan region elevasi. */
     private TiledMap map;
 
+    /**
+     * Membuat layanan pathfinding untuk peta tile tertentu.
+     *
+     * @param map peta tile permainan
+     */
     public PathfindingService(TiledMap map) {
         this.map = map;
     }
 
+    /**
+     * Memperbarui referensi peta tile yang digunakan pathfinder.
+     *
+     * @param map peta tile baru
+     */
     public void setMap(TiledMap map) {
         this.map = map;
     }
@@ -287,6 +323,22 @@ public class PathfindingService {
         }
     }
 
+    /**
+     * Menjalankan pencarian jalur A* pada grid peta dengan memperhitungkan okupansi unit lain,
+     * transisi region elevasi, serta pencegahan corner-cutting pada langkah diagonal.
+     * Jika jalur terblokir penuh oleh unit lain, dilakukan pencarian ulang tanpa memblokir unit.
+     *
+     * @param mover                  unit yang bergerak (boleh null)
+     * @param startCol               kolom awal
+     * @param startRow               baris awal
+     * @param targetCol              kolom target
+     * @param targetRow              baris target
+     * @param rangeTiles             jarak berhenti dari target (0 untuk tepat di tile target)
+     * @param excludeExactTargetTile true jika tidak boleh berhenti tepat di tile target
+     * @param cardinalOnly           true jika goal harus tepat ortogonal terhadap target
+     * @param units                  daftar unit aktif untuk pengecekan okupansi tile
+     * @return daftar waypoint {@code [col, row]} dari langkah pertama hingga tujuan
+     */
     private List<int[]> searchPath(Unit mover, int startCol, int startRow,
                                    int targetCol, int targetRow, int rangeTiles,
                                    boolean excludeExactTargetTile, boolean cardinalOnly, List<Unit> units) {
@@ -314,6 +366,7 @@ public class PathfindingService {
         bestG[startRow][startCol] = 0;
         openSet.add(new Node(startCol, startRow, 0, heuristic(startCol, startRow, targetCol, targetRow), null));
 
+        // Loop utama A*: ekspansi simpul dengan skor f terkecil hingga mencapai kriteria goal
         while (!openSet.isEmpty()) {
             Node current = openSet.poll();
             if (closed[current.row][current.col]) continue;
@@ -341,6 +394,7 @@ public class PathfindingService {
                     continue;
                 }
 
+                // Cegah corner-cutting diagonal bila salah satu tile ortogonal pengapitnya terblokir
                 if (dc != 0 && dr != 0) {
                     int adjColReg = map.getTileRegion(current.col + dc, current.row);
                     int adjRowReg = map.getTileRegion(current.col, current.row + dr);
@@ -361,12 +415,27 @@ public class PathfindingService {
             }
         }
 
+        // Fallback: cari rute hanya berdasarkan geometri peta jika semua jalur tertutup unit lain
         if (!unitsEmpty(units)) {
             return searchPathIgnoringUnits(mover, startCol, startRow, targetCol, targetRow, rangeTiles, excludeExactTargetTile, cardinalOnly);
         }
         return Collections.emptyList();
     }
 
+    /**
+     * Pencarian jalur A* cadangan yang mengabaikan okupansi unit lain (hanya memeriksa
+     * walkability peta, transisi region, dan pencegahan corner-cutting).
+     *
+     * @param mover                  unit yang bergerak (boleh null)
+     * @param startCol               kolom awal
+     * @param startRow               baris awal
+     * @param targetCol              kolom target
+     * @param targetRow              baris target
+     * @param rangeTiles             jarak berhenti dari target
+     * @param excludeExactTargetTile true jika tidak boleh berhenti tepat di tile target
+     * @param cardinalOnly           true jika goal harus ortogonal terhadap target
+     * @return daftar waypoint {@code [col, row]} atau list kosong jika tetap buntu
+     */
     private List<int[]> searchPathIgnoringUnits(Unit mover, int startCol, int startRow,
                                                 int targetCol, int targetRow, int rangeTiles,
                                                 boolean excludeExactTargetTile, boolean cardinalOnly) {
@@ -413,10 +482,28 @@ public class PathfindingService {
         return Collections.emptyList();
     }
 
+    /**
+     * Memeriksa apakah daftar unit null atau kosong.
+     *
+     * @param units daftar unit
+     * @return true jika null atau kosong
+     */
     private boolean unitsEmpty(List<Unit> units) {
         return units == null || units.isEmpty();
     }
 
+    /**
+     * Mengevaluasi apakah koordinat (col, row) sudah memenuhi syarat tujuan pencarian jalur.
+     *
+     * @param col                    kolom kandidat
+     * @param row                    baris kandidat
+     * @param targetCol              kolom target
+     * @param targetRow              baris target
+     * @param rangeTiles             jarak jangkauan target
+     * @param excludeExactTargetTile true jika tile tepat di atas target tidak dihitung valid
+     * @param cardinalOnly           true jika mengharuskan ketetanggaan ortogonal
+     * @return true jika kondisi berhenti tercapai
+     */
     private boolean isGoalReached(int col, int row, int targetCol, int targetRow,
                                   int rangeTiles, boolean excludeExactTargetTile, boolean cardinalOnly) {
         if (rangeTiles <= 0) {
@@ -602,10 +689,28 @@ public class PathfindingService {
         }
     }
 
+    /**
+     * Memeriksa apakah koordinat tile berada di luar batas dimensi peta.
+     *
+     * @param col  indeks kolom
+     * @param row  indeks baris
+     * @param cols jumlah kolom peta
+     * @param rows jumlah baris peta
+     * @return true jika di luar batas peta
+     */
     private boolean isOutOfBounds(int col, int row, int cols, int rows) {
         return col < 0 || row < 0 || col >= cols || row >= rows;
     }
 
+    /**
+     * Menghitung nilai heuristik octile distance antara tile saat ini dan tile tujuan.
+     *
+     * @param col     kolom saat ini
+     * @param row     baris saat ini
+     * @param goalCol kolom tujuan
+     * @param goalRow baris tujuan
+     * @return estimasi biaya menuju tujuan
+     */
     private int heuristic(int col, int row, int goalCol, int goalRow) {
         int dx = Math.abs(goalCol - col);
         int dy = Math.abs(goalRow - row);
@@ -614,12 +719,26 @@ public class PathfindingService {
         return COST_DIAGONAL * min + COST_STRAIGHT * (max - min);
     }
 
+    /**
+     * Memeriksa apakah perpindahan antar dua region elevasi diizinkan
+     * (harus sama atau melewati tile penghubung {@link TiledMap#REGION_CONNECT}).
+     *
+     * @param fromRegion ID region asal
+     * @param toRegion   ID region tujuan
+     * @return true jika transisi valid
+     */
     private boolean isRegionTransitionAllowed(int fromRegion, int toRegion) {
         if (!map.hasWalkableLayer()) return true;
         if (fromRegion == TiledMap.REGION_NONE || toRegion == TiledMap.REGION_NONE) return false;
         return fromRegion == toRegion || fromRegion == TiledMap.REGION_CONNECT || toRegion == TiledMap.REGION_CONNECT;
     }
 
+    /**
+     * Menyusun ulang daftar koordinat jalur {@code [col, row]} dari simpul tujuan ke simpul awal.
+     *
+     * @param goalNode simpul akhir A* yang mencapai goal
+     * @return daftar waypoint berurutan dari langkah pertama hingga tujuan
+     */
     private List<int[]> reconstructPath(Node goalNode) {
         List<int[]> path = new ArrayList<>();
         Node curr = goalNode;
@@ -631,16 +750,33 @@ public class PathfindingService {
         return path;
     }
 
+    /**
+     * Membatasi besar pergeseran satu sumbu agar tidak melebihi kecepatan maksimum {@code maxStep}.
+     *
+     * @param diff    selisih jarak bertanda menuju target
+     * @param maxStep batas langkah maksimum per tick (piksel)
+     * @return delta langkah bertanda yang sudah dibatasi
+     */
     private int clampStep(int diff, int maxStep) {
         if (diff == 0) return 0;
         int mag = Math.min(Math.abs(diff), maxStep);
         return (diff > 0) ? mag : -mag;
     }
 
+    /**
+     * Mengambil lebar tile dalam piksel dengan nilai fallback 32 jika peta belum terdefinisi.
+     *
+     * @return lebar tile dalam piksel
+     */
     private int getTileWidth() {
         return (map != null && map.getTileWidth() > 0) ? map.getTileWidth() : 32;
     }
 
+    /**
+     * Mengambil tinggi tile dalam piksel dengan nilai fallback 32 jika peta belum terdefinisi.
+     *
+     * @return tinggi tile dalam piksel
+     */
     private int getTileHeight() {
         return (map != null && map.getTileHeight() > 0) ? map.getTileHeight() : 32;
     }

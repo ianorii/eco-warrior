@@ -16,10 +16,18 @@ import javax.swing.JPanel;
 import model.GameConfig;
 import presenter.PageNavigator;
 
+/**
+ * Frame utama aplikasi Eco Warrior yang mengelola perpindahan halaman
+ * antarmuka (Menu, Setting, dan Game) menggunakan {@link CardLayout}.
+ */
 public class MainFrame extends JFrame implements PageNavigator {
-    private final CardLayout cardLayout;
-    private final JPanel container;
+    private final CardLayout cardLayout; // Pengatur tata letak kartu antarhalaman
+    private final JPanel container;      // Panel kontainer utama penampung halaman
 
+    /**
+     * Constructor : menginisialisasi jendela utama, ukuran area konten dari konfigurasi,
+     * serta menempatkan jendela di tengah layar.
+     */
     public MainFrame() {
         setTitle(GameConfig.get("game.title"));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -38,10 +46,21 @@ public class MainFrame extends JFrame implements PageNavigator {
         setLocationRelativeTo(null);
     }
 
+    /**
+     * Mendaftarkan panel halaman baru ke dalam kontainer CardLayout.
+     *
+     * @param page panel halaman yang akan ditambahkan
+     * @param name nama pengenal unik halaman untuk navigasi
+     */
     public void addPage(JPanel page, String name) {
         container.add(page, name);
     }
 
+    /**
+     * Menampilkan halaman tertentu berdasarkan nama pengenalnya.
+     *
+     * @param name nama halaman yang ingin ditampilkan
+     */
     @Override
     public void showPage(String name) {
         cardLayout.show(container, name);

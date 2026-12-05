@@ -22,20 +22,38 @@ import model.VisualEffect;
 
 import java.util.List;
 
+/**
+ * Layanan penyelesaian aksi combat dan status efek di arena, mencakup penentuan tick
+ * pemicu aksi, serangan melee Warrior (3 hit kill), lemparan dinamit parabola Archer
+ * yang membakar domba, penyembuhan domba oleh Monk, serta hitung mundur durasi terbakar.
+ */
 public class CombatResolver {
+    /** Ukuran piksel sprite proyektil dinamit. */
     private static final int DYNAMITE_SIZE = 38;
+    /** Jumlah frame animasi proyektil dinamit. */
     private static final int DYNAMITE_FRAME_COUNT = 6;
+    /** Jumlah frame animasi efek api Fire_02 pada domba terbakar. */
     private static final int FIRE_FRAME_COUNT = 10;
+    /** Ukuran piksel efek api Fire_02. */
     private static final int FIRE_SIZE = 40;
+    /** Jumlah frame animasi efek penyembuhan Monk. */
     private static final int HEAL_EFFECT_FRAMES = 11;
+    /** Jumlah frame animasi efek kematian unit. */
     private static final int DEATH_FX_FRAMES = 4;
+    /** Durasi kedipan putih default saat unit terkena serangan (ms). */
     private static final int DEFAULT_HIT_BLINK_MS = 600;
+    /** Tick animasi saat Archer melepaskan lemparan dinamit. */
     private static final int THROW_RELEASE_TICK = 2;
+    /** Tick animasi saat Warrior musuh memukul dengan obor. */
     private static final int TORCH_STRIKE_TICK = 3;
+    /** Tick animasi saat Monk memicu penyembuhan domba. */
     private static final int MONK_HEAL_TRIGGER_TICK = 5;
 
     /**
-     * Menentukan tick keberapa aksi utama unit memicu dampak.
+     * Menentukan tick keberapa aksi utama unit memicu dampak (serangan, lemparan, atau heal).
+     *
+     * @param unit unit pelaku aksi
+     * @return indeks tick pemicu efek aksi
      */
     public int getActionTriggerTick(Unit unit) {
         if (unit == null) return 0;
@@ -53,6 +71,12 @@ public class CombatResolver {
 
     /**
      * Mengeksekusi efek aksi unit pada tick puncak animasi (ATTACK atau HEAL).
+     *
+     * @param actor         unit pelaku aksi
+     * @param state         state permainan aktif
+     * @param map           peta tile permainan
+     * @param effectManager pengelola efek visual aktif
+     * @param scoreService  layanan pembaruan skor
      */
     public void executeActionEffect(Unit actor, GameState state, TiledMap map,
                                     EffectManager effectManager, ScoreService scoreService) {
@@ -61,6 +85,7 @@ public class CombatResolver {
         int tw = (map.getTileWidth() > 0) ? map.getTileWidth() : 32;
         int th = (map.getTileHeight() > 0) ? map.getTileHeight() : 32;
 
+        // Archer Musuh: meluncurkan proyektil parabola ke domba NORMAL dalam jangkauan & layer yang sama
         if (actor.getRole() == UnitRole.ARCHER) {
             Sheep target = actor.getTargetSheep();
             int archerRange = GameConfig.getInt("rts.unit.archerRangeTiles", 3);
@@ -72,6 +97,7 @@ public class CombatResolver {
             return;
         }
 
+        // Monk Player: memadamkan dan menyembuhkan domba BURNING pada jarak jangkauan heal
         if (actor.getRole() == UnitRole.MONK) {
             Sheep target = actor.getTargetSheep();
             if (target != null && target.isBurning()
@@ -110,6 +136,11 @@ public class CombatResolver {
     /**
      * Memunculkan proyektil panah dengan lintasan parabola jarak pendek dari busur {@code shooter}
      * tepat menuju domba {@code target}.
+     *
+     * @param shooter       unit Archer penembak
+     * @param target        domba target tembakan
+     * @param effectManager pengelola efek visual aktif
+     * @return objek {@link Projectile} yang di-spawn, atau {@code null} jika parameter tidak valid
      */
     public Projectile spawnTargetedArrow(Unit shooter, Sheep target, EffectManager effectManager) {
         if (shooter == null || target == null || effectManager == null) return null;
@@ -122,6 +153,7 @@ public class CombatResolver {
         int targetAimX = target.getX() + 16;
         int targetAimY = target.getY() + 16;
 
+        // Hitung komponen kecepatan horizontal dan vertikal awal agar lintasan parabola tepat mendarat di target
         double dx = targetAimX - spawnX;
         double dy = targetAimY - spawnY;
         double dist = Math.hypot(dx, dy);
@@ -153,6 +185,9 @@ public class CombatResolver {
 
     /**
      * Memperbarui pergerakan panah; saat tiba di target domba normal -> domba menjadi Burning + efek Fire_02.
+     *
+     * @param state         state permainan aktif
+     * @param effectManager pengelola efek visual aktif
      */
     public void updateProjectiles(GameState state, EffectManager effectManager) {
         if (state == null || effectManager == null) return;
@@ -191,6 +226,10 @@ public class CombatResolver {
 
     /**
      * Membakar domba menjadi state BURNING dan menampilkan efek api Fire_02.
+     *
+     * @param sheep          domba target yang terbakar
+     * @param burnDurationMs durasi status terbakar sebelum domba hilang (ms)
+     * @param effectManager  pengelola efek visual aktif
      */
     public void igniteSheep(Sheep sheep, int burnDurationMs, EffectManager effectManager) {
         if (sheep == null || !sheep.isNormal()) return;
@@ -211,6 +250,11 @@ public class CombatResolver {
 
     /**
      * Menyembuhkan domba yang sedang terbakar kembali menjadi NORMAL + memunculkan Heal_Effect.
+     *
+     * @param sheep         domba yang disembuhkan
+     * @param state         state permainan aktif
+     * @param effectManager pengelola efek visual aktif
+     * @param scoreService  layanan penambahan skor penyembuhan
      */
     public void healSheep(Sheep sheep, GameState state, EffectManager effectManager, ScoreService scoreService) {
         if (sheep == null || !sheep.isBurning()) return;
@@ -236,6 +280,9 @@ public class CombatResolver {
     /**
      * Memperbarui seluruh domba: hitung mundur burnTimer pada domba Burning,
      * hapus efek api dan keluarkan dari map jika durasi habis (Gone).
+     *
+     * @param state   state permainan aktif
+     * @param deltaMs waktu berlalu sejak tick terakhir (ms)
      */
     public void updateBurningSheep(GameState state, int deltaMs) {
         if (state == null || deltaMs <= 0) return;
@@ -257,6 +304,15 @@ public class CombatResolver {
         }
     }
 
+    /**
+     * Menangani kematian unit: menandai status mati, membersihkan referensi target dari unit lain,
+     * menghapus dari daftar unit aktif, memunculkan efek kematian, dan memberi skor bila musuh terbunuh.
+     *
+     * @param deadUnit      unit yang baru mati
+     * @param state         state permainan aktif
+     * @param effectManager pengelola efek visual aktif
+     * @param scoreService  layanan pembaruan skor
+     */
     private void handleUnitDeath(Unit deadUnit, GameState state, EffectManager effectManager, ScoreService scoreService) {
         if (deadUnit == null || state == null) return;
         deadUnit.markDead();
@@ -280,6 +336,17 @@ public class CombatResolver {
         }
     }
 
+    /**
+     * Memeriksa apakah dua koordinat tile berada pada layer elevasi yang sama
+     * atau salah satunya merupakan tile penghubung {@link TiledMap#REGION_CONNECT}.
+     *
+     * @param map peta tile permainan
+     * @param c1  kolom tile pertama
+     * @param r1  baris tile pertama
+     * @param c2  kolom tile kedua
+     * @param r2  baris tile kedua
+     * @return true jika kedua tile kompatibel dalam layer/region yang sama
+     */
     private boolean isSameLayer(TiledMap map, int c1, int r1, int c2, int r2) {
         if (map == null || !map.hasWalkableLayer()) {
             return true;
@@ -292,6 +359,17 @@ public class CombatResolver {
         return reg1 == reg2 || reg1 == TiledMap.REGION_CONNECT || reg2 == TiledMap.REGION_CONNECT;
     }
 
+    /**
+     * Memeriksa apakah dua tile berada dalam jarak serang {@code rangeTiles}
+     * (Chebyshev untuk jarak <= 1, radius Euclidean untuk jarak > 1).
+     *
+     * @param c1         kolom tile pertama
+     * @param r1         baris tile pertama
+     * @param c2         kolom tile kedua
+     * @param r2         baris tile kedua
+     * @param rangeTiles batas jarak maksimum dalam satuan tile
+     * @return true jika masih berada dalam jangkauan
+     */
     private boolean isWithinRange(int c1, int r1, int c2, int r2, int rangeTiles) {
         int dc = Math.abs(c1 - c2);
         int dr = Math.abs(r1 - r2);
@@ -301,6 +379,15 @@ public class CombatResolver {
         return (dc * dc + dr * dr) <= (rangeTiles * rangeTiles);
     }
 
+    /**
+     * Menghitung jarak Chebyshev (maksimum selisih kolom dan baris) antara dua tile.
+     *
+     * @param c1 kolom tile pertama
+     * @param r1 baris tile pertama
+     * @param c2 kolom tile kedua
+     * @param r2 baris tile kedua
+     * @return jarak Chebyshev dalam satuan tile
+     */
     private int chebyshev(int c1, int r1, int c2, int r2) {
         return Math.max(Math.abs(c1 - c2), Math.abs(r1 - r2));
     }

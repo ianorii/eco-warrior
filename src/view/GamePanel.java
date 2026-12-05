@@ -45,8 +45,14 @@ import java.awt.image.BufferedImage;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Panel utama arena permainan pada sisi view (strict view tanpa logika game).
+ * Bertugas mendelegasikan penggambaran peta dan HUD ke {@link MapRenderer} dan
+ * {@link GameHudRenderer}, mengelola tombol overlay/dock spawn beserta interaksi
+ * drag-and-drop unit ke tile, serta meneruskan input mouse dan hotkey ke presenter.
+ */
 public class GamePanel extends JPanel implements GameView {
-    private static final String UI_BASE = "assets/image/UI Elements/UI Elements/";
+    private static final String UI_BASE = "assets/image/UI Elements/UI Elements/"; // Direktori dasar aset UI
 
     private GameContract.Presenter presenter;  // Kontrak presenter pengatur logika & render
     private TiledMap tiledMap;                 // Referensi peta (fallback jika presenter belum diset)
@@ -60,16 +66,21 @@ public class GamePanel extends JPanel implements GameView {
     private SpawnAvatarButton warriorSpawnBtn; // Tombol manual spawn Warrior
     private SpawnAvatarButton monkSpawnBtn;    // Tombol manual spawn Monk
     private Timer hudAnimTimer;                // Timer repaint halus efek getar/kilau tombol
-    private BufferedImage playIcon;
+    private BufferedImage playIcon;            // Ikon play untuk tombol Resume/Restart
 
     // State drag-and-drop penempatan unit dari tombol spawn ke tile map
-    private static final int DRAG_THRESHOLD_PX = 6;
-    private UnitRole pendingDragRole;
-    private Point dragPressPoint;
-    private boolean isDraggingUnit = false;
-    private int dragCursorX = -1;
-    private int dragCursorY = -1;
-    private UnitRole suppressClickRole;
+    private static final int DRAG_THRESHOLD_PX = 6; // Jarak minimum seret mouse sebelum mode drag aktif
+    private UnitRole pendingDragRole;               // Role unit yang tombolnya sedang ditekan
+    private Point dragPressPoint;                   // Titik awal mouse ditekan relatif terhadap GamePanel
+    private boolean isDraggingUnit = false;         // Penanda mode drag-and-drop unit sedang berlangsung
+    private int dragCursorX = -1;                   // Posisi X kursor terkini saat drag-and-drop
+    private int dragCursorY = -1;                   // Posisi Y kursor terkini saat drag-and-drop
+    private UnitRole suppressClickRole;             // Penahan ActionEvent klik setelah drop selesai
+
+    // State kursor hover pada tile peta permainan
+    private boolean isCursorOverMap = false;        // True jika kursor sedang mengarah di area map
+    private int hoverCol = -1;                      // Kolom tile yang sedang disorot kursor
+    private int hoverRow = -1;                      // Baris tile yang sedang disorot kursor
 
     /**
      * Constructor default : inisialisasi panel dan event listener input.
@@ -176,7 +187,6 @@ public class GamePanel extends JPanel implements GameView {
             "1", warriorAvatar, squareBlueReg, squareBluePres,
             hudRenderer.getNumberFontSheet(), GameHudRenderer.SPAWN_BTN_SIZE
         );
-        warriorSpawnBtn.setToolTipText("Spawn Warrior (Klik / Drag ke Map / Hotkey 1)");
         warriorSpawnBtn.setFocusable(false);
         warriorSpawnBtn.addActionListener(e -> triggerSpawn(UnitRole.WARRIOR, false));
         attachSpawnDragHandler(warriorSpawnBtn, UnitRole.WARRIOR);
@@ -186,12 +196,12 @@ public class GamePanel extends JPanel implements GameView {
             "2", monkAvatar, squareBlueReg, squareBluePres,
             hudRenderer.getNumberFontSheet(), GameHudRenderer.SPAWN_BTN_SIZE
         );
-        monkSpawnBtn.setToolTipText("Spawn Monk (Klik / Drag ke Map / Hotkey 2)");
         monkSpawnBtn.setFocusable(false);
         monkSpawnBtn.addActionListener(e -> triggerSpawn(UnitRole.MONK, false));
         attachSpawnDragHandler(monkSpawnBtn, UnitRole.MONK);
         add(monkSpawnBtn);
 
+        // Timer ringan (~30 FPS) untuk merefresh animasi tombol spawn (shake, hotkey press, ready flash)
         hudAnimTimer = new Timer(33, e -> {
             boolean animActive = (warriorSpawnBtn != null && warriorSpawnBtn.needsAnimationRepaint())
                 || (monkSpawnBtn != null && monkSpawnBtn.needsAnimationRepaint());
@@ -243,6 +253,52 @@ public class GamePanel extends JPanel implements GameView {
                 int tileRow = Math.floorDiv(e.getY(), th);
                 presenter.handleTileTap(tileCol, tileRow);
             }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                if (isCursorOverMap || hoverCol >= 0 || hoverRow >= 0) {
+                    isCursorOverMap = false;
+                    hoverCol = -1;
+                    hoverRow = -1;
+                    repaint();
+                }
+            }
+        });
+
+        // Lacak pergerakan kursor di atas area map untuk menampilkan border panel (Cursor_04)
+        addMouseMotionListener(new MouseAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                if (presenter == null || presenter.isPaused() || presenter.isGameOver()) {
+                    if (isCursorOverMap) {
+                        isCursorOverMap = false;
+                        hoverCol = -1;
+                        hoverRow = -1;
+                        repaint();
+                    }
+                    return;
+                }
+                if (hudRenderer != null && hudRenderer.isPointInsideSpawnDock(e.getX(), e.getY(), getWidth(), getHeight())) {
+                    if (isCursorOverMap) {
+                        isCursorOverMap = false;
+                        hoverCol = -1;
+                        hoverRow = -1;
+                        repaint();
+                    }
+                    return;
+                }
+                TiledMap map = (presenter.getModel() != null) ? presenter.getModel() : tiledMap;
+                int tw = (map != null && map.getTileWidth() > 0) ? map.getTileWidth() : 32;
+                int th = (map != null && map.getTileHeight() > 0) ? map.getTileHeight() : 32;
+                int nextCol = Math.floorDiv(e.getX(), tw);
+                int nextRow = Math.floorDiv(e.getY(), th);
+                if (!isCursorOverMap || nextCol != hoverCol || nextRow != hoverRow) {
+                    isCursorOverMap = true;
+                    hoverCol = nextCol;
+                    hoverRow = nextRow;
+                    repaint();
+                }
+            }
         });
 
         // Key Bindings level window (Pause + Hotkey Spawn)
@@ -256,7 +312,11 @@ public class GamePanel extends JPanel implements GameView {
     }
 
     /**
-     * Mendaftarkan hotkey spawn unit (1 & 2, termasuk numpad) di level window.
+     * Mendaftarkan hotkey spawn unit (1 &amp; 2, termasuk numpad) pada InputMap/ActionMap level window.
+     *
+     * @param actionKey nama aksi unik pada InputMap dan ActionMap
+     * @param keyCode   kode tombol keyboard (VK_1, VK_NUMPAD1, VK_2, VK_NUMPAD2)
+     * @param role      peran unit yang akan di-spawn saat hotkey ditekan
      */
     private void bindSpawnKey(String actionKey, int keyCode, UnitRole role) {
         InputMap inputMap = getInputMap(WHEN_IN_FOCUSED_WINDOW);
@@ -276,6 +336,9 @@ public class GamePanel extends JPanel implements GameView {
     /**
      * Memasang listener mouse press/drag/release pada tombol spawn agar unit dapat
      * ditarik (drag and drop) langsung ke tile tertentu di map.
+     *
+     * @param btn  tombol spawn target (Warrior atau Monk)
+     * @param role peran unit yang terkait dengan tombol tersebut
      */
     private void attachSpawnDragHandler(SpawnAvatarButton btn, UnitRole role) {
         MouseAdapter dragAdapter = new MouseAdapter() {
@@ -298,6 +361,7 @@ public class GamePanel extends JPanel implements GameView {
                 dragCursorX = pt.x;
                 dragCursorY = pt.y;
 
+                // Aktifkan mode drag hanya jika tombol siap dan kursor melewati ambang batas atau keluar area tombol
                 if (!isDraggingUnit && isSpawnButtonReady(role)
                         && (pt.distance(dragPressPoint) >= DRAG_THRESHOLD_PX || !btn.contains(e.getPoint()))) {
                     isDraggingUnit = true;
@@ -316,6 +380,7 @@ public class GamePanel extends JPanel implements GameView {
                 clearDragState();
 
                 if (wasDragging) {
+                    // Cegah ActionListener klik biasa ikut terpanggil setelah aksi drag-and-drop dilepas
                     suppressClickRole = role;
                     SwingUtilities.invokeLater(() -> {
                         if (suppressClickRole == role) {
@@ -346,6 +411,12 @@ public class GamePanel extends JPanel implements GameView {
         btn.addMouseMotionListener(dragAdapter);
     }
 
+    /**
+     * Memeriksa apakah tombol spawn untuk peran unit tertentu sedang aktif dan siap digunakan.
+     *
+     * @param role peran unit yang diperiksa
+     * @return true jika status tombol dari presenter tersedia dan enabled
+     */
     private boolean isSpawnButtonReady(UnitRole role) {
         if (presenter == null) return false;
         SpawnButtonState state = (role == UnitRole.MONK)
@@ -354,6 +425,9 @@ public class GamePanel extends JPanel implements GameView {
         return state != null && state.isEnabled();
     }
 
+    /**
+     * Mereset seluruh state drag-and-drop spawn unit dan mengembalikan kursor default.
+     */
     private void clearDragState() {
         pendingDragRole = null;
         dragPressPoint = null;
@@ -361,6 +435,13 @@ public class GamePanel extends JPanel implements GameView {
         setCursor(Cursor.getDefaultCursor());
     }
 
+    /**
+     * Memicu aksi spawn default melalui klik tombol atau hotkey, sekaligus memberi
+     * feedback animasi tekan/tolak pada tombol terkait.
+     *
+     * @param role       peran unit yang akan di-spawn
+     * @param fromHotkey true jika dipicu dari penekanan hotkey keyboard
+     */
     private void triggerSpawn(UnitRole role, boolean fromHotkey) {
         if (presenter == null) return;
         if (!fromHotkey && suppressClickRole == role) {
@@ -380,6 +461,12 @@ public class GamePanel extends JPanel implements GameView {
         requestFocusInWindow();
     }
 
+    /**
+     * Mendaftarkan binding tombol keyboard umum (misalnya P / ESC) pada level window.
+     *
+     * @param actionKey nama aksi unik pada InputMap dan ActionMap
+     * @param keyCode   kode tombol keyboard yang didaftarkan
+     */
     private void bindKey(String actionKey, int keyCode) {
         InputMap inputMap = getInputMap(WHEN_IN_FOCUSED_WINDOW);
         ActionMap actionMap = getActionMap();
@@ -388,6 +475,7 @@ public class GamePanel extends JPanel implements GameView {
         actionMap.put(actionKey, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                // Tombol ESC membatalkan drag-and-drop unit yang sedang berjalan sebelum meneruskan ke pause
                 if (keyCode == KeyEvent.VK_ESCAPE && isDraggingUnit) {
                     clearDragState();
                     repaint();
@@ -400,6 +488,11 @@ public class GamePanel extends JPanel implements GameView {
         });
     }
 
+    /**
+     * Menyambungkan presenter ke view serta menyesuaikan ukuran panel dengan ukuran peta model.
+     *
+     * @param presenter kontrak presenter permainan
+     */
     @Override
     public void setPresenter(GameContract.Presenter presenter) {
         this.presenter = presenter;
@@ -410,6 +503,9 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /**
+     * Meminta penjadwalan gambar ulang panel untuk menampilkan frame permainan terbaru.
+     */
     @Override
     public void refresh() {
         repaint();
@@ -454,6 +550,11 @@ public class GamePanel extends JPanel implements GameView {
                 boolean insideDock = hudRenderer.isPointInsideSpawnDock(dragCursorX, dragCursorY, getWidth(), getHeight());
                 boolean validDrop = !insideDock && presenter.canDropPlayerAt(pendingDragRole, hoverCol, hoverRow);
                 hudRenderer.drawDragSpawnPreview(g2d, pendingDragRole, hoverCol, hoverRow, tw, th, validDrop);
+            } else if (isCursorOverMap && hoverCol >= 0 && hoverRow >= 0 && hudRenderer != null) {
+                int tw = (map.getTileWidth() > 0) ? map.getTileWidth() : 32;
+                int th = (map.getTileHeight() > 0) ? map.getTileHeight() : 32;
+                boolean interactive = presenter.isTappableTile(hoverCol, hoverRow);
+                hudRenderer.drawTileCursorBorder(g2d, hoverCol, hoverRow, tw, th, interactive);
             }
             syncSpawnButtonsState();
             drawHud(g2d);
@@ -474,6 +575,9 @@ public class GamePanel extends JPanel implements GameView {
         }
     }
 
+    /**
+     * Menyelaraskan snapshot state tombol spawn Warrior dan Monk dari presenter.
+     */
     private void syncSpawnButtonsState() {
         if (presenter == null) return;
         boolean atCap = presenter.getPlayerUnitCount() >= presenter.getPlayerMaxCount();
@@ -487,6 +591,8 @@ public class GamePanel extends JPanel implements GameView {
 
     /**
      * Menggambar panel HUD ringkas (skor, jumlah domba, dan status kubu).
+     *
+     * @param g2d objek grafis tujuan
      */
     private void drawHud(Graphics2D g2d) {
         if (hudRenderer == null || presenter == null) return;
@@ -503,6 +609,8 @@ public class GamePanel extends JPanel implements GameView {
 
     /**
      * Menggambar layar jeda permainan (Pause) di tengah layar.
+     *
+     * @param g2d objek grafis tujuan
      */
     private void drawPauseOverlay(Graphics2D g2d) {
         if (hudRenderer == null || presenter == null) return;
@@ -511,6 +619,8 @@ public class GamePanel extends JPanel implements GameView {
 
     /**
      * Menggambar layar Game Over beserta skor akhir ketika semua domba habis.
+     *
+     * @param g2d objek grafis tujuan
      */
     private void drawGameOverOverlay(Graphics2D g2d) {
         if (hudRenderer == null || presenter == null) return;
@@ -522,7 +632,10 @@ public class GamePanel extends JPanel implements GameView {
     }
 
     /**
-     * Menyelaraskan posisi dan visibilitas tombol overlay Pause dan Game Over.
+     * Menyelaraskan posisi dan visibilitas tombol overlay Pause, dock spawn, dan Game Over.
+     *
+     * @param paused   true jika permainan sedang dijeda
+     * @param gameOver true jika permainan sudah berakhir
      */
     private void syncOverlayButtons(boolean paused, boolean gameOver) {
         int panelW = getWidth();
@@ -568,6 +681,17 @@ public class GamePanel extends JPanel implements GameView {
         syncButtonBoundsAndVisibility(restartButton, goBx, goBy, goBtnW, goBtnH, gameOver);
     }
 
+    /**
+     * Memperbarui bounds dan visibilitas tombol secara aman di EDT hanya saat nilai berubah
+     * agar tidak memicu siklus layout/paint berulang selama {@code paintComponent}.
+     *
+     * @param btn     komponen tombol target
+     * @param x       posisi X baru
+     * @param y       posisi Y baru
+     * @param w       lebar baru
+     * @param h       tinggi baru
+     * @param visible status visibilitas target
+     */
     private void syncButtonBoundsAndVisibility(JButton btn, int x, int y, int w, int h, boolean visible) {
         if (btn == null) return;
         if (btn.getX() != x || btn.getY() != y || btn.getWidth() != w || btn.getHeight() != h) {

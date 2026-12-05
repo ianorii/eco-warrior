@@ -9,12 +9,21 @@ Description: Kontrak komunikasi MVP untuk halaman Pengaturan (Setting),
 
 package presenter;
 
+/**
+ * Kontrak MVP untuk halaman Pengaturan (Setting) yang memisahkan tanggung jawab
+ * tampilan (View) dan logika pengaturan (Presenter).
+ */
 public interface SettingContract {
 
     /**
      * Kontrak View halaman pengaturan yang wajib diimplementasikan oleh UI (SettingPanel).
      */
     interface View {
+        /**
+         * Menghubungkan instance presenter ke komponen view pengaturan.
+         *
+         * @param presenter presenter halaman pengaturan
+         */
         void setPresenter(Presenter presenter);
     }
 

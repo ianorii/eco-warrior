@@ -29,34 +29,58 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Presenter utama halaman permainan yang menjalankan game loop 10 FPS serta mengorkestrasi
+ * AI unit, perilaku domba, input tap/keyboard pemain, spawner, combat, skor, dan status jeda/Game Over.
+ */
 public class GamePresenter implements GameContract.Presenter {
+    /** Frekuensi pembaruan logika & animasi permainan (frame per detik). */
     private static final int ANIM_FPS = 10;
+    /** Periode antar-tick game loop dalam milidetik. */
     private static final long ANIM_PERIOD_MS = 1000 / ANIM_FPS;
 
+    /** Delapan vektor arah (ortogonal & diagonal) untuk wander acak domba Normal. */
     private static final int[][] WANDER_DIRS = {
         { 0, -1}, { 0, 1}, {-1, 0}, { 1, 0},
         {-1, -1}, { 1, -1}, {-1, 1}, { 1, 1}
     };
 
+    /** Kontrak view permainan yang menerima permintaan render ulang. */
     private GameContract.View view;
+    /** Model peta tile arena permainan. */
     private final TiledMap model;
 
+    /** State runtime permainan (unit, domba, skor, timer, status). */
     private final GameState gameState = new GameState();
+    /** Pengelola siklus hidup efek visual aktif. */
     private final EffectManager effectManager = new EffectManager();
+    /** Layanan pencari jalur A* untuk unit dan domba. */
     private final PathfindingService pathfindingService;
+    /** Layanan perhitungan skor bertahan hidup, kill, dan heal. */
     private final ScoreService scoreService = new ScoreService();
+    /** Layanan spawn entitas awal, domba/musuh berkala, dan spawn unit Player. */
     private final Spawner spawner = new Spawner();
+    /** Layanan penyelesaian combat, proyektil panah/dinamit, dan pembakaran/penyembuhan domba. */
     private final CombatResolver combatResolver = new CombatResolver();
+    /** Pengendali AI unit musuh dan respons auto-attack unit Player. */
     private final EnemyAI enemyAI = new EnemyAI();
+    /** Penerjemah tap tile pemain menjadi perintah gerak/aksi ke unit Player. */
     private final InputResolver inputResolver = new InputResolver();
+    /** Generator acak untuk pergerakan wander domba Normal. */
     private final Random wanderRandom = new Random();
 
+    /** Penanda apakah halaman permainan sudah tampil dan sesi simulasi aktif. */
     private boolean sessionStarted = false;
+    /** Executor tunggal untuk menjalankan game loop terjadwal. */
     private ScheduledExecutorService animScheduler;
+    /** Handle task terjadwal game loop agar dapat dihentikan/dimulai ulang. */
     private ScheduledFuture<?> animTask;
 
     /**
      * Menyiapkan seluruh service RTS, entitas awal arena, dan loop permainan.
+     *
+     * @param view  kontrak view permainan yang akan dihubungkan
+     * @param model peta tile arena permainan
      */
     public GamePresenter(GameContract.View view, TiledMap model) {
         this.view = view;
@@ -70,6 +94,9 @@ public class GamePresenter implements GameContract.Presenter {
         initAnimation();
     }
 
+    /**
+     * Menginisialisasi thread daemon penjadwal game loop dan langsung memulainya.
+     */
     private void initAnimation() {
         animScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "game-animation");
@@ -79,7 +106,13 @@ public class GamePresenter implements GameContract.Presenter {
         startAnimation();
     }
 
+    /**
+     * Satu siklus pembaruan simulasi permainan (10 FPS): melewati proses jika sedang jeda,
+     * memperbarui animasi peta, skor, proyektil, domba terbakar, perilaku domba, AI unit,
+     * spawner, efek visual, memeriksa kondisi Game Over, lalu menyegarkan View.
+     */
     private void tick() {
+        // Saat pause aktif, simulasi dan repaint tick dibekukan sementara
         if (gameState.isPaused()) {
             return;
         }
@@ -94,6 +127,7 @@ public class GamePresenter implements GameContract.Presenter {
             combatResolver.updateProjectiles(gameState, effectManager);
             combatResolver.updateBurningSheep(gameState, deltaMs);
 
+            // Evaluasi kekalahan setelah update burn sheep, lalu lanjutkan update AI & spawner jika masih berjalan
             if (!evaluateGameOver()) {
                 updateSheepBehaviorAndAnimations(deltaMs);
                 enemyAI.updateUnits(gameState, model, pathfindingService, combatResolver, effectManager, scoreService, deltaMs);
@@ -112,6 +146,8 @@ public class GamePresenter implements GameContract.Presenter {
     /**
      * Memeriksa dua kondisi kekalahan: seluruh domba habis atau seluruh unit player habis
      * (tetap Game Over meskipun cooldown spawn tombol Warrior/Monk sudah siap).
+     *
+     * @return true jika permainan berakhir (GAME_OVER)
      */
     public boolean evaluateGameOver() {
         if (!gameState.isRunning()) {
@@ -130,6 +166,12 @@ public class GamePresenter implements GameContract.Presenter {
         return false;
     }
 
+    /**
+     * Memperbarui perilaku dan frame animasi seluruh domba aktif:
+     * domba Normal berjalan acak/merumput, sedangkan domba Burning berlari mendekati Monk terdekat.
+     *
+     * @param deltaMs waktu berlalu sejak tick terakhir (ms)
+     */
     private void updateSheepBehaviorAndAnimations(int deltaMs) {
         if (model == null) return;
 
@@ -163,6 +205,15 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Mengarahkan domba yang sedang terbakar menuju jarak jangkauan Monk Player terdekat
+     * menggunakan pathfinding A* agar lebih mudah diselamatkan.
+     *
+     * @param sheep   domba berstatus BURNING
+     * @param tw      lebar tile dalam piksel
+     * @param th      tinggi tile dalam piksel
+     * @param speedPx kecepatan lari domba terbakar (piksel/tick)
+     */
     private void moveBurningSheepTowardNearestMonk(Sheep sheep, int tw, int th, int speedPx) {
         Unit nearestMonk = findNearestPlayerMonk(sheep, tw, th);
         if (nearestMonk == null) {
@@ -192,6 +243,14 @@ public class GamePresenter implements GameContract.Presenter {
         pathfindingService.stepSheepAlongPath(sheep, speedPx);
     }
 
+    /**
+     * Mencari unit Monk Player hidup terdekat dari posisi domba berdasarkan jarak Manhattan tile.
+     *
+     * @param sheep domba pencari pertolongan
+     * @param tw    lebar tile dalam piksel
+     * @param th    tinggi tile dalam piksel
+     * @return unit Monk Player terdekat, atau {@code null} jika tidak ada Monk hidup
+     */
     private Unit findNearestPlayerMonk(Sheep sheep, int tw, int th) {
         Unit best = null;
         int bestDist = Integer.MAX_VALUE;
@@ -209,6 +268,14 @@ public class GamePresenter implements GameContract.Presenter {
         return best;
     }
 
+    /**
+     * Memilih satu tile tetangga acak di region yang sama (bukan tile Connect dan tidak ditempati entitas lain)
+     * sebagai tujuan wander domba Normal.
+     *
+     * @param sheep domba yang akan berjalan
+     * @param tw    lebar tile dalam piksel
+     * @param th    tinggi tile dalam piksel
+     */
     private void pickRandomWanderTileForSheep(Sheep sheep, int tw, int th) {
         int curCol = sheep.getTileCol();
         int curRow = sheep.getTileRow();
@@ -232,6 +299,16 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Memeriksa apakah tile (col, row) ditempati oleh domba lain atau unit hidup mana pun.
+     *
+     * @param col  indeks kolom tile
+     * @param row  indeks baris tile
+     * @param self domba penguji yang dikecualikan dari pemeriksaan
+     * @param tw   lebar tile dalam piksel
+     * @param th   tinggi tile dalam piksel
+     * @return true jika tile sudah terisi
+     */
     private boolean isTileOccupiedByAnySheepOrUnit(int col, int row, Sheep self, int tw, int th) {
         for (Sheep s : gameState.getSheepList()) {
             if (s != null && s != self && !s.isGone() && s.getTileCol() == col && s.getTileRow() == row) {
@@ -246,6 +323,15 @@ public class GamePresenter implements GameContract.Presenter {
         return false;
     }
 
+    /**
+     * Menggerakkan domba Normal satu langkah piksel menuju tile target wander-nya
+     * dan mengembalikan animasi ke IDLE setelah tiba di titik tengah tile tujuan.
+     *
+     * @param sheep   domba yang bergerak
+     * @param tw      lebar tile dalam piksel
+     * @param th      tinggi tile dalam piksel
+     * @param speedPx kecepatan gerak domba per tick (piksel)
+     */
     private void stepSheepTowardTarget(Sheep sheep, int tw, int th, int speedPx) {
         int targetX = sheep.getMoveTargetCol() * tw + (tw / 2) - 32;
         int targetY = sheep.getMoveTargetRow() * th + (th / 2) - 32;
@@ -275,6 +361,9 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Memulai penjadwalan task game loop jika belum berjalan.
+     */
     public void startAnimation() {
         if (animScheduler == null || (animTask != null && !animTask.isDone())) {
             return;
@@ -282,6 +371,9 @@ public class GamePresenter implements GameContract.Presenter {
         animTask = animScheduler.scheduleAtFixedRate(this::tick, 0, ANIM_PERIOD_MS, TimeUnit.MILLISECONDS);
     }
 
+    /**
+     * Menghentikan sementara task game loop terjadwal.
+     */
     public void stopAnimation() {
         if (animTask != null) {
             animTask.cancel(false);
@@ -289,6 +381,11 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Menangani tombol pintasan keyboard: ESC/P untuk jeda, dan 1/2 untuk spawn cepat Warrior/Monk.
+     *
+     * @param keyCode kode tombol dari {@link KeyEvent}
+     */
     @Override
     public void handleKeyPressed(int keyCode) {
         if (keyCode == KeyEvent.VK_ESCAPE || keyCode == KeyEvent.VK_P) {
@@ -305,6 +402,12 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Meneruskan tap tile pemain ke {@link InputResolver} dan menyegarkan view jika perintah diterima.
+     *
+     * @param tileCol indeks kolom tile
+     * @param tileRow indeks baris tile
+     */
     @Override
     public void handleTileTap(int tileCol, int tileRow) {
         if (!sessionStarted || !gameState.isRunning()) {
@@ -315,6 +418,9 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Menandai sesi permainan telah aktif saat halaman game pertama kali ditampilkan.
+     */
     @Override
     public void onViewShown() {
         if (!sessionStarted) {
@@ -325,6 +431,9 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Mereset seluruh efek visual, state permainan, dan men-spawn ulang entitas awal untuk memulai ronde baru.
+     */
     @Override
     public void restartGame() {
         effectManager.clear();
@@ -336,16 +445,34 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Memproses klik tombol spawn manual unit Warrior.
+     *
+     * @return true jika Warrior berhasil di-spawn
+     */
     @Override
     public boolean onSpawnWarriorClicked() {
         return handleManualSpawn(UnitRole.WARRIOR);
     }
 
+    /**
+     * Memproses klik tombol spawn manual unit Monk.
+     *
+     * @return true jika Monk berhasil di-spawn
+     */
     @Override
     public boolean onSpawnMonkClicked() {
         return handleManualSpawn(UnitRole.MONK);
     }
 
+    /**
+     * Memeriksa validitas posisi drop unit Player pada koordinat tile tertentu saat sesi aktif.
+     *
+     * @param role    peran unit Player
+     * @param tileCol indeks kolom target
+     * @param tileRow indeks baris target
+     * @return true jika unit boleh ditempatkan di tile tersebut
+     */
     @Override
     public boolean canDropPlayerAt(UnitRole role, int tileCol, int tileRow) {
         if (!sessionStarted || !gameState.isRunning()) {
@@ -354,6 +481,14 @@ public class GamePresenter implements GameContract.Presenter {
         return spawner.canDropPlayerUnitAt(gameState, model, role, tileCol, tileRow);
     }
 
+    /**
+     * Menempatkan unit Player pada tile tertentu lewat mekanisme drag-and-drop.
+     *
+     * @param role    peran unit Player
+     * @param tileCol indeks kolom target
+     * @param tileRow indeks baris target
+     * @return true jika unit berhasil di-spawn
+     */
     @Override
     public boolean onSpawnPlayerAtTile(UnitRole role, int tileCol, int tileRow) {
         if (!sessionStarted || !gameState.isRunning()) {
@@ -366,6 +501,21 @@ public class GamePresenter implements GameContract.Presenter {
         return spawned;
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public boolean isTappableTile(int tileCol, int tileRow) {
+        if (!sessionStarted || !gameState.isRunning()) {
+            return false;
+        }
+        return inputResolver.hasTappableTargetAtTile(tileCol, tileRow, gameState, model);
+    }
+
+    /**
+     * Helper internal untuk memproses spawn manual unit Player di zona Pemukiman.
+     *
+     * @param role peran unit Player yang diminta
+     * @return true jika spawn berhasil
+     */
     private boolean handleManualSpawn(UnitRole role) {
         if (!sessionStarted || !gameState.isRunning()) {
             return false;
@@ -377,6 +527,9 @@ public class GamePresenter implements GameContract.Presenter {
         return spawned;
     }
 
+    /**
+     * Mengalihkan status jeda permainan (abaikan jika permainan sudah Game Over).
+     */
     @Override
     public void togglePause() {
         if (isGameOver()) return;
@@ -386,6 +539,9 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Melanjutkan permainan dari kondisi PAUSED kembali ke RUNNING.
+     */
     @Override
     public void resumeGame() {
         if (gameState.isPaused()) {
@@ -396,59 +552,126 @@ public class GamePresenter implements GameContract.Presenter {
         }
     }
 
+    /**
+     * Mengambil instance view yang terhubung dengan presenter ini.
+     *
+     * @return objek {@link GameContract.View}
+     */
     public GameContract.View getView() { return view; }
+
+    /**
+     * Mengubah/menghubungkan instance view untuk presenter ini.
+     *
+     * @param view objek {@link GameContract.View} baru
+     */
     public void setView(GameContract.View view) { this.view = view; }
 
+    /** {@inheritDoc} */
     @Override
     public TiledMap getModel() { return model; }
 
+    /** {@inheritDoc} */
     @Override
     public List<VisualEffect> getEffects() { return effectManager.getEffects(); }
 
+    /** {@inheritDoc} */
     @Override
     public List<Unit> getUnits() { return Collections.unmodifiableList(gameState.getUnits()); }
 
+    /** {@inheritDoc} */
     @Override
     public List<Sheep> getSheep() { return Collections.unmodifiableList(gameState.getSheepList()); }
 
+    /** {@inheritDoc} */
     @Override
     public int getScore() { return gameState.getScore(); }
 
+    /** {@inheritDoc} */
     @Override
     public int getActiveSheepCount() { return gameState.countActiveSheep(); }
 
+    /** {@inheritDoc} */
     @Override
     public int getBurningSheepCount() { return gameState.countBurningSheep(); }
 
+    /** {@inheritDoc} */
     @Override
     public int getEnemyCount() { return gameState.countUnitsByFaction(Faction.ENEMY); }
 
+    /** {@inheritDoc} */
     @Override
     public int getPlayerUnitCount() { return gameState.countUnitsByFaction(Faction.PLAYER); }
 
+    /** {@inheritDoc} */
     @Override
     public int getPlayerMaxCount() { return spawner.getPlayerMaxCount(); }
 
+    /** {@inheritDoc} */
     @Override
     public SpawnButtonState getWarriorSpawnState() { return gameState.getWarriorSpawnState(); }
 
+    /** {@inheritDoc} */
     @Override
     public SpawnButtonState getMonkSpawnState() { return gameState.getMonkSpawnState(); }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isPaused() { return gameState.isPaused() && !isGameOver(); }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isGameOver() { return gameState.isGameOver(); }
 
+    /** {@inheritDoc} */
     @Override
     public String getGameOverReason() { return gameState.getGameOverReason(); }
 
+    /**
+     * Mengambil objek {@link GameState} internal (berguna untuk integrasi dan pengujian).
+     *
+     * @return state permainan aktif
+     */
     public GameState getGameState() { return gameState; }
+
+    /**
+     * Mengambil layanan {@link PathfindingService} yang digunakan presenter.
+     *
+     * @return instance PathfindingService
+     */
     public PathfindingService getPathfindingService() { return pathfindingService; }
+
+    /**
+     * Mengambil layanan {@link Spawner} yang digunakan presenter.
+     *
+     * @return instance Spawner
+     */
     public Spawner getSpawner() { return spawner; }
+
+    /**
+     * Mengambil layanan {@link CombatResolver} yang digunakan presenter.
+     *
+     * @return instance CombatResolver
+     */
     public CombatResolver getCombatResolver() { return combatResolver; }
+
+    /**
+     * Mengambil layanan {@link EnemyAI} yang digunakan presenter.
+     *
+     * @return instance EnemyAI
+     */
     public EnemyAI getEnemyAI() { return enemyAI; }
+
+    /**
+     * Mengambil layanan {@link EffectManager} yang digunakan presenter.
+     *
+     * @return instance EffectManager
+     */
     public EffectManager getEffectManager() { return effectManager; }
+
+    /**
+     * Mengambil layanan {@link ScoreService} yang digunakan presenter.
+     *
+     * @return instance ScoreService
+     */
     public ScoreService getScoreService() { return scoreService; }
 }

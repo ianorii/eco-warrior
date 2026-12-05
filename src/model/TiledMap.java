@@ -21,6 +21,11 @@ import java.util.Set;                   // Interface himpunan unik
 import java.util.regex.Matcher;         // Untuk mencocokkan pola regex
 import java.util.regex.Pattern;         // Untuk menyusun pola regex
 
+/**
+ * Class model peta permainan berformat Tiled (.tmj).
+ * Memuat data ukuran peta, layer tile, metadata tileset, grid region navigasi
+ * (walkable & connect), zona spawn Castle/Pemukiman, serta state sprite busa air dan pohon.
+ */
 public class TiledMap {
     // Ukuran peta dalam satuan tile
     public int mapWidth, mapHeight;
@@ -58,10 +63,17 @@ public class TiledMap {
      * Class inner untuk menyimpan data satu layer peta.
      */
     public static class Layer {
-        public String name;
-        public int id;
-        public int[] data;
+        public String name; // Nama layer sesuai editor Tiled
+        public int id;      // ID unik layer pada file .tmj
+        public int[] data;  // Array linear GID tile berukuran mapWidth * mapHeight
 
+        /**
+         * Constructor : membuat objek data layer peta.
+         *
+         * @param name nama layer
+         * @param id   ID layer
+         * @param data array GID tile pada layer
+         */
         public Layer(String name, int id, int[] data) {
             this.name = name;
             this.id = id;
@@ -381,11 +393,18 @@ public class TiledMap {
         return null;
     }
 
+    /**
+     * Mengekstrak nilai integer pertama yang cocok dengan pola regex pada teks JSON.
+     */
     private int extractInt(String text, String regex) {
         Matcher m = Pattern.compile(regex).matcher(text);
         return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
+    /**
+     * Mengekstrak nilai integer terakhir yang cocok dengan pola regex pada teks JSON
+     * (berguna untuk atribut root peta yang muncul setelah blok layer).
+     */
     private int extractLastInt(String text, String regex) {
         Matcher m = Pattern.compile(regex).matcher(text);
         int val = 0;
@@ -393,11 +412,17 @@ public class TiledMap {
         return val;
     }
 
+    /**
+     * Mengekstrak nilai string pertama yang cocok dengan pola regex pada teks JSON.
+     */
     private String extractString(String text, String regex) {
         Matcher m = Pattern.compile(regex).matcher(text);
         return m.find() ? m.group(1) : "";
     }
 
+    /**
+     * Mengekstrak potongan teks di antara pembatas awal dan pembatas akhir regex.
+     */
     private String extractBlock(String text, String startRegex, String endRegex) {
         Matcher m = Pattern.compile(startRegex + "([\\s\\S]*?)" + endRegex).matcher(text);
         return m.find() ? m.group(1) : "";
@@ -753,6 +778,7 @@ public class TiledMap {
         castleSpawnTiles.clear();
         settlementSpawnTiles.clear();
 
+        // Kumpulkan semua koordinat tile yang dapat dilalui dari grid navigasi
         for (int r = 0; r < mapHeight; r++) {
             for (int c = 0; c < mapWidth; c++) {
                 if (getTileRegion(c, r) > REGION_NONE) {
@@ -771,6 +797,7 @@ public class TiledMap {
         Tileset tsHouse2 = findTilesetByName("House2");
         Tileset tsHouse3 = findTilesetByName("House3");
 
+        // Pindai seluruh layer untuk mendeteksi footprint bangunan Castle dan House1..House3
         for (Layer layer : layers) {
             if (layer.data == null) continue;
             for (int r = 0; r < mapHeight; r++) {
@@ -793,11 +820,13 @@ public class TiledMap {
             }
         }
 
+        // Tentukan region elevasi utama sekitar bangunan agar unit spawn di dataran yang tepat
         this.castleRegion = findDominantAdjacentRegion(castleBuildingTiles, castleFootprint);
         this.settlementRegion = findDominantAdjacentRegion(houseBuildingTiles, houseFootprint);
         int castleRadius = GameConfig.getInt("rts.spawn.castleRadiusTiles", 2);
         int settlementRadius = GameConfig.getInt("rts.spawn.settlementRadiusTiles", 1);
 
+        // Saring tile walkable di sekitar bangunan (di luar footprint dan bukan jembatan connect)
         for (int[] tile : walkableTiles) {
             int c = tile[0];
             int r = tile[1];
@@ -818,6 +847,9 @@ public class TiledMap {
         }
     }
 
+    /**
+     * Mengemas pasangan koordinat (col, row) menjadi satu kunci long 64-bit untuk HashSet.
+     */
     private long tileKey(int col, int row) {
         return (((long) row) << 32) | (col & 0xFFFFFFFFL);
     }
@@ -852,10 +884,17 @@ public class TiledMap {
         return bestReg;
     }
 
+    /**
+     * Mengecek apakah GID berada dalam rentang tile milik suatu tileset tertentu.
+     */
     private boolean isGidInTileset(int gid, Tileset ts, int maxTilesCount) {
         return ts != null && ts.firstGid > 0 && gid >= ts.firstGid && gid < ts.firstGid + maxTilesCount;
     }
 
+    /**
+     * Mengecek apakah koordinat tile (col, row) berada dalam jarak Chebyshev <= maxDistTiles
+     * terhadap minimal satu tile jangkar.
+     */
     private boolean isNearAny(int col, int row, List<int[]> anchors, int maxDistTiles) {
         for (int[] a : anchors) {
             if (Math.abs(col - a[0]) <= maxDistTiles && Math.abs(row - a[1]) <= maxDistTiles) {
@@ -865,22 +904,27 @@ public class TiledMap {
         return false;
     }
 
+    // Getter daftar seluruh tile walkable {col, row} (read-only)
     public List<int[]> getWalkableTiles() {
         return Collections.unmodifiableList(walkableTiles);
     }
 
+    // Getter daftar tile area spawn musuh di sekitar Castle (read-only)
     public List<int[]> getCastleSpawnTiles() {
         return Collections.unmodifiableList(castleSpawnTiles);
     }
 
+    // Getter daftar tile area spawn unit player di sekitar Pemukiman (read-only)
     public List<int[]> getSettlementSpawnTiles() {
         return Collections.unmodifiableList(settlementSpawnTiles);
     }
 
+    // Getter ID region dominan di area Castle
     public int getCastleRegion() {
         return castleRegion;
     }
 
+    // Getter ID region dominan di area Pemukiman
     public int getSettlementRegion() {
         return settlementRegion;
     }

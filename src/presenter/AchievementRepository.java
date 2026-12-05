@@ -14,6 +14,10 @@ import java.util.Optional;
 
 import model.Tachievement;
 
+/**
+ * Kontrak repositori data achievement untuk memisahkan layer Presenter
+ * dari implementasi akses data konkret (DAO/database).
+ */
 public interface AchievementRepository {
     /**
      * Menyimpan data achievement baru ke penyimpanan.

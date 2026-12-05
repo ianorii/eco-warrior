@@ -15,6 +15,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * Mengelola seluruh {@link VisualEffect} yang sedang aktif di arena permainan,
+ * termasuk pembaruan animasi per tick dan pembersihan efek yang sudah selesai.
+ */
 public class EffectManager {
     private final List<VisualEffect> effects = new CopyOnWriteArrayList<>(); // Daftar efek visual aktif (aman untuk thread render & tick)
 
@@ -45,7 +49,11 @@ public class EffectManager {
         effects.clear();
     }
 
-    // Mengambil daftar efek visual aktif (read-only) untuk dirender oleh View
+    /**
+     * Mengambil daftar efek visual aktif (read-only) untuk dirender oleh View.
+     *
+     * @return list read-only berisi objek VisualEffect aktif
+     */
     public List<VisualEffect> getEffects() {
         return Collections.unmodifiableList(effects);
     }

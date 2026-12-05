@@ -31,16 +31,22 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Renderer peta permainan pada sisi view.
+ * Memuat gambar tileset, sprite sheet pohon, busa air, efek visual, domba, dan unit
+ * dari path yang disediakan model {@link TiledMap}, lalu menggambar seluruh layer peta
+ * dan menyatukan entitas dinamis menggunakan depth sorting berbasis posisi kaki.
+ */
 public class MapRenderer {
     // Tileset pohon yang sprite sheet-nya perlu di-cache per tipe
     private static final Set<String> TREE_TYPES = Set.of("Tree1", "Tree2", "Tree3", "Tree4");
 
-    private final TiledMap map;
+    private final TiledMap map; // Model peta TiledMap yang sedang dirender
 
     // Cache gambar berdasarkan path agar tileset dan sprite karakter tidak dimuat berulang
     private final Map<String, BufferedImage> imageCache = new HashMap<>();
     private final Map<String, BufferedImage> treeImages = new HashMap<>();
-    private BufferedImage waterFoamImage;
+    private BufferedImage waterFoamImage; // Sprite sheet animasi busa air di tepian laut
 
     /**
      * Constructor : menyimpan referensi model dan memuat seluruh gambar yang dibutuhkan.
@@ -52,7 +58,11 @@ public class MapRenderer {
         loadImages();
     }
 
-    // Getter model yang dirender
+    /**
+     * Mengembalikan model peta yang dirender oleh objek ini.
+     *
+     * @return referensi objek TiledMap
+     */
     public TiledMap getMap() {
         return map;
     }
@@ -75,6 +85,9 @@ public class MapRenderer {
 
     /**
      * Memuat satu gambar dari file, memakai cache jika path sudah pernah dimuat.
+     *
+     * @param path lokasi file gambar relatif atau absolut
+     * @return gambar BufferedImage yang dimuat, atau null jika gagal
      */
     private BufferedImage loadImage(String path) {
         if (path == null || path.isBlank()) return null;
@@ -98,12 +111,13 @@ public class MapRenderer {
     }
 
     /**
-     * Menggambar seluruh peta ke canvas tanpa karakter.
+     * Menggambar seluruh layer peta beserta unit RTS, domba, efek visual, dan pohon
+     * dengan pengurutan kedalaman (depth sorting) terpadu agar tumpang tindih sprite akurat.
      *
-     * @param g2d objek grafis tujuan
-     */
-    /**
-     * Menggambar seluruh peta beserta unit RTS, domba, efek visual, dan pohon.
+     * @param g2d       objek grafis tujuan
+     * @param units     daftar unit aktif (player &amp; musuh)
+     * @param sheepList daftar domba yang aktif di arena
+     * @param effects   daftar efek visual aktif
      */
     public void draw(Graphics2D g2d, List<Unit> units, List<Sheep> sheepList, List<VisualEffect> effects) {
         if (map == null) return;
@@ -214,6 +228,12 @@ public class MapRenderer {
         }
     }
 
+    /**
+     * Memuat dan meng-cache sprite sheet milik efek visual bila belum terpasang pada modelnya.
+     *
+     * @param effect model efek visual yang sedang aktif
+     * @return sprite sheet efek visual, atau null jika belum tersedia
+     */
     private BufferedImage resolveEffectSheet(VisualEffect effect) {
         BufferedImage sheet = effect.getSpriteSheet();
         if (sheet == null && effect.getSpritePath() != null) {
@@ -225,6 +245,12 @@ public class MapRenderer {
         return sheet;
     }
 
+    /**
+     * Menghitung ukuran bounding box render karakter berdasarkan aksi aktif atau sprite sheet-nya.
+     *
+     * @param c model karakter yang dihitung dimensinya
+     * @return array dua elemen {@code [lebar, tinggi]} dalam piksel
+     */
     private int[] getCharacterBoundsSize(Character c) {
         BufferedImage sheet = c.getActiveSpriteSheet();
         Character.Action action = c.getCurrentAction();
@@ -238,6 +264,18 @@ public class MapRenderer {
         return new int[]{96, 96};
     }
 
+    /**
+     * Mencari batas Y dasar pohon paling depan (nilai terkecil) yang berada di depan entitas
+     * dan beririsan secara visual, agar unit/efek tidak digambar menembus kanopi pohon di depannya.
+     *
+     * @param trees       daftar pohon di peta
+     * @param x           posisi X bounding box entitas
+     * @param y           posisi Y bounding box entitas
+     * @param w           lebar bounding box entitas
+     * @param h           tinggi bounding box entitas
+     * @param entityFootY koordinat Y dasar kaki entitas
+     * @return nilai Y bawah pohon penghalang terdekat, atau {@code Integer.MAX_VALUE} jika tidak ada
+     */
     private static int findMinOccludingTreeY(List<Tree> trees, int x, int y, int w, int h, int entityFootY) {
         int minTreeY = Integer.MAX_VALUE;
         for (Tree tree : trees) {
@@ -251,25 +289,45 @@ public class MapRenderer {
         return minTreeY;
     }
 
+    /**
+     * Memeriksa apakah dua persegi panjang saling beririsan (AABB overlap).
+     *
+     * @param ax posisi X persegi A
+     * @param ay posisi Y persegi A
+     * @param aw lebar persegi A
+     * @param ah tinggi persegi A
+     * @param bx posisi X persegi B
+     * @param by posisi Y persegi B
+     * @param bw lebar persegi B
+     * @param bh tinggi persegi B
+     * @return true jika kedua persegi saling bertumpuk
+     */
     private static boolean rectanglesOverlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) {
         return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
     }
 
+    /**
+     * Item pembungkus untuk pengurutan kedalaman (depth sorting) terpadu antara
+     * karakter/unit, domba, efek visual, dan pohon sebelum digambar ke kanvas.
+     */
     private static final class RenderItem implements Comparable<RenderItem> {
-        static final int TIER_CHAR_NORMAL = 0;
-        static final int TIER_CHAR_ACTIVE = 1;
-        static final int TIER_EFFECT = 2;
-        static final int TIER_TREE = 3;
+        static final int TIER_CHAR_NORMAL = 0; // Prioritas gambar unit/domba diam atau bergerak
+        static final int TIER_CHAR_ACTIVE = 1; // Prioritas gambar unit yang sedang menyerang
+        static final int TIER_EFFECT = 2;      // Prioritas gambar efek visual (ledakan/api/panah)
+        static final int TIER_TREE = 3;        // Prioritas gambar pohon pada sortY yang sama
 
-        final int sortY;
-        final int tier;
-        final int originalY;
-        final Character character;
-        final Sheep sheep;
-        final VisualEffect effect;
-        final BufferedImage effectSheet;
-        final Tree tree;
+        final int sortY;                   // Kunci utama pengurutan kedalaman vertikal
+        final int tier;                    // Lapisan prioritas jika sortY bernilai sama
+        final int originalY;               // Koordinat Y kaki asli sebagai pemecah seri akhir
+        final Character character;         // Referensi karakter/unit (jika item berupa unit)
+        final Sheep sheep;                 // Referensi domba (jika item berupa domba)
+        final VisualEffect effect;         // Referensi efek visual (jika item berupa efek)
+        final BufferedImage effectSheet;   // Sprite sheet efek yang sudah di-resolve
+        final Tree tree;                   // Referensi pohon (jika item berupa pohon)
 
+        /**
+         * Constructor privat untuk membentuk satu entri antrean render.
+         */
         private RenderItem(int sortY, int tier, int originalY, Character character, Sheep sheep, VisualEffect effect, BufferedImage effectSheet, Tree tree) {
             this.sortY = sortY;
             this.tier = tier;
@@ -281,22 +339,41 @@ public class MapRenderer {
             this.tree = tree;
         }
 
+        /**
+         * Membuat item render untuk karakter/unit.
+         */
         static RenderItem forChar(int sortY, int tier, int originalY, Character c) {
             return new RenderItem(sortY, tier, originalY, c, null, null, null, null);
         }
 
+        /**
+         * Membuat item render untuk domba.
+         */
         static RenderItem forSheep(int sortY, Sheep s) {
             return new RenderItem(sortY, TIER_CHAR_NORMAL, sortY, null, s, null, null, null);
         }
 
+        /**
+         * Membuat item render untuk efek visual beserta sprite sheet-nya.
+         */
         static RenderItem forEffect(int sortY, int originalY, VisualEffect e, BufferedImage sheet) {
             return new RenderItem(sortY, TIER_EFFECT, originalY, null, null, e, sheet, null);
         }
 
+        /**
+         * Membuat item render untuk objek pohon berdasarkan garis dasar batangnya.
+         */
         static RenderItem forTree(int bottomY, Tree t) {
             return new RenderItem(bottomY, TIER_TREE, bottomY, null, null, null, null, t);
         }
 
+        /**
+         * Membandingkan urutan gambar dua item berdasarkan {@code sortY}, lalu {@code tier},
+         * dan terakhir {@code originalY}.
+         *
+         * @param o item render pembanding
+         * @return nilai negatif jika item ini digambar lebih dulu (di belakang)
+         */
         @Override
         public int compareTo(RenderItem o) {
             if (this.sortY != o.sortY) return Integer.compare(this.sortY, o.sortY);

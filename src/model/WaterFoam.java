@@ -9,7 +9,12 @@ Description: Model state satu efek busa air (posisi, ukuran, dan frame
 
 package model;
 
+/**
+ * Class model state satu efek animasi busa air di tepian perairan peta.
+ * Menyimpan posisi, dimensi sprite, dan indeks frame animasi aktif.
+ */
 public class WaterFoam {
+    /** Jumlah total frame dalam satu siklus animasi busa air. */
     public static final int TOTAL_FRAMES = 16;
 
     // Posisi gambar di layar (dalam pixel)

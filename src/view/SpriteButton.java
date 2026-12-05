@@ -20,23 +20,36 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
+/**
+ * Komponen tombol Swing kustom bergambar sprite (tombol persegi panjang 9-slice
+ * maupun tombol bulat). Latar tombol dipanggang (baked) menjadi satu gambar
+ * agar bebas celah piksel saat dirender pada berbagai ukuran.
+ */
 public class SpriteButton extends JButton {
-    private static final Color TEXT_SHADOW = new Color(20, 26, 34);
+    private static final Color TEXT_SHADOW = new Color(20, 26, 34); // Warna bayangan teks/ikon tombol
 
-    private final BufferedImage regularSheet;
-    private final BufferedImage pressedSheet;
-    private final boolean roundButton;
+    private final BufferedImage regularSheet; // Sprite sheet kondisi tombol normal
+    private final BufferedImage pressedSheet; // Sprite sheet kondisi tombol ditekan
+    private final boolean roundButton;        // Penanda varian tombol bulat (true) atau 9-slice (false)
 
-    private BufferedImage iconImg;
-    private boolean pauseSymbol = false;
+    private BufferedImage iconImg;            // Gambar ikon opsional di sisi kiri atau tengah tombol
+    private boolean pauseSymbol = false;      // Flag untuk menggambar simbol jeda (||) secara vektor
 
-    private BufferedImage bakedRegular;
-    private BufferedImage bakedPressed;
-    private int bakedW = -1;
-    private int bakedH = -1;
+    private BufferedImage bakedRegular;       // Cache gambar tombol normal yang sudah dipanggang
+    private BufferedImage bakedPressed;       // Cache gambar tombol ditekan yang sudah dipanggang
+    private int bakedW = -1;                  // Lebar tombol terakhir saat gambar dipanggang
+    private int bakedH = -1;                  // Tinggi tombol terakhir saat gambar dipanggang
 
     /**
      * Constructor : membuat tombol bergambar dengan teks, ikon opsional, dan ukuran tetap.
+     *
+     * @param text         teks label pada tombol
+     * @param iconImg      gambar ikon opsional (boleh null)
+     * @param regularSheet sprite sheet tombol dalam keadaan normal
+     * @param pressedSheet sprite sheet tombol dalam keadaan ditekan
+     * @param roundButton  true untuk tombol bulat, false untuk panel tombol 9-slice 5x5
+     * @param width        lebar tetap tombol dalam piksel
+     * @param height       tinggi tetap tombol dalam piksel
      */
     public SpriteButton(String text, BufferedImage iconImg,
                         BufferedImage regularSheet, BufferedImage pressedSheet,
@@ -60,7 +73,11 @@ public class SpriteButton extends JButton {
         setRolloverEnabled(true);
     }
 
-    // Mengganti ikon gambar tombol secara dinamis
+    /**
+     * Mengganti ikon gambar tombol secara dinamis lalu memicu gambar ulang.
+     *
+     * @param iconImg gambar ikon baru (atau null untuk menghilangkan ikon)
+     */
     public void setIconImg(BufferedImage iconImg) {
         if (this.iconImg != iconImg) {
             this.iconImg = iconImg;
@@ -68,7 +85,11 @@ public class SpriteButton extends JButton {
         }
     }
 
-    // Mengaktifkan simbol jeda (||) pada tombol tanpa ikon eksternal
+    /**
+     * Mengaktifkan atau menonaktifkan simbol jeda (||) pada tombol tanpa ikon eksternal.
+     *
+     * @param pauseSymbol true untuk menampilkan simbol jeda, false untuk ikon/teks normal
+     */
     public void setPauseSymbol(boolean pauseSymbol) {
         if (this.pauseSymbol != pauseSymbol) {
             this.pauseSymbol = pauseSymbol;
@@ -76,6 +97,13 @@ public class SpriteButton extends JButton {
         }
     }
 
+    /**
+     * Memastikan gambar tombol kondisi normal dan tertekan sudah dipanggang (9-slice baking
+     * atau pemotongan tombol bulat) sesuai dimensi komponen saat ini.
+     *
+     * @param w lebar tombol saat ini
+     * @param h tinggi tombol saat ini
+     */
     private void ensureBakedImages(int w, int h) {
         if (w <= 0 || h <= 0 || (bakedW == w && bakedH == h)) return;
         bakedW = w;
@@ -84,6 +112,7 @@ public class SpriteButton extends JButton {
             bakedRegular = bakeRoundButton(regularSheet, w, h, false);
             bakedPressed = bakeRoundButton(pressedSheet, w, h, true);
         } else {
+            // Panggang tombol persegi panjang menggunakan 9-slice 5x5 dengan padding tepi aset
             bakedRegular = UiSpriteRenderer.buildNineSlice5x5Image(
                 regularSheet, w, h, 0.5f, 19, 17, 19, 17
             );
@@ -93,6 +122,15 @@ public class SpriteButton extends JButton {
         }
     }
 
+    /**
+     * Memanggang sprite tombol bulat dari area piksel efektifnya dengan interpolasi nearest-neighbor.
+     *
+     * @param sheet   sprite sheet tombol bulat
+     * @param w       lebar tujuan
+     * @param h       tinggi tujuan
+     * @param pressed true jika menggunakan koordinat state tertekan
+     * @return gambar tombol bulat yang siap digambar, atau null jika sheet kosong
+     */
     private BufferedImage bakeRoundButton(BufferedImage sheet, int w, int h, boolean pressed) {
         if (sheet == null) return null;
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
@@ -107,6 +145,11 @@ public class SpriteButton extends JButton {
         return out;
     }
 
+    /**
+     * Menggambar latar sprite tombol, efek sorot hover, serta isi tombol (simbol/ikon/teks).
+     *
+     * @param g objek grafis Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2d = (Graphics2D) g.create();
@@ -126,9 +169,26 @@ public class SpriteButton extends JButton {
         }
 
         drawButtonContent(g2d, pressed ? 3 : 0);
+
+        if (hover && !pressed) {
+            UiSpriteRenderer.drawCornerBorder(
+                g2d,
+                UiSpriteRenderer.getCursorBorderImage(),
+                0, 0, getWidth(), getHeight(),
+                0.76f,
+                0.95f
+            );
+        }
+
         g2d.dispose();
     }
 
+    /**
+     * Menggambar isi di bagian tengah tombol (simbol jeda atau kombinasi ikon dan teks).
+     *
+     * @param g2d     objek grafis tujuan
+     * @param offsetY pergeseran vertikal isi saat tombol dalam keadaan tertekan
+     */
     private void drawButtonContent(Graphics2D g2d, int offsetY) {
         int centerY = (getHeight() - (roundButton ? 4 : 6)) / 2 + offsetY;
 

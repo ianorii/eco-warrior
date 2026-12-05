@@ -18,6 +18,10 @@ import java.util.ArrayList;        // Implementasi List berupa array dinamis
 
 import presenter.AchievementRepository; // Kontrak repositori achievement untuk MVP
 
+/**
+ * Class DAO (Data Access Object) untuk menangani operasi CRUD tabel {@code tachievement}
+ * di database MySQL serta mengimplementasikan kontrak {@link AchievementRepository}.
+ */
 public class TachievementDAO implements AchievementRepository {
     private Database database; // Sumber koneksi database yang dipakai untuk setiap query
 

@@ -9,7 +9,12 @@ Description: Model state satu pohon beranimasi (posisi, ukuran, tipe,
 
 package model;
 
+/**
+ * Class model state satu pohon beranimasi pada peta permainan.
+ * Menyimpan posisi, ukuran sprite, tipe pohon, dan indeks frame animasi saat ini.
+ */
 public class Tree implements Comparable<Tree> {
+    /** Jumlah total frame dalam satu siklus animasi goyangan pohon. */
     public static final int TOTAL_FRAMES = 8;
 
     // Posisi gambar di layar (dalam pixel)

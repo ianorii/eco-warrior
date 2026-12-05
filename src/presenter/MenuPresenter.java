@@ -13,6 +13,10 @@ import java.util.List;  // Interface untuk menampung hasil read() berupa kumpula
 
 import model.Tachievement;      // Model data achievement pemain
 
+/**
+ * Presenter halaman Menu utama yang mengelola pemuatan tabel achievement,
+ * validasi/registrasi pemain saat menekan Play, serta navigasi ke Setting dan keluar aplikasi.
+ */
 public class MenuPresenter implements MenuContract.Presenter {
     private PageNavigator frame;        // Navigator untuk perpindahan antar halaman
     private MenuContract.View view;     // Kontrak view menu yang ditangani
@@ -35,12 +39,21 @@ public class MenuPresenter implements MenuContract.Presenter {
         }
     }
 
+    /**
+     * Memuat seluruh record achievement dari repositori ke tabel UI.
+     */
     @Override
     public void loadTable() {
         Object[] cols = {"username", "destroyer", "fire", "achievement"};
         view.setTable(cols, repo.read());
     }
 
+    /**
+     * Memvalidasi username pemain, menambahkan record awal bila pemain baru,
+     * lalu menavigasikan layar ke halaman permainan ("GAME").
+     *
+     * @param username nama pemain dari input form menu
+     */
     @Override
     public void onPlayClicked(String username) {
         if (username.isEmpty()) {
@@ -48,6 +61,7 @@ public class MenuPresenter implements MenuContract.Presenter {
             return;
         }
 
+        // Periksa apakah username sudah terdaftar di tabel achievement
         List<Tachievement> list = repo.read();
         boolean isNewPlayer = true;
         for (Tachievement item : list) {
@@ -57,6 +71,7 @@ public class MenuPresenter implements MenuContract.Presenter {
             }
         }
 
+        // Daftarkan pemain baru dengan nilai statistik awal 0 sebelum memulai game
         if (isNewPlayer) {
             repo.insert(new Tachievement(username, 0, 0, 0));
             loadTable();
@@ -65,16 +80,27 @@ public class MenuPresenter implements MenuContract.Presenter {
         frame.showPage("GAME");
     }
 
+    /**
+     * Berpindah ke halaman pengaturan ("SETTING").
+     */
     @Override
     public void onSettingClicked() {
         frame.showPage("SETTING");
     }
 
+    /**
+     * Mengakhiri proses aplikasi.
+     */
     @Override
     public void onExitClicked() {
         System.exit(0);
     }
 
+    /**
+     * Menampilkan username yang dipilih dari tabel ke kotak input View.
+     *
+     * @param username nama pengguna dari baris tabel yang diklik
+     */
     @Override
     public void onMouseClicked(String username) {
         view.setUsernameText(username);

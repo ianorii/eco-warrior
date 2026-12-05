@@ -9,6 +9,10 @@ Description: Class presenter untuk menangani logika pada halaman
 
 package presenter;
 
+/**
+ * Presenter halaman pengaturan (Setting) yang mengelola logika dan interaksi
+ * pada layar pengaturan aplikasi.
+ */
 public class SettingPresenter implements SettingContract.Presenter {
     private SettingContract.View view;  // Kontrak view pengaturan yang ditangani
 

@@ -8,6 +8,10 @@ Description: Class model untuk merepresentasikan data achievement pemain
 
 package model;
 
+/**
+ * Class model (POJO) yang merepresentasikan satu baris data achievement pemain
+ * pada tabel {@code tachievement}.
+ */
 public class Tachievement {
     // Atribut sesuai kolom pada database
     private String username;    // Nama pemain

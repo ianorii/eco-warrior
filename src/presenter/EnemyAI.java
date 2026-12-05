@@ -23,10 +23,23 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Pengendali AI seluruh unit kubu Musuh (Archer & Warrior) serta respons otomatis
+ * Warrior Player yang idle saat bersebelahan dengan musuh, menggunakan siklus
+ * state machine ({@code IDLE -> MOVE_TO_TARGET -> ATTACK/HEAL}).
+ */
 public class EnemyAI {
 
     /**
-     * Mengevaluasi target & menjalankan state machine seluruh unit hidup setiap tick.
+     * Mengevaluasi target dan menjalankan state machine seluruh unit hidup setiap tick.
+     *
+     * @param state          state permainan aktif
+     * @param map            peta tile permainan
+     * @param pathfinder     layanan pathfinding A*
+     * @param combatResolver layanan penyelesaian combat & proyektil
+     * @param effectManager  pengelola efek visual aktif
+     * @param scoreService   layanan pembaruan skor
+     * @param deltaMs        waktu berlalu sejak tick terakhir (ms)
      */
     public void updateUnits(GameState state, TiledMap map, PathfindingService pathfinder,
                             CombatResolver combatResolver, EffectManager effectManager,
@@ -53,12 +66,14 @@ public class EnemyAI {
                 unit.setCooldownTimerMs(unit.getCooldownTimerMs() - deltaMs);
             }
 
+            // Pastikan target masih valid (hidup/status sesuai), lalu tentukan aksi bila unit idle
             validateUnitTarget(unit);
 
             if (unit.isIdle()) {
                 assignIdleDecision(unit, state, pathfinder, tw, th, meleeReachPx);
             }
 
+            // Jalankan perilaku sesuai state unit saat ini
             UnitState unitState = unit.getUnitState();
             if (unitState == UnitState.MOVE_TO_TARGET) {
                 handleMoveState(unit, allUnits, pathfinder, tw, th, moveSpeed,
@@ -74,6 +89,12 @@ public class EnemyAI {
         }
     }
 
+    /**
+     * Memvalidasi bahwa target yang sedang dikunci unit masih layak (domba Normal untuk Archer,
+     * domba Burning untuk Monk, atau unit hidup untuk Warrior); jika tidak, kembalikan ke IDLE.
+     *
+     * @param unit unit yang diperiksa targetnya
+     */
     private void validateUnitTarget(Unit unit) {
         if (unit.getUnitState() == UnitState.IDLE) return;
 
@@ -99,9 +120,22 @@ public class EnemyAI {
         }
     }
 
+    /**
+     * Menetapkan keputusan target otomatis untuk unit yang sedang IDLE:
+     * Archer musuh membidik domba Normal (setelah masa tenggang awal),
+     * Warrior musuh mengejar unit Player terdekat, dan Warrior Player menyerang musuh bersebelahan.
+     *
+     * @param unit         unit yang berstatus IDLE
+     * @param state        state permainan aktif
+     * @param pathfinder   layanan pathfinding A*
+     * @param tw           lebar tile dalam piksel
+     * @param th           tinggi tile dalam piksel
+     * @param meleeReachPx jangkauan pukul melee dalam piksel
+     */
     private void assignIdleDecision(Unit unit, GameState state, PathfindingService pathfinder, int tw, int th, int meleeReachPx) {
         if (unit.getFaction() == Faction.ENEMY) {
             if (unit.getRole() == UnitRole.ARCHER) {
+                // Beri masa tenggang awal sebelum Archer musuh mulai membidik domba
                 int initialGraceMs = GameConfig.getInt("rts.enemy.initialGraceMs", 4000);
                 if (state.getElapsedTimeMs() < initialGraceMs) {
                     return;
@@ -132,7 +166,18 @@ public class EnemyAI {
         // Player Monk yang idle tidak bergerak sendiri (menunggu perintah tap pemain)
     }
 
+    /**
+     * Memilih domba berstatus NORMAL terdekat untuk Archer musuh dengan memprioritaskan
+     * domba yang belum dibidik oleh Archer lain agar serangan tersebar merata.
+     *
+     * @param archer unit Archer musuh pencari target
+     * @param state  state permainan aktif
+     * @param tw     lebar tile dalam piksel
+     * @param th     tinggi tile dalam piksel
+     * @return domba target terbaik, atau {@code null} jika tidak ada domba Normal
+     */
     private Sheep findBestNormalSheepForArcher(Unit archer, GameState state, int tw, int th) {
+        // Kumpulkan domba yang sudah menjadi target Archer lain agar tidak menumpuk di satu domba
         Set<Sheep> targetedByOtherArchers = new HashSet<>();
         for (Unit u : state.getUnits()) {
             if (u != null && u != archer && u.isAlive()
@@ -165,6 +210,16 @@ public class EnemyAI {
         return (bestUntargeted != null) ? bestUntargeted : bestFallback;
     }
 
+    /**
+     * Mencari unit lawan hidup terdekat berdasarkan jarak Manhattan tile.
+     *
+     * @param self          unit pencari target
+     * @param units         daftar seluruh unit di arena
+     * @param targetFaction faksi target yang dicari
+     * @param tw            lebar tile dalam piksel
+     * @param th            tinggi tile dalam piksel
+     * @return unit lawan terdekat, atau {@code null} jika tidak ada
+     */
     private Unit findNearestEnemyFactionUnit(Unit self, List<Unit> units, Faction targetFaction, int tw, int th) {
         int sc = self.getTileCol(tw);
         int sr = self.getTileRow(th);
@@ -181,6 +236,16 @@ public class EnemyAI {
         return best;
     }
 
+    /**
+     * Mencari unit lawan yang sudah berada dalam jarak pukul melee untuk auto-attack.
+     *
+     * @param self          unit pencari target
+     * @param units         daftar seluruh unit di arena
+     * @param targetFaction faksi lawan yang dicari
+     * @param pathfinder    layanan pathfinding untuk pengecekan jarak melee
+     * @param meleeReachPx  jangkauan pukul melee dalam piksel
+     * @return unit lawan yang berada dalam jangkauan melee, atau {@code null}
+     */
     private Unit findAdjacentOpponent(Unit self, List<Unit> units, Faction targetFaction,
                                         PathfindingService pathfinder, int meleeReachPx) {
         for (Unit other : units) {
@@ -192,6 +257,22 @@ public class EnemyAI {
         return null;
     }
 
+    /**
+     * Mengelola state {@link UnitState#MOVE_TO_TARGET}: mengecek apakah target sudah masuk jangkauan
+     * aksi (atau jarak melee piksel untuk Warrior), memulai aksi jika cooldown siap, atau
+     * menghitung/mengikuti rute A* menuju area jangkauan target.
+     *
+     * @param unit         unit yang sedang bergerak
+     * @param allUnits     daftar seluruh unit di arena
+     * @param pathfinder   layanan pathfinding A*
+     * @param tw           lebar tile dalam piksel
+     * @param th           tinggi tile dalam piksel
+     * @param moveSpeed    kecepatan gerak per tick (piksel)
+     * @param archerRange  jarak aksi Archer (tile)
+     * @param warriorRange jarak aksi Warrior (tile)
+     * @param monkRange    jarak aksi Monk (tile)
+     * @param meleeReachPx jangkauan pukul melee Warrior (piksel)
+     */
     private void handleMoveState(Unit unit, List<Unit> allUnits, PathfindingService pathfinder,
                                  int tw, int th, int moveSpeed,
                                  int archerRange, int warriorRange, int monkRange, int meleeReachPx) {
@@ -271,6 +352,24 @@ public class EnemyAI {
         pathfinder.stepAlongPath(unit, moveSpeed, allUnits);
     }
 
+    /**
+     * Mengelola state {@link UnitState#ATTACK} atau {@link UnitState#HEAL}: memutar hadap ke target,
+     * memicu efek aksi tepat pada tick pemicu, dan mengatur cooldown serta evaluasi target setelah animasi selesai.
+     *
+     * @param unit           unit yang sedang beraksi
+     * @param state          state permainan aktif
+     * @param map            peta tile permainan
+     * @param combatResolver layanan penyelesaian efek aksi
+     * @param effectManager  pengelola efek visual aktif
+     * @param scoreService   layanan pembaruan skor
+     * @param tw             lebar tile dalam piksel
+     * @param th             tinggi tile dalam piksel
+     * @param attackCooldown durasi cooldown serangan (ms)
+     * @param healCooldown   durasi cooldown penyembuhan (ms)
+     * @param archerRange    jarak aksi Archer (tile)
+     * @param warriorRange   jarak aksi Warrior (tile)
+     * @param monkRange      jarak aksi Monk (tile)
+     */
     private void handleActionState(Unit unit, GameState state, TiledMap map,
                                    CombatResolver combatResolver, EffectManager effectManager,
                                    ScoreService scoreService, int tw, int th,
@@ -286,11 +385,13 @@ public class EnemyAI {
         unit.setActionTicks(unit.getActionTicks() + 1);
         int triggerTick = combatResolver.getActionTriggerTick(unit);
 
+        // Terapkan dampak aksi (damage/proyektil/heal) tepat sekali saat mencapai tick puncak animasi
         if (!unit.isHitAppliedThisAction() && unit.getActionTicks() >= triggerTick) {
             combatResolver.executeActionEffect(unit, state, map, effectManager, scoreService);
             unit.setHitAppliedThisAction(true);
         }
 
+        // Akhiri siklus animasi aksi saat seluruh frame selesai diputar
         if (unit.getActionTicks() >= unit.getTotalFrames()) {
             int cd = (unit.getRole() == UnitRole.MONK) ? healCooldown : attackCooldown;
             unit.setCooldownTimerMs(cd);
@@ -312,6 +413,11 @@ public class EnemyAI {
         }
     }
 
+    /**
+     * Memulai animasi aksi utama unit (ATTACK atau HEAL) dan mereset penghitung tick aksi.
+     *
+     * @param unit unit yang memulai aksi
+     */
     private void startUnitAction(Unit unit) {
         unit.performPrimaryAction();
         unit.setActionTicks(0);
@@ -319,6 +425,14 @@ public class EnemyAI {
         unit.setUnitState(unit.getRole() == UnitRole.MONK ? UnitState.HEAL : UnitState.ATTACK);
     }
 
+    /**
+     * Mengambil koordinat tile [col, row] dari target aktif unit (domba atau unit lawan).
+     *
+     * @param unit unit pemilik target
+     * @param tw   lebar tile dalam piksel
+     * @param th   tinggi tile dalam piksel
+     * @return array {@code [col, row]} target, atau {@code null} jika tidak memiliki target
+     */
     private int[] resolveTargetTile(Unit unit, int tw, int th) {
         if (unit.getTargetSheep() != null) {
             return new int[]{unit.getTargetSheep().getTileCol(), unit.getTargetSheep().getTileRow()};
@@ -329,12 +443,28 @@ public class EnemyAI {
         return null;
     }
 
+    /**
+     * Mengembalikan jarak aksi (dalam tile) sesuai peran unit.
+     *
+     * @param unit         unit yang diperiksa
+     * @param archerRange  jangkauan Archer
+     * @param warriorRange jangkauan Warrior
+     * @param monkRange    jangkauan Monk
+     * @return jarak aksi unit dalam satuan tile
+     */
     private int getRangeForUnit(Unit unit, int archerRange, int warriorRange, int monkRange) {
         if (unit.getRole() == UnitRole.ARCHER) return archerRange;
         if (unit.getRole() == UnitRole.MONK) return monkRange;
         return warriorRange;
     }
 
+    /**
+     * Mengatur arah hadap sprite unit (kiri/kanan) menghadap kolom tile target.
+     *
+     * @param unit      unit yang diatur arahnya
+     * @param targetCol kolom tile target
+     * @param tw        lebar tile dalam piksel
+     */
     private void faceTargetTile(Unit unit, int targetCol, int tw) {
         int unitCenterX = unit.getX() + 48;
         int targetCenterX = targetCol * tw + (tw / 2);

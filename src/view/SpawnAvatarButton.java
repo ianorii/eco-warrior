@@ -27,7 +27,14 @@ import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
 import java.awt.image.ColorConvertOp;
 
+/**
+ * Komponen tombol spawn unit berbentuk kotak pixel dengan avatar karakter.
+ * Menampilkan indikator overlay cooldown menyusut atas-ke-bawah, angka hitung
+ * mundur FontSet, avatar grayscale saat batas kapasitas unit penuh, badge hotkey,
+ * serta animasi getar (shake) saat klik ditolak.
+ */
 public class SpawnAvatarButton extends JButton {
+    // Palet warna overlay cooldown, indikator kapasitas penuh, dan bayangan countdown
     private static final Color COOLDOWN_DIM = new Color(8, 12, 18, 130);
     private static final Color COOLDOWN_WIPE = new Color(10, 14, 22, 165);
     private static final Color COOLDOWN_EDGE = new Color(155, 225, 255, 210);
@@ -35,29 +42,38 @@ public class SpawnAvatarButton extends JButton {
     private static final Color CAP_BORDER = new Color(228, 66, 60, 230);
     private static final Color COUNTDOWN_SHADOW = new Color(12, 16, 22, 215);
 
+    // Konstanta ukuran badge dan durasi animasi umpan balik tombol
     private static final int BADGE_SIZE = 22;
     private static final int SHAKE_DURATION_MS = 150;
     private static final int HOTKEY_PRESS_DURATION_MS = 110;
 
-    private final String hotkeyLabel;
-    private final BufferedImage regularSheet;
-    private final BufferedImage pressedSheet;
-    private final BufferedImage numberFontSheet;
+    private final String hotkeyLabel;           // Teks angka hotkey pada sudut tombol (mis. "1" atau "2")
+    private final BufferedImage regularSheet;   // Sprite sheet kotak tombol normal
+    private final BufferedImage pressedSheet;   // Sprite sheet kotak tombol tertekan
+    private final BufferedImage numberFontSheet;// Sprite sheet angka FontSet untuk countdown dan badge
 
+    // Gambar komponen dan avatar yang sudah dipanggang/di-cache
     private final BufferedImage bakedRegular;
     private final BufferedImage bakedPressed;
     private final BufferedImage bakedHotkeyBadge;
     private final BufferedImage cachedColorAvatar;
     private final BufferedImage cachedGrayAvatar;
 
-    private SpawnButtonState buttonState;
-    private boolean atUnitCap = false;
+    private SpawnButtonState buttonState;       // Snapshot status spawn & cooldown terkini dari presenter
+    private boolean atUnitCap = false;          // Penanda kapasitas unit player sudah mencapai batas
 
-    private long shakeUntilMs = 0L;
-    private long hotkeyPressedUntilMs = 0L;
+    private long shakeUntilMs = 0L;             // Batas waktu animasi getar penolakan (epoch ms)
+    private long hotkeyPressedUntilMs = 0L;     // Batas waktu animasi tekan dari hotkey (epoch ms)
 
     /**
      * Constructor : menyiapkan sprite tombol, cache avatar warna/grayscale, dan badge hotkey.
+     *
+     * @param hotkeyLabel     label angka hotkey pada sudut kiri atas tombol
+     * @param avatarSheet     gambar avatar unit untuk ditampilkan di tengah tombol
+     * @param regularSheet    sprite sheet tombol kotak dalam keadaan normal
+     * @param pressedSheet    sprite sheet tombol kotak dalam keadaan ditekan
+     * @param numberFontSheet sprite sheet angka FontSet untuk countdown & label hotkey
+     * @param size            ukuran sisi tombol persegi dalam piksel
      */
     public SpawnAvatarButton(String hotkeyLabel,
                              BufferedImage avatarSheet,
@@ -92,6 +108,9 @@ public class SpawnAvatarButton extends JButton {
 
     /**
      * Memperbarui snapshot state tombol dari presenter sebelum digambar ulang.
+     *
+     * @param state     status tombol spawn (enabled, cooldown, ready flash)
+     * @param atUnitCap true jika jumlah unit player sudah mencapai batas maksimum
      */
     public void syncState(SpawnButtonState state, boolean atUnitCap) {
         this.buttonState = state;
@@ -115,7 +134,9 @@ public class SpawnAvatarButton extends JButton {
     }
 
     /**
-     * Mengembalikan true selama animasi visual (getar, tekan hotkey, atau kilau siap) masih aktif.
+     * Memeriksa apakah tombol sedang menjalankan animasi sementara sehingga perlu repaint berkala.
+     *
+     * @return true selama animasi getar, tekan hotkey, atau kilau siap masih aktif
      */
     public boolean needsAnimationRepaint() {
         long now = System.currentTimeMillis();
@@ -125,6 +146,14 @@ public class SpawnAvatarButton extends JButton {
         return buttonState != null && buttonState.getReadyFlashMs() > 0;
     }
 
+    /**
+     * Memanggang sprite tombol persegi dari koordinat piksel efektifnya ke ukuran tetap.
+     *
+     * @param sheet   sprite sheet tombol kotak
+     * @param size    ukuran sisi gambar hasil dalam piksel
+     * @param pressed true jika memakai koordinat state tertekan
+     * @return gambar tombol persegi yang siap digambar, atau null jika tidak valid
+     */
     private BufferedImage bakeSquareButton(BufferedImage sheet, int size, boolean pressed) {
         if (sheet == null || size <= 0) return null;
         BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
@@ -140,6 +169,13 @@ public class SpawnAvatarButton extends JButton {
         return out;
     }
 
+    /**
+     * Memangkas ruang transparan di sekeliling avatar lalu menskalakannya secara proporsional ke dalam kotak.
+     *
+     * @param sheet   gambar sumber avatar
+     * @param boxSize ukuran kotak target dalam piksel
+     * @return gambar avatar terpusat berukuran boxSize x boxSize, atau null jika kosong
+     */
     private BufferedImage buildScaledAvatar(BufferedImage sheet, int boxSize) {
         if (sheet == null || boxSize <= 0) return null;
         Rectangle bounds = findOpaqueBounds(sheet);
@@ -164,6 +200,12 @@ public class SpawnAvatarButton extends JButton {
         return out;
     }
 
+    /**
+     * Mengonversi gambar avatar berwarna menjadi versi grayscale untuk status kapasitas unit penuh.
+     *
+     * @param colorImg gambar avatar berwarna yang sudah diskalakan
+     * @return gambar avatar grayscale, atau null jika input null
+     */
     private BufferedImage buildGrayscaleAvatar(BufferedImage colorImg) {
         if (colorImg == null) return null;
         BufferedImage gray = new BufferedImage(colorImg.getWidth(), colorImg.getHeight(), BufferedImage.TYPE_INT_ARGB);
@@ -172,6 +214,12 @@ public class SpawnAvatarButton extends JButton {
         return gray;
     }
 
+    /**
+     * Mencari batas persegi minimum yang melingkupi seluruh piksel tidak transparan (alpha &gt; 10).
+     *
+     * @param img gambar yang akan dipindai batas opaknya
+     * @return persegi bounding box piksel aktif
+     */
     private Rectangle findOpaqueBounds(BufferedImage img) {
         int w = img.getWidth();
         int h = img.getHeight();
@@ -192,12 +240,19 @@ public class SpawnAvatarButton extends JButton {
         return new Rectangle(minX, minY, (maxX - minX) + 1, (maxY - minY) + 1);
     }
 
+    /**
+     * Menggambar latar tombol, avatar unit, efek hover/kilau siap, overlay cooldown,
+     * indikator batas kapasitas unit, serta badge hotkey.
+     *
+     * @param g objek grafis Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         int w = getWidth();
         int h = getHeight();
         if (w <= 0 || h <= 0) return;
 
+        // Hitung offset getaran horizontal bila tombol baru saja menolak input
         long now = System.currentTimeMillis();
         int shakeOffsetX = 0;
         if (now < shakeUntilMs) {
@@ -223,6 +278,7 @@ public class SpawnAvatarButton extends JButton {
         int faceW = Math.max(8, w - 14);
         int faceH = Math.max(8, h - 15);
 
+        // Gunakan avatar grayscale saat kapasitas penuh dan tombol tidak sedang cooldown
         BufferedImage avatar = (atUnitCap && !coolingDown && cachedGrayAvatar != null)
             ? cachedGrayAvatar
             : cachedColorAvatar;
@@ -242,6 +298,7 @@ public class SpawnAvatarButton extends JButton {
             g2d.fillRoundRect(faceX, faceY, faceW, faceH, 8, 8);
         }
 
+        // Overlay cooldown: latar gelap + tirai progres menyusut dari atas ke bawah + angka detik
         if (coolingDown) {
             g2d.setColor(COOLDOWN_DIM);
             g2d.fillRoundRect(faceX, faceY, faceW, faceH, 8, 8);
@@ -258,6 +315,7 @@ public class SpawnAvatarButton extends JButton {
                 g2d.setClip(prevClip);
                 g2d.setComposite(oldClip);
 
+                // Garis tepi terang sebagai penanda batas tirai cooldown yang bergerak turun
                 g2d.setColor(COOLDOWN_EDGE);
                 g2d.fillRect(faceX + 2, overlayY, Math.max(1, faceW - 4), 2);
             }
@@ -266,6 +324,7 @@ public class SpawnAvatarButton extends JButton {
             drawCenterCountdown(g2d, secText, faceX, faceY, faceW, faceH);
         }
 
+        // Bingkai merah bila jumlah unit pemain sudah mencapai batas maksimum
         if (atUnitCap) {
             if (!coolingDown) {
                 g2d.setColor(CAP_TINT);
@@ -276,6 +335,7 @@ public class SpawnAvatarButton extends JButton {
             g2d.drawRoundRect(faceX, faceY, faceW - 1, faceH - 1, 8, 8);
         }
 
+        // Badge angka hotkey di pojok kiri atas tombol
         if (!hotkeyLabel.isEmpty()) {
             int bx = shakeOffsetX + 2;
             int by = 2 + pressOffsetY;
@@ -291,9 +351,30 @@ public class SpawnAvatarButton extends JButton {
             }
         }
 
+        // Border panel sudut (Cursor_04) saat kursor diarahkan ke kartu spawn
+        if (getModel().isRollover() && !pressedVisual) {
+            UiSpriteRenderer.drawCornerBorder(
+                g2d,
+                UiSpriteRenderer.getCursorBorderImage(),
+                shakeOffsetX, 0, w, h,
+                0.78f,
+                ready ? 1.0f : 0.70f
+            );
+        }
+
         g2d.dispose();
     }
 
+    /**
+     * Menggambar angka sisa waktu cooldown di tengah wajah tombol dengan latar kotak gelap.
+     *
+     * @param g2d     objek grafis tujuan
+     * @param secText teks angka detik tersisa
+     * @param faceX   posisi X area wajah tombol
+     * @param faceY   posisi Y area wajah tombol
+     * @param faceW   lebar area wajah tombol
+     * @param faceH   tinggi area wajah tombol
+     */
     private void drawCenterCountdown(Graphics2D g2d, String secText, int faceX, int faceY, int faceW, int faceH) {
         int digitH = 24;
         if (numberFontSheet != null) {

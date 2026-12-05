@@ -18,6 +18,10 @@ import java.sql.Connection;         // Interface representasi koneksi ke databas
 import java.sql.DriverManager;      // Untuk membuat koneksi ke database melalui URL JDBC
 import java.sql.SQLException;       // Exception saat terjadi kesalahan pada operasi database
 
+/**
+ * Class pengelola koneksi JDBC ke database MySQL menggunakan kredensial
+ * yang dimuat dari file config/db.properties.
+ */
 public class Database {
     // Atribut untuk koneksi dan statement query
     private Connection connection;  // Objek koneksi aktif ke database MySQL

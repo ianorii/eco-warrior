@@ -15,31 +15,66 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Class induk (model dasar) untuk semua karakter dalam permainan.
+ * Menyimpan koordinat posisi, arah hadap, registri aksi animasi ({@link Action}),
+ * serta pengatur waktu frame animasi dan efek kedap-kedip saat terkena hit.
+ */
 public class Character {
 
     /**
-     * Representasi satu aksi / klip animasi karakter.
+     * Representasi satu aksi / klip animasi karakter beserta metadata sprite sheet-nya.
      */
     public static class Action {
-        private final String name;
-        private final int totalFrames;
-        private final int frameDurationMs;
-        private final boolean loop;
-        private final int sheetColumns;
-        private final int sheetRows;
-        private final int rowIndex;
-        private final int renderSize;
-        private String spritePath;
-        private BufferedImage spriteSheet;
+        private final String name;           // Nama pengenal aksi (misal IDLE, RUN, ATTACK1)
+        private final int totalFrames;       // Jumlah frame dalam satu klip aksi
+        private final int frameDurationMs;   // Durasi tampil setiap frame (ms)
+        private final boolean loop;          // True jika animasi berulang terus-menerus
+        private final int sheetColumns;      // Jumlah kolom sprite pada sheet (0 berarti sama dengan totalFrames)
+        private final int sheetRows;         // Jumlah baris sprite pada sheet
+        private final int rowIndex;          // Indeks baris sprite untuk aksi ini pada sheet multi-baris
+        private final int renderSize;        // Ukuran render tujuan persegi (0 berarti ikuti ukuran frame asli)
+        private String spritePath;           // Path file gambar sprite sheet
+        private BufferedImage spriteSheet;   // Cache gambar sprite sheet yang sudah dimuat
 
+        /**
+         * Constructor aksi tanpa sprite sheet awal.
+         *
+         * @param name            nama aksi
+         * @param totalFrames     total frame animasi
+         * @param frameDurationMs durasi per frame (ms)
+         * @param loop            apakah animasi berulang
+         */
         public Action(String name, int totalFrames, int frameDurationMs, boolean loop) {
             this(name, totalFrames, frameDurationMs, loop, (String) null);
         }
 
+        /**
+         * Constructor aksi dengan path sprite sheet satu baris.
+         *
+         * @param name            nama aksi
+         * @param totalFrames     total frame animasi
+         * @param frameDurationMs durasi per frame (ms)
+         * @param loop            apakah animasi berulang
+         * @param spritePath      path file gambar sprite sheet
+         */
         public Action(String name, int totalFrames, int frameDurationMs, boolean loop, String spritePath) {
             this(name, totalFrames, frameDurationMs, loop, spritePath, 0, 1, 0, 0);
         }
 
+        /**
+         * Constructor lengkap aksi untuk sprite sheet grid multi-baris dan skala render khusus.
+         *
+         * @param name            nama aksi
+         * @param totalFrames     total frame animasi pada baris terkait
+         * @param frameDurationMs durasi per frame (ms)
+         * @param loop            apakah animasi berulang
+         * @param spritePath      path file gambar sprite sheet
+         * @param sheetColumns    jumlah kolom total pada grid sheet
+         * @param sheetRows       jumlah baris total pada grid sheet
+         * @param rowIndex        indeks baris klip animasi ini
+         * @param renderSize      ukuran render tujuan (piksel), 0 untuk ukuran frame asli
+         */
         public Action(String name, int totalFrames, int frameDurationMs, boolean loop, String spritePath,
                       int sheetColumns, int sheetRows, int rowIndex, int renderSize) {
             this.name = name;
@@ -53,6 +88,15 @@ public class Character {
             this.renderSize = Math.max(0, renderSize);
         }
 
+        /**
+         * Constructor aksi dengan objek BufferedImage sprite sheet langsung.
+         *
+         * @param name            nama aksi
+         * @param totalFrames     total frame animasi
+         * @param frameDurationMs durasi per frame (ms)
+         * @param loop            apakah animasi berulang
+         * @param spriteSheet     objek gambar sprite sheet
+         */
         public Action(String name, int totalFrames, int frameDurationMs, boolean loop, BufferedImage spriteSheet) {
             this.name = name;
             this.totalFrames = totalFrames;
@@ -65,57 +109,90 @@ public class Character {
             this.renderSize = 0;
         }
 
+        // Getter nama aksi
         public String getName() {
             return name;
         }
 
+        // Getter jumlah total frame animasi
         public int getTotalFrames() {
             return totalFrames;
         }
 
+        // Getter durasi per frame (ms)
         public int getFrameDurationMs() {
             return frameDurationMs;
         }
 
+        // Mengecek apakah animasi aksi diputar berulang
         public boolean isLoop() {
             return loop;
         }
 
+        // Getter path file sprite sheet
         public String getSpritePath() {
             return spritePath;
         }
 
+        // Setter path file sprite sheet
         public void setSpritePath(String spritePath) {
             this.spritePath = spritePath;
         }
 
+        // Getter cache BufferedImage sprite sheet
         public BufferedImage getSpriteSheet() {
             return spriteSheet;
         }
 
+        // Setter cache BufferedImage sprite sheet
         public void setSpriteSheet(BufferedImage spriteSheet) {
             this.spriteSheet = spriteSheet;
         }
 
+        // Getter indeks baris pada sprite sheet grid
         public int getRowIndex() {
             return rowIndex;
         }
 
+        /**
+         * Menghitung lebar satu frame sumber pada gambar sprite sheet.
+         *
+         * @param sheet gambar sprite sheet sumber
+         * @return lebar frame (piksel), default 96 jika sheet belum dimuat
+         */
         public int getFrameWidth(BufferedImage sheet) {
             int cols = (sheetColumns > 0) ? sheetColumns : totalFrames;
             if (sheet == null || cols <= 0) return 96;
             return sheet.getWidth() / cols;
         }
 
+        /**
+         * Menghitung tinggi satu frame sumber pada gambar sprite sheet.
+         *
+         * @param sheet gambar sprite sheet sumber
+         * @return tinggi frame (piksel), default 96 jika sheet belum dimuat
+         */
         public int getFrameHeight(BufferedImage sheet) {
             if (sheet == null) return 96;
             return sheet.getHeight() / sheetRows;
         }
 
+        /**
+         * Menghitung lebar render tujuan di layar.
+         *
+         * @param sheet gambar sprite sheet sumber
+         * @return lebar render tujuan (piksel)
+         */
         public int getDestWidth(BufferedImage sheet) {
             return (renderSize > 0) ? renderSize : getFrameWidth(sheet);
         }
 
+        /**
+         * Menghitung tinggi render tujuan di layar.
+         *
+         * @param sheet gambar sprite sheet sumber
+         * @return tinggi render tujuan (piksel)
+         */
         public int getDestHeight(BufferedImage sheet) {
             return (renderSize > 0) ? renderSize : getFrameHeight(sheet);
         }
@@ -125,26 +202,35 @@ public class Character {
      * Enum aksi dasar universal (disediakan untuk kompatibilitas ke belakang).
      */
     public enum Animation {
-        IDLE(8, 100),
-        RUN(6, 100);
+        IDLE(8, 100), // Animasi diam default
+        RUN(6, 100);  // Animasi berlari default
 
-        private final int totalFrames;
-        private final int frameDurationMs;
+        private final int totalFrames;     // Jumlah frame dalam siklus animasi
+        private final int frameDurationMs; // Durasi tampil per frame (ms)
 
+        /**
+         * Constructor enum Animation.
+         *
+         * @param totalFrames     total frame
+         * @param frameDurationMs durasi per frame (ms)
+         */
         Animation(int totalFrames, int frameDurationMs) {
             this.totalFrames = totalFrames;
             this.frameDurationMs = frameDurationMs;
         }
 
+        // Getter jumlah total frame animasi
         public int getTotalFrames() {
             return totalFrames;
         }
 
+        // Getter durasi per frame (ms)
         public int getFrameDurationMs() {
             return frameDurationMs;
         }
     }
 
+    /** Interval pergantian fase tampak/transparan saat efek kedip hit aktif (ms). */
     private static final int DEFAULT_BLINK_INTERVAL_MS = 100;
 
     protected int x, y;                             // Posisi koordinat karakter di layar
@@ -272,6 +358,11 @@ public class Character {
         }
     }
 
+    /**
+     * Menerapkan aksi baru sebagai aksi aktif dan mengatur ulang indeks serta timer frame.
+     *
+     * @param target objek Action yang diaktifkan
+     */
     private void applyAction(Action target) {
         currentAction = target;
         frameIdx = 0;

@@ -56,8 +56,14 @@ import java.awt.event.MouseMotionAdapter;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
+/**
+ * Panel halaman menu utama Eco Warrior pada sisi view.
+ * Menampilkan latar pemandangan beranimasi ({@link MenuBackdropRenderer}),
+ * logo judul FontSet, kolom input username, tabel achievement berbingkai kayu 9-slice,
+ * serta tombol navigasi Play, Setting, dan Exit.
+ */
 public class MenuPanel extends JPanel implements MenuContract.View {
-    private static final String UI_BASE = "assets/image/UI Elements/UI Elements/";
+    private static final String UI_BASE = "assets/image/UI Elements/UI Elements/"; // Direktori dasar aset UI
 
     // Warna tema tampilan menu agar serasi dengan bingkai kayu dan latar pemandangan
     private static final Color TABLE_INNER_BG      = new Color(34, 46, 58, 232);
@@ -76,7 +82,7 @@ public class MenuPanel extends JPanel implements MenuContract.View {
 
     private MenuContract.Presenter presenter;   // Kontrak presenter sebagai pengatur logika
 
-    // Aset gambar UI
+    // Aset gambar UI (FontSet, bingkai kayu, bar input, sprite tombol, dan ikon)
     private BufferedImage fontSetSheet;
     private BufferedImage woodTableSheet;
     private BufferedImage usernameBarSheet;
@@ -91,8 +97,8 @@ public class MenuPanel extends JPanel implements MenuContract.View {
     private BufferedImage exitIcon;
 
     // Latar pemandangan khusus halaman menu (bukan peta gameplay)
-    private MenuBackdropRenderer backdropRenderer;
-    private Timer backdropTimer;
+    private MenuBackdropRenderer backdropRenderer; // Renderer animasi langit, laut, dan tebing
+    private Timer backdropTimer;                   // Timer animasi latar menu (aktif saat tampil)
 
     // Indeks baris tabel yang sedang disentuh kursor
     private int hoveredRow = -1;
@@ -108,6 +114,11 @@ public class MenuPanel extends JPanel implements MenuContract.View {
         initListener();
     }
 
+    /**
+     * Mengembalikan komponen input teks username pada halaman menu.
+     *
+     * @return objek JTextField untuk input username
+     */
     public JTextField getUsernameField() {
         return usernameField;
     }
@@ -249,6 +260,8 @@ public class MenuPanel extends JPanel implements MenuContract.View {
 
     /**
      * Membuat panel judul "ECO WARRIOR" dari sprite sheet FontSet.
+     *
+     * @return panel judul logo
      */
     private JPanel createLogoPanel() {
         JPanel panel = new JPanel() {
@@ -278,10 +291,12 @@ public class MenuPanel extends JPanel implements MenuContract.View {
 
     /**
      * Membuat panel input username dengan latar bar kayu 3-slice yang dipanggang ke satu gambar utuh.
+     *
+     * @return panel pembungkus bar input username
      */
     private JPanel createUsernameBar() {
         JPanel barPanel = new JPanel(new BorderLayout()) {
-            private BufferedImage bakedBar;
+            private BufferedImage bakedBar; // Cache gambar bar 3-slice sesuai ukuran panel
 
             @Override
             protected void paintComponent(Graphics g) {
@@ -330,11 +345,13 @@ public class MenuPanel extends JPanel implements MenuContract.View {
     }
 
     /**
-     * Membuat panel tabel achievement dengan bingkai WoodTable dan interior slate gelap.
+     * Membuat panel tabel achievement dengan bingkai WoodTable 9-slice dan interior slate gelap.
+     *
+     * @return panel pembungkus tabel achievement
      */
     private JPanel createTablePanel() {
         JPanel tableFrame = new JPanel(new BorderLayout()) {
-            private BufferedImage bakedFrame;
+            private BufferedImage bakedFrame; // Cache gambar bingkai kayu 9-slice 7x7
 
             @Override
             protected void paintComponent(Graphics g) {
@@ -389,6 +406,8 @@ public class MenuPanel extends JPanel implements MenuContract.View {
 
     /**
      * Mengatur tampilan visual JTable (transparan, header emas, dan highlight baris aktif).
+     *
+     * @param table komponen JTable achievement yang akan ditata
      */
     private void styleTable(JTable table) {
         table.setOpaque(false);
@@ -426,6 +445,8 @@ public class MenuPanel extends JPanel implements MenuContract.View {
 
     /**
      * Menyesuaikan tampilan scrollbar vertikal agar menyatu dengan latar tabel gelap.
+     *
+     * @param scrollBar komponen scrollbar vertikal milik JScrollPane
      */
     private void styleScrollBar(JScrollBar scrollBar) {
         if (scrollBar == null) return;
@@ -463,6 +484,11 @@ public class MenuPanel extends JPanel implements MenuContract.View {
         });
     }
 
+    /**
+     * Membuat tombol panah nol-piksel untuk menyembunyikan tombol atas/bawah scrollbar kustom.
+     *
+     * @return tombol kosong berukuran 0x0
+     */
     private JButton createEmptyScrollButton() {
         JButton btn = new JButton();
         btn.setPreferredSize(new Dimension(0, 0));
@@ -473,6 +499,8 @@ public class MenuPanel extends JPanel implements MenuContract.View {
 
     /**
      * Membuat barisan tombol aksi di bagian bawah: PLAY, SETTING, dan EXIT.
+     *
+     * @return panel barisan tombol navigasi
      */
     private JPanel createButtonBar() {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 24, 0));
@@ -585,6 +613,8 @@ public class MenuPanel extends JPanel implements MenuContract.View {
 
     /**
      * Menggambar latar belakang pemandangan menu (awan, laut, tebing, kastil, dan unit).
+     *
+     * @param g objek grafis Swing
      */
     @Override
     protected void paintComponent(Graphics g) {
@@ -600,12 +630,18 @@ public class MenuPanel extends JPanel implements MenuContract.View {
      * Renderer header kolom tabel dengan teks emas dan garis pembatas tipis.
      */
     private static class HeaderCellRenderer extends DefaultTableCellRenderer {
+        /**
+         * Constructor : menyiapkan gaya font, warna emas, dan transparansi header tabel.
+         */
         private HeaderCellRenderer() {
             setOpaque(false);
             setFont(new Font("Monospaced", Font.BOLD, 14));
             setForeground(TEXT_HEADER_GOLD);
         }
 
+        /**
+         * Menyiapkan label sel header kolom dengan perataan dan padding yang sesuai.
+         */
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
                                                        boolean hasFocus, int row, int column) {
@@ -619,6 +655,9 @@ public class MenuPanel extends JPanel implements MenuContract.View {
             return lbl;
         }
 
+        /**
+         * Menggambar latar gelap header dan garis aksen emas di tepi bawahnya.
+         */
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2d = (Graphics2D) g;
@@ -629,6 +668,12 @@ public class MenuPanel extends JPanel implements MenuContract.View {
             super.paintComponent(g);
         }
 
+        /**
+         * Mengubah huruf pertama judul kolom menjadi kapital.
+         *
+         * @param value nilai header mentah dari TableModel
+         * @return teks judul kolom yang sudah dirapikan
+         */
         private String formatColumnTitle(Object value) {
             if (value == null) return "";
             String s = value.toString().trim();
@@ -641,14 +686,20 @@ public class MenuPanel extends JPanel implements MenuContract.View {
      * Renderer sel data tabel dengan warna selang-seling, efek hover, dan highlight baris terpilih.
      */
     private class RowCellRenderer extends DefaultTableCellRenderer {
-        private boolean selectedRow;
-        private boolean hovered;
-        private boolean alternate;
+        private boolean selectedRow; // Penanda baris sedang dipilih
+        private boolean hovered;     // Penanda kursor berada di atas baris ini
+        private boolean alternate;   // Penanda baris ganjil untuk warna selang-seling
 
+        /**
+         * Constructor : membuat renderer sel transparan agar latar kustom dapat digambar.
+         */
         private RowCellRenderer() {
             setOpaque(false);
         }
 
+        /**
+         * Menyiapkan gaya teks, warna, dan status visual sel baris sebelum dirender.
+         */
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
                                                        boolean hasFocus, int row, int column) {
@@ -668,6 +719,9 @@ public class MenuPanel extends JPanel implements MenuContract.View {
             return lbl;
         }
 
+        /**
+         * Menggambar latar baris (terpilih, hover, atau selang-seling) lalu teks sel.
+         */
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2d = (Graphics2D) g;
