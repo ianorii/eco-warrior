@@ -35,9 +35,16 @@ public class GameState {
     private String gameOverReason = "";
 
     // Timer interval kemunculan musuh dan domba (ms)
-    private int enemySpawnTimerMs = 0;     // Akumulator waktu menuju spawn musuh berikutnya
-    private int sheepSpawnTimerMs = 0;     // Akumulator waktu menuju spawn domba berikutnya
-    private int sheepBurnSpawnDelayMs = 0; // Waktu tunda spawn domba baru saat masih ada domba terbakar
+    private int enemySpawnTimerMs = 0;       // Akumulator waktu menuju spawn musuh berikutnya
+    private int sheepSpawnTimerMs = 0;       // Akumulator waktu menuju spawn domba berkala berikutnya
+    private int sheepBurnSpawnDelayMs = 0;   // Waktu tunda spawn domba berkala saat/setelah ada domba terbakar
+    private int pendingSheepReplacements = 0; // Jumlah antrean domba pengganti akibat domba mati
+    private int sheepRespawnTimerMs = 0;     // Sisa waktu jeda menuju spawn domba pengganti (ms)
+
+    // State sistem Wave musuh (wave naik berkala -> spawn musuh makin cepat)
+    private int currentWave = 1;             // Nomor wave aktif saat ini (dimulai dari Wave 1)
+    private int waveTimerMs = 0;             // Waktu yang telah berjalan di wave aktif (ms)
+    private int waveBannerTimerMs = 0;       // Sisa waktu tampil banner notifikasi pergantian wave (ms)
 
     // State cooldown tombol spawn unit milik Player
     private final SpawnButtonState warriorSpawnState = new SpawnButtonState(UnitRole.WARRIOR, 7000);
@@ -63,6 +70,11 @@ public class GameState {
         enemySpawnTimerMs = 0;
         sheepSpawnTimerMs = 0;
         sheepBurnSpawnDelayMs = 0;
+        pendingSheepReplacements = 0;
+        sheepRespawnTimerMs = 0;
+        currentWave = 1;
+        waveTimerMs = 0;
+        waveBannerTimerMs = 0;
         warriorSpawnState.reset(warriorSpawnState.getCooldownDurationMs(), 0, true);
         monkSpawnState.reset(monkSpawnState.getCooldownDurationMs(), 0, true);
         nextUnitId = 1;
@@ -272,6 +284,39 @@ public class GameState {
     public int getSheepBurnSpawnDelayMs() { return sheepBurnSpawnDelayMs; }
     // Setter waktu tunda spawn domba baru (minimum 0 ms)
     public void setSheepBurnSpawnDelayMs(int sheepBurnSpawnDelayMs) { this.sheepBurnSpawnDelayMs = Math.max(0, sheepBurnSpawnDelayMs); }
+
+    /**
+     * Menjadwalkan satu domba pengganti setelah jeda {@code delayMs} ketika ada domba yang mati (Gone).
+     */
+    public void queueSheepReplacement(int delayMs) {
+        pendingSheepReplacements++;
+        if (pendingSheepReplacements == 1 || sheepRespawnTimerMs <= 0) {
+            sheepRespawnTimerMs = Math.max(0, delayMs);
+        }
+    }
+
+    /**
+     * Mengambil satu antrean domba pengganti dan menyiapkan timer untuk antrean berikutnya bila masih ada.
+     */
+    public void consumeSheepReplacement(int nextDelayMs) {
+        if (pendingSheepReplacements > 0) {
+            pendingSheepReplacements--;
+        }
+        sheepRespawnTimerMs = (pendingSheepReplacements > 0) ? Math.max(0, nextDelayMs) : 0;
+    }
+
+    public int getPendingSheepReplacements() { return pendingSheepReplacements; }
+    public int getSheepRespawnTimerMs() { return sheepRespawnTimerMs; }
+    public void setSheepRespawnTimerMs(int sheepRespawnTimerMs) { this.sheepRespawnTimerMs = Math.max(0, sheepRespawnTimerMs); }
+
+    public int getCurrentWave() { return currentWave; }
+    public void setCurrentWave(int currentWave) { this.currentWave = Math.max(1, currentWave); }
+
+    public int getWaveTimerMs() { return waveTimerMs; }
+    public void setWaveTimerMs(int waveTimerMs) { this.waveTimerMs = Math.max(0, waveTimerMs); }
+
+    public int getWaveBannerTimerMs() { return waveBannerTimerMs; }
+    public void setWaveBannerTimerMs(int waveBannerTimerMs) { this.waveBannerTimerMs = Math.max(0, waveBannerTimerMs); }
 
     // Getter state tombol spawn Warrior
     public SpawnButtonState getWarriorSpawnState() { return warriorSpawnState; }

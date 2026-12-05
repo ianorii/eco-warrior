@@ -193,6 +193,27 @@ public interface GameContract {
         int getPlayerMaxCount();
 
         /**
+         * Mengambil nomor wave musuh yang sedang berlangsung (dimulai dari 1).
+         *
+         * @return nomor wave aktif
+         */
+        int getCurrentWave();
+
+        /**
+         * Mengambil rasio progres waktu menuju wave berikutnya (0.0 - 1.0).
+         *
+         * @return progres wave saat ini
+         */
+        float getWaveProgress();
+
+        /**
+         * Memeriksa apakah banner notifikasi wave baru sedang aktif ditampilkan.
+         *
+         * @return true jika banner wave masih dalam durasi tampil
+         */
+        boolean isWaveBannerActive();
+
+        /**
          * Mengambil status cooldown dan ketersediaan tombol spawn Warrior.
          *
          * @return objek {@link SpawnButtonState} untuk Warrior

@@ -170,16 +170,6 @@ public class SpriteButton extends JButton {
 
         drawButtonContent(g2d, pressed ? 3 : 0);
 
-        if (hover && !pressed) {
-            UiSpriteRenderer.drawCornerBorder(
-                g2d,
-                UiSpriteRenderer.getCursorBorderImage(),
-                0, 0, getWidth(), getHeight(),
-                0.76f,
-                0.95f
-            );
-        }
-
         g2d.dispose();
     }
 

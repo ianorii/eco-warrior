@@ -18,6 +18,7 @@ import model.Sheep;
 import model.TiledMap;
 import model.Unit;
 import model.UnitRole;
+import model.UnitState;
 import model.VisualEffect;
 
 import java.util.List;
@@ -128,8 +129,40 @@ public class CombatResolver {
 
                 if (!target.isAlive()) {
                     handleUnitDeath(target, state, effectManager, scoreService);
+                } else {
+                    redirectEnemyAggroOnHit(actor, target);
                 }
             }
+        }
+    }
+
+    /**
+     * Mengalihkan fokus attacker musuh (Torch/Warrior) ke unit Player yang menyerangnya.
+     * Selama penyerang tersebut masih hidup, musuh akan melawannya terlebih dahulu;
+     * setelah selesai, AI akan mengarahkannya kembali ke Monk terdekat.
+     */
+    private void redirectEnemyAggroOnHit(Unit attacker, Unit victim) {
+        if (attacker == null || victim == null || !attacker.isAlive() || !victim.isAlive()) {
+            return;
+        }
+        if (victim.getFaction() != Faction.ENEMY || victim.getRole() != UnitRole.WARRIOR) {
+            return;
+        }
+        if (attacker.getFaction() != Faction.PLAYER) {
+            return;
+        }
+
+        Unit currentTarget = victim.getTargetUnit();
+        // Alihkan fokus jika musuh belum mengunci penyerang Player Warrior lain yang masih hidup
+        if (currentTarget != attacker
+                && (currentTarget == null || currentTarget.getRole() != UnitRole.WARRIOR || !currentTarget.isAlive())) {
+            victim.setTargetUnit(attacker);
+            victim.setTargetSheep(null);
+            victim.clearNavigation();
+            victim.setActionTicks(0);
+            victim.setHitAppliedThisAction(false);
+            victim.setUnitState(UnitState.MOVE_TO_TARGET);
+            victim.setAction("IDLE");
         }
     }
 
@@ -299,6 +332,8 @@ public class CombatResolver {
                 if (remaining <= 0) {
                     sheep.markGone();
                     state.removeSheep(sheep);
+                    int respawnDelayMs = Spawner.computeEffectiveSheepDeathRespawnDelayMs(state);
+                    state.queueSheepReplacement(respawnDelayMs);
                 }
             }
         }

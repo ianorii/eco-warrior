@@ -351,17 +351,7 @@ public class SpawnAvatarButton extends JButton {
             }
         }
 
-        // Border panel sudut (Cursor_04) saat kursor diarahkan ke kartu spawn
-        if (getModel().isRollover() && !pressedVisual) {
-            UiSpriteRenderer.drawCornerBorder(
-                g2d,
-                UiSpriteRenderer.getCursorBorderImage(),
-                shakeOffsetX, 0, w, h,
-                0.78f,
-                ready ? 1.0f : 0.70f
-            );
-        }
-
+        // Border panel sudut tidak digunakan pada kartu UI (khusus sorotan tile map)
         g2d.dispose();
     }
 

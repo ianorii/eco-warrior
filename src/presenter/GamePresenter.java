@@ -177,7 +177,7 @@ public class GamePresenter implements GameContract.Presenter {
 
         int tw = (model.getTileWidth() > 0) ? model.getTileWidth() : 32;
         int th = (model.getTileHeight() > 0) ? model.getTileHeight() : 32;
-        int wanderIntervalMs = GameConfig.getInt("rts.sheep.wanderIntervalMs", 2500);
+        int wanderIntervalMs = GameConfig.getInt("rts.sheep.wanderIntervalMs", 800);
         int moveSpeedPx = GameConfig.getInt("rts.sheep.moveSpeedPx", 3);
         int burningSpeedPx = GameConfig.getInt("rts.sheep.burningSpeedPx", 4);
 
@@ -185,17 +185,22 @@ public class GamePresenter implements GameContract.Presenter {
             if (sheep == null || sheep.isGone()) continue;
 
             if (sheep.isNormal()) {
-                if (sheep.hasMoveTarget()) {
+                List<int[]> path = sheep.getPath();
+                if (path != null && sheep.getWaypointIdx() < path.size()) {
+                    pathfindingService.stepSheepAlongPath(sheep, moveSpeedPx);
+                    if (sheep.getWaypointIdx() >= path.size()) {
+                        sheep.clearPath();
+                        sheep.setAnim(Sheep.Anim.GRASS);
+                        // Beri variasi jeda singkat sebelum memilih titik jalan acak berikutnya
+                        sheep.setWanderTimerMs(wanderRandom.nextInt(Math.max(1, wanderIntervalMs / 2)));
+                    }
+                } else if (sheep.hasMoveTarget()) {
                     stepSheepTowardTarget(sheep, tw, th, moveSpeedPx);
                 } else {
                     sheep.setWanderTimerMs(sheep.getWanderTimerMs() + deltaMs);
                     if (sheep.getWanderTimerMs() >= wanderIntervalMs) {
                         sheep.setWanderTimerMs(0);
-                        if (wanderRandom.nextBoolean()) {
-                            pickRandomWanderTileForSheep(sheep, tw, th);
-                        } else {
-                            sheep.setAnim(wanderRandom.nextBoolean() ? Sheep.Anim.GRASS : Sheep.Anim.IDLE);
-                        }
+                        pickRandomWanderTileForSheep(sheep, tw, th);
                     }
                 }
             } else if (sheep.isBurning()) {
@@ -269,8 +274,8 @@ public class GamePresenter implements GameContract.Presenter {
     }
 
     /**
-     * Memilih satu tile tetangga acak di region yang sama (bukan tile Connect dan tidak ditempati entitas lain)
-     * sebagai tujuan wander domba Normal.
+     * Memilih tujuan tile acak berjarak 2-4 tile (di luar area Castle & tile Connect)
+     * lalu membangun jalur A* agar domba Normal terus bergerak acak tidak diam di satu tempat.
      *
      * @param sheep domba yang akan berjalan
      * @param tw    lebar tile dalam piksel
@@ -279,9 +284,35 @@ public class GamePresenter implements GameContract.Presenter {
     private void pickRandomWanderTileForSheep(Sheep sheep, int tw, int th) {
         int curCol = sheep.getTileCol();
         int curRow = sheep.getTileRow();
+        int castleRegion = model.getCastleRegion();
+
+        // Coba pilih tujuan acak berjarak 2-4 tile melalui A*
+        for (int attempt = 0; attempt < 12; attempt++) {
+            int dc = wanderRandom.nextInt(9) - 4; // -4 .. +4
+            int dr = wanderRandom.nextInt(9) - 4;
+            if (Math.abs(dc) + Math.abs(dr) < 2) continue;
+
+            int nc = curCol + dc;
+            int nr = curRow + dr;
+            int nReg = model.getTileRegion(nc, nr);
+            if (nReg == TiledMap.REGION_NONE || nReg == TiledMap.REGION_CONNECT) continue;
+            if (castleRegion != TiledMap.REGION_NONE && nReg == castleRegion) continue;
+            if (isTileOccupiedByAnySheepOrUnit(nc, nr, sheep, tw, th)) continue;
+
+            List<int[]> path = pathfindingService.findPathForSheep(sheep, nc, nr);
+            if (!path.isEmpty()) {
+                sheep.setPath(path);
+                sheep.setWaypointIdx(0);
+                sheep.setGoalCol(nc);
+                sheep.setGoalRow(nr);
+                sheep.setAnim(Sheep.Anim.MOVE);
+                return;
+            }
+        }
+
+        // Fallback: langkah 1 tile acak di region yang sama jika area sekitar sempit
         int curReg = model.getTileRegion(curCol, curRow);
         int startIdx = wanderRandom.nextInt(WANDER_DIRS.length);
-
         for (int i = 0; i < WANDER_DIRS.length; i++) {
             int[] d = WANDER_DIRS[(startIdx + i) % WANDER_DIRS.length];
             int nc = curCol + d[0];
@@ -605,6 +636,18 @@ public class GamePresenter implements GameContract.Presenter {
     /** {@inheritDoc} */
     @Override
     public int getPlayerMaxCount() { return spawner.getPlayerMaxCount(); }
+
+    /** {@inheritDoc} */
+    @Override
+    public int getCurrentWave() { return gameState.getCurrentWave(); }
+
+    /** {@inheritDoc} */
+    @Override
+    public float getWaveProgress() { return spawner.getWaveProgressRatio(gameState); }
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean isWaveBannerActive() { return gameState.getWaveBannerTimerMs() > 0 && gameState.isRunning(); }
 
     /** {@inheritDoc} */
     @Override

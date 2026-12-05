@@ -146,7 +146,7 @@ public class EnemyAI {
                     unit.setUnitState(UnitState.MOVE_TO_TARGET);
                 }
             } else if (unit.getRole() == UnitRole.WARRIOR) {
-                Unit target = findNearestEnemyFactionUnit(unit, state.getUnits(), Faction.PLAYER, tw, th);
+                Unit target = findTargetForEnemyWarrior(unit, state.getUnits(), tw, th);
                 if (target != null) {
                     unit.setTargetUnit(target);
                     unit.setUnitState(UnitState.MOVE_TO_TARGET);
@@ -211,29 +211,36 @@ public class EnemyAI {
     }
 
     /**
-     * Mencari unit lawan hidup terdekat berdasarkan jarak Manhattan tile.
+     * Mencari target default untuk Warrior musuh: prioritaskan Monk Player terdekat,
+     * dan jika tidak ada Monk hidup barulah memilih unit Player terdekat lainnya.
      *
-     * @param self          unit pencari target
-     * @param units         daftar seluruh unit di arena
-     * @param targetFaction faksi target yang dicari
-     * @param tw            lebar tile dalam piksel
-     * @param th            tinggi tile dalam piksel
-     * @return unit lawan terdekat, atau {@code null} jika tidak ada
+     * @param self  unit Warrior musuh pencari target
+     * @param units daftar seluruh unit di arena
+     * @param tw    lebar tile dalam piksel
+     * @param th    tinggi tile dalam piksel
+     * @return unit target terbaik, atau {@code null} jika tidak ada unit Player hidup
      */
-    private Unit findNearestEnemyFactionUnit(Unit self, List<Unit> units, Faction targetFaction, int tw, int th) {
+    private Unit findTargetForEnemyWarrior(Unit self, List<Unit> units, int tw, int th) {
         int sc = self.getTileCol(tw);
         int sr = self.getTileRow(th);
-        Unit best = null;
-        int bestDist = Integer.MAX_VALUE;
+        Unit nearestMonk = null;
+        int bestMonkDist = Integer.MAX_VALUE;
+        Unit nearestAny = null;
+        int bestAnyDist = Integer.MAX_VALUE;
+
         for (Unit other : units) {
-            if (other == null || !other.isAlive() || other.getFaction() != targetFaction) continue;
+            if (other == null || !other.isAlive() || other.getFaction() != Faction.PLAYER) continue;
             int dist = Math.abs(other.getTileCol(tw) - sc) + Math.abs(other.getTileRow(th) - sr);
-            if (dist < bestDist) {
-                bestDist = dist;
-                best = other;
+            if (other.getRole() == UnitRole.MONK && dist < bestMonkDist) {
+                bestMonkDist = dist;
+                nearestMonk = other;
+            }
+            if (dist < bestAnyDist) {
+                bestAnyDist = dist;
+                nearestAny = other;
             }
         }
-        return best;
+        return (nearestMonk != null) ? nearestMonk : nearestAny;
     }
 
     /**

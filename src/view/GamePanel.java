@@ -278,7 +278,10 @@ public class GamePanel extends JPanel implements GameView {
                     }
                     return;
                 }
-                if (hudRenderer != null && hudRenderer.isPointInsideSpawnDock(e.getX(), e.getY(), getWidth(), getHeight())) {
+                if (hudRenderer != null
+                        && (hudRenderer.isPointInsideSpawnDock(e.getX(), e.getY(), getWidth(), getHeight())
+                            || hudRenderer.isPointInsideHud(e.getX(), e.getY(), getWidth())
+                            || hudRenderer.isPointInsideWaveHud(e.getX(), e.getY()))) {
                     if (isCursorOverMap) {
                         isCursorOverMap = false;
                         hoverCol = -1;
@@ -605,6 +608,10 @@ public class GamePanel extends JPanel implements GameView {
             presenter.getPlayerUnitCount(),
             presenter.getEnemyCount()
         );
+        hudRenderer.drawWaveHud(g2d, presenter.getCurrentWave(), presenter.getWaveProgress());
+        if (presenter.isWaveBannerActive() && !presenter.isPaused() && !presenter.isGameOver()) {
+            hudRenderer.drawWaveBanner(g2d, getWidth(), presenter.getCurrentWave());
+        }
     }
 
     /**

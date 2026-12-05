@@ -40,6 +40,12 @@ public class GameHudRenderer {
     public static final int HUD_W         = 264;
     public static final int HUD_H         = 72;
 
+    // Dimensi badge Wave di pojok kiri atas
+    public static final int WAVE_HUD_X    = 10;
+    public static final int WAVE_HUD_Y    = 10;
+    public static final int WAVE_HUD_W    = 148;
+    public static final int WAVE_HUD_H    = 46;
+
     // Dimensi dock spawn Warrior & Monk di tengah bawah
     public static final int DOCK_W             = 204;
     public static final int DOCK_H             = 124;
@@ -77,6 +83,8 @@ public class GameHudRenderer {
 
     // Gambar ter-cache yang sudah dipanggang utuh
     private BufferedImage bakedHudFrame;
+    private BufferedImage bakedWaveHudFrame;
+    private BufferedImage bakedWaveRibbon;
     private BufferedImage bakedHudScoreBar;
     private BufferedImage bakedDockFrame;
     private BufferedImage bakedPauseFrame;
@@ -119,6 +127,8 @@ public class GameHudRenderer {
      */
     private void bakeStaticElements() {
         bakedHudFrame         = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, HUD_W, HUD_H, 0.25f);
+        bakedWaveHudFrame     = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, WAVE_HUD_W, WAVE_HUD_H, 0.22f);
+        bakedWaveRibbon       = UiSpriteRenderer.buildThreeSliceRibbonImage(bigRibbonsSheet, 1, 220, 44);
         bakedHudScoreBar      = UiSpriteRenderer.buildThreeSliceBarImage(bigBarSheet, 140, 24);
         bakedDockFrame        = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, DOCK_W, DOCK_H, 0.28f);
         bakedPauseFrame       = UiSpriteRenderer.buildNineSlice7x7Image(woodTableSheet, PAUSE_CARD_W, PAUSE_CARD_H, 0.44f);
@@ -324,6 +334,96 @@ public class GameHudRenderer {
         int dockX = getDockX(panelW);
         int dockY = getDockY(panelH);
         return x >= dockX && x <= dockX + DOCK_W && y >= dockY && y <= dockY + DOCK_H;
+    }
+
+    /**
+     * Memeriksa apakah titik koordinat layar berada di area panel HUD skor pojok kanan atas.
+     */
+    public boolean isPointInsideHud(int x, int y, int panelW) {
+        int hudX = Math.max(HUD_MARGIN, panelW - HUD_MARGIN - PAUSE_BTN_SIZE - HUD_GAP - HUD_W);
+        return x >= hudX && x <= hudX + HUD_W && y >= HUD_Y && y <= HUD_Y + HUD_H;
+    }
+
+    /**
+     * Memeriksa apakah titik koordinat layar berada di area badge Wave pojok kiri atas.
+     */
+    public boolean isPointInsideWaveHud(int x, int y) {
+        return x >= WAVE_HUD_X && x <= WAVE_HUD_X + WAVE_HUD_W
+            && y >= WAVE_HUD_Y && y <= WAVE_HUD_Y + WAVE_HUD_H;
+    }
+
+    /**
+     * Menggambar badge nomor Wave dan bar progres menuju wave berikutnya di pojok kiri atas.
+     */
+    public void drawWaveHud(Graphics2D g2d, int currentWave, float waveProgress) {
+        Graphics2D wg = (Graphics2D) g2d.create();
+        wg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        if (bakedWaveHudFrame != null) {
+            wg.drawImage(bakedWaveHudFrame, WAVE_HUD_X, WAVE_HUD_Y, null);
+        }
+        int inX = WAVE_HUD_X + 7;
+        int inY = WAVE_HUD_Y + 6;
+        int inW = WAVE_HUD_W - 14;
+        int inH = WAVE_HUD_H - 16;
+
+        wg.setColor(PANEL_INNER_BG);
+        wg.fillRoundRect(inX, inY, inW, inH, 5, 5);
+        wg.setColor(INNER_BORDER);
+        wg.drawRoundRect(inX, inY, inW - 1, inH - 1, 5, 5);
+
+        wg.setFont(new Font("Monospaced", Font.BOLD, 13));
+        String label = "WAVE " + Math.max(1, currentWave);
+        wg.setColor(new Color(14, 18, 24));
+        wg.drawString(label, inX + 9, inY + 15);
+        wg.setColor(LABEL_GOLD);
+        wg.drawString(label, inX + 8, inY + 14);
+
+        // Bar progres waktu menuju wave berikutnya
+        int barX = inX + 8;
+        int barY = inY + 20;
+        int barW = inW - 16;
+        int barH = 5;
+        float clamped = Math.max(0f, Math.min(1f, waveProgress));
+        wg.setColor(new Color(18, 24, 30));
+        wg.fillRoundRect(barX, barY, barW, barH, 3, 3);
+        wg.setColor(new Color(235, 96, 72));
+        wg.fillRoundRect(barX, barY, Math.round(barW * clamped), barH, 3, 3);
+
+        wg.dispose();
+    }
+
+    /**
+     * Menggambar banner notifikasi singkat saat pergantian Wave terjadi.
+     */
+    public void drawWaveBanner(Graphics2D g2d, int panelW, int currentWave) {
+        if (panelW <= 0) return;
+        Graphics2D bg = (Graphics2D) g2d.create();
+        bg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        int bannerW = 220;
+        int bannerH = 44;
+        int bx = (panelW - bannerW) / 2;
+        int by = 16;
+
+        if (bakedWaveRibbon != null) {
+            bg.drawImage(bakedWaveRibbon, bx, by, null);
+        } else {
+            bg.setColor(new Color(176, 48, 44, 225));
+            bg.fillRoundRect(bx, by, bannerW, bannerH, 10, 10);
+        }
+
+        String text = "WAVE " + Math.max(1, currentWave);
+        bg.setFont(new Font("Monospaced", Font.BOLD, 19));
+        FontMetrics fm = bg.getFontMetrics();
+        int tx = bx + (bannerW - fm.stringWidth(text)) / 2;
+        int ty = by + 27;
+        bg.setColor(new Color(22, 16, 18));
+        bg.drawString(text, tx + 2, ty + 2);
+        bg.setColor(LABEL_CREAM);
+        bg.drawString(text, tx, ty);
+
+        bg.dispose();
     }
 
     /**

@@ -252,6 +252,24 @@ public class PathfindingService {
     }
 
     /**
+     * Mencari jalur A* tepat menuju tile (goalCol, goalRow) untuk domba (misalnya wander acak).
+     */
+    public List<int[]> findPathForSheep(Sheep sheep, int goalCol, int goalRow) {
+        if (sheep == null || map == null) return Collections.emptyList();
+        int cols = map.getMapWidth();
+        int rows = map.getMapHeight();
+        int startCol = sheep.getTileCol();
+        int startRow = sheep.getTileRow();
+        if (isOutOfBounds(startCol, startRow, cols, rows) || isOutOfBounds(goalCol, goalRow, cols, rows)) {
+            return Collections.emptyList();
+        }
+        if ((startCol == goalCol && startRow == goalRow) || !map.isTileWalkable(goalCol, goalRow)) {
+            return Collections.emptyList();
+        }
+        return searchPathIgnoringUnits(null, startCol, startRow, goalCol, goalRow, 0, false, false);
+    }
+
+    /**
      * Mencari jalur A* agar domba (misal saat Burning) mendekat sampai jarak {@code rangeTiles}
      * dari target (misalnya Monk terdekat).
      */

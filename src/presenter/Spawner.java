@@ -96,6 +96,9 @@ public class Spawner {
         int monkInitRem = Math.round(monkCd * (initialPct / 100f));
         state.getWarriorSpawnState().reset(warriorCd, warriorInitRem, canSpawnMore);
         state.getMonkSpawnState().reset(monkCd, monkInitRem, canSpawnMore);
+        state.setCurrentWave(1);
+        state.setWaveTimerMs(0);
+        state.setWaveBannerTimerMs(Math.max(0, GameConfig.getInt("rts.wave.bannerDurationMs", 2500)));
     }
 
     /**
@@ -110,10 +113,24 @@ public class Spawner {
             return;
         }
 
-        // 1. Spawn Domba berkala (tertahan saat ada domba terbakar + jeda beberapa detik setelahnya)
-        int sheepInterval = GameConfig.getInt("rts.sheep.spawnIntervalMs", 15000);
-        int burnSpawnDelay = Math.max(0, GameConfig.getInt("rts.sheep.burnSpawnDelayMs", 5000));
+        // 1. Respawn domba pengganti setelah jeda beberapa detik ketika ada domba mati (makin tinggi wave -> makin lama)
         int maxSheep = GameConfig.getInt("rts.sheep.maxSheep", 8);
+        int deathRespawnDelay = computeEffectiveSheepDeathRespawnDelayMs(state);
+        if (state.getPendingSheepReplacements() > 0) {
+            int rem = state.getSheepRespawnTimerMs() - deltaMs;
+            if (rem <= 0) {
+                state.consumeSheepReplacement(deathRespawnDelay);
+                if (state.countActiveSheep() < maxSheep) {
+                    spawnSheep(state, map);
+                }
+            } else {
+                state.setSheepRespawnTimerMs(rem);
+            }
+        }
+
+        // 2. Spawn domba berkala tambahan (makin tinggi wave -> durasi spawn domba makin lama)
+        int sheepInterval = computeEffectiveSheepIntervalMs(state);
+        int burnSpawnDelay = Math.max(0, GameConfig.getInt("rts.sheep.burnSpawnDelayMs", 5000));
         if (state.countBurningSheep() > 0) {
             state.setSheepBurnSpawnDelayMs(burnSpawnDelay);
         } else if (state.getSheepBurnSpawnDelayMs() > 0) {
@@ -128,7 +145,8 @@ public class Spawner {
             }
         }
 
-        // 2. Spawn Musuh berkala dengan interval yang makin cepat seiring waktu bertahan
+        // 2. Perbarui progres Wave & spawn Musuh berkala (makin tinggi Wave -> interval spawn makin cepat)
+        updateWaveProgression(state, deltaMs);
         int enemyInterval = computeEffectiveEnemyIntervalMs(state);
         int enemyMax = GameConfig.getInt("rts.enemy.maxCount", 8);
         state.setEnemySpawnTimerMs(state.getEnemySpawnTimerMs() + deltaMs);
@@ -140,6 +158,25 @@ public class Spawner {
         }
 
         updateSpawnButtons(state, deltaMs);
+    }
+
+    /**
+     * Memajukan timer Wave setiap tick; ketika durasi wave tercapai, nomor Wave bertambah
+     * sehingga interval spawn musuh berikutnya menjadi lebih cepat.
+     */
+    private void updateWaveProgression(GameState state, int deltaMs) {
+        if (state.getWaveBannerTimerMs() > 0) {
+            state.setWaveBannerTimerMs(Math.max(0, state.getWaveBannerTimerMs() - deltaMs));
+        }
+        int waveDurationMs = Math.max(1000, GameConfig.getInt("rts.wave.durationMs", 25000));
+        int bannerDurationMs = Math.max(0, GameConfig.getInt("rts.wave.bannerDurationMs", 2500));
+        int nextTimer = state.getWaveTimerMs() + deltaMs;
+        while (nextTimer >= waveDurationMs) {
+            nextTimer -= waveDurationMs;
+            state.setCurrentWave(state.getCurrentWave() + 1);
+            state.setWaveBannerTimerMs(bannerDurationMs);
+        }
+        state.setWaveTimerMs(nextTimer);
     }
 
     /**
@@ -298,13 +335,44 @@ public class Spawner {
      * @param state state permainan aktif
      * @return interval spawn musuh efektif dalam milidetik
      */
-    private int computeEffectiveEnemyIntervalMs(GameState state) {
+    public int computeEffectiveEnemyIntervalMs(GameState state) {
         int baseInterval = GameConfig.getInt("rts.enemy.spawnIntervalMs", 10000);
-        int minInterval = GameConfig.getInt("rts.difficulty.minEnemyIntervalMs", 5500);
-        int stepMs = GameConfig.getInt("rts.difficulty.enemyIntervalStepMs", 250);
-        int stepSec = Math.max(1, GameConfig.getInt("rts.difficulty.difficultyStepSeconds", 30));
-        long steps = (state.getElapsedTimeMs() / 1000L) / stepSec;
-        return Math.max(minInterval, baseInterval - (int) (steps * stepMs));
+        int minInterval = Math.max(500, GameConfig.getInt("rts.wave.minEnemySpawnIntervalMs",
+            GameConfig.getInt("rts.difficulty.minEnemyIntervalMs", 2500)));
+        int reductionPerWave = Math.max(0, GameConfig.getInt("rts.wave.spawnIntervalReductionMs", 1200));
+        int waveIdx = (state != null) ? Math.max(0, state.getCurrentWave() - 1) : 0;
+        return Math.max(minInterval, baseInterval - (waveIdx * reductionPerWave));
+    }
+
+    /**
+     * Menghitung interval spawn domba berkala efektif (makin tinggi wave, makin lama durasinya).
+     */
+    public static int computeEffectiveSheepIntervalMs(GameState state) {
+        int baseInterval = Math.max(1000, GameConfig.getInt("rts.sheep.spawnIntervalMs", 15000));
+        int increasePerWave = Math.max(0, GameConfig.getInt("rts.wave.sheepSpawnIntervalIncreaseMs", 3000));
+        int maxInterval = Math.max(baseInterval, GameConfig.getInt("rts.wave.maxSheepSpawnIntervalMs", 35000));
+        int waveIdx = (state != null) ? Math.max(0, state.getCurrentWave() - 1) : 0;
+        return Math.min(maxInterval, baseInterval + (waveIdx * increasePerWave));
+    }
+
+    /**
+     * Menghitung jeda respawn domba pengganti saat ada domba mati (makin tinggi wave, makin lama jedanya).
+     */
+    public static int computeEffectiveSheepDeathRespawnDelayMs(GameState state) {
+        int baseDelay = Math.max(0, GameConfig.getInt("rts.sheep.deathRespawnDelayMs", 5000));
+        int increasePerWave = Math.max(0, GameConfig.getInt("rts.wave.sheepRespawnIncreaseMs", 1500));
+        int maxDelay = Math.max(baseDelay, GameConfig.getInt("rts.wave.maxSheepRespawnDelayMs", 15000));
+        int waveIdx = (state != null) ? Math.max(0, state.getCurrentWave() - 1) : 0;
+        return Math.min(maxDelay, baseDelay + (waveIdx * increasePerWave));
+    }
+
+    /**
+     * Menghitung rasio progres wave berjalan (0.0 sampai 1.0) untuk ditampilkan pada HUD.
+     */
+    public float getWaveProgressRatio(GameState state) {
+        if (state == null) return 0f;
+        int waveDurationMs = Math.max(1000, GameConfig.getInt("rts.wave.durationMs", 25000));
+        return Math.max(0f, Math.min(1f, state.getWaveTimerMs() / (float) waveDurationMs));
     }
 
     /**
@@ -338,6 +406,8 @@ public class Spawner {
         Sheep sheep = new Sheep(state.allocateSheepId(), tile[0], tile[1], tw, th);
         sheep.setActiveRegion(map.getTileRegion(tile[0], tile[1]));
         sheep.setFacingLeft(random.nextBoolean());
+        int wanderInterval = Math.max(1, GameConfig.getInt("rts.sheep.wanderIntervalMs", 800));
+        sheep.setWanderTimerMs(random.nextInt(wanderInterval));
         state.addSheep(sheep);
         return sheep;
     }
