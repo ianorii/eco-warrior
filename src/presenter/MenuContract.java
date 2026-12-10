@@ -56,6 +56,11 @@ public interface MenuContract {
         void loadTable();
 
         /**
+         * Dipanggil saat halaman menu kembali tampil di layar untuk menyegarkan tabel skor.
+         */
+        void onViewShown();
+
+        /**
          * Memproses klik tombol Play dengan memvalidasi username, mendaftarkan pemain baru jika perlu,
          * lalu berpindah ke halaman permainan.
          *
