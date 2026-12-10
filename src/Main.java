@@ -8,10 +8,13 @@ Description: Entry point program Eco Warrior, menginisialisasi database,
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 import model.Database;
+import model.GameSettings;
+import model.PlayerSession;
 import model.TachievementDAO;
 import model.TiledMap;
 import presenter.GamePresenter;
 import presenter.MenuPresenter;
+import presenter.SettingPresenter;
 import view.GamePanel;
 import view.MainFrame;
 import view.MenuPanel;
@@ -31,18 +34,18 @@ public class Main {
      * @param args argumen baris perintah (tidak digunakan)
      */
     public static void main(String[] args) {
-        // Membuka koneksi database; hentikan aplikasi jika koneksi gagal
-        Database db;
+        // Membuka koneksi database; jika gagal, game tetap berjalan dalam mode offline
+        Database db = null;
         try {
             db = new Database();
         } catch (SQLException e) {
-            System.err.println("ERROR : " + e.getMessage());
-            e.printStackTrace();
-            return;
+            System.err.println("WARNING : Koneksi database gagal, berjalan dalam mode offline (" + e.getMessage() + ")");
         }
 
-        // Inisialisasi DAO achievement dan model peta permainan
+        // Inisialisasi DAO achievement, settings persisten, sesi pemain, dan model peta permainan
         TachievementDAO dao = new TachievementDAO(db);
+        GameSettings settings = new GameSettings();
+        PlayerSession session = new PlayerSession();
         TiledMap tiledMap = new TiledMap();
 
         // Inisialisasi panel-panel tampilan (Menu, Setting, dan Game)
@@ -57,10 +60,11 @@ public class Main {
         mainFrame.addPage(game, "GAME");
 
         // Menghubungkan View dengan Presenter masing-masing dan memuat data tabel skor
-        MenuPresenter menuPresenter = new MenuPresenter(mainFrame, menu, dao);
+        MenuPresenter menuPresenter = new MenuPresenter(mainFrame, menu, dao, session);
         menuPresenter.loadTable();
 
-        new GamePresenter(game, tiledMap);
+        new SettingPresenter(setting, mainFrame, settings, dao);
+        new GamePresenter(game, tiledMap, mainFrame, dao, session, settings);
 
         // Menampilkan halaman menu awal lalu memunculkan jendela aplikasi
         mainFrame.showPage("MENU");
