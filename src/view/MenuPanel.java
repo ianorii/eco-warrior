@@ -209,6 +209,9 @@ public class MenuPanel extends JPanel implements MenuContract.View {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
                 if (isShowing()) {
                     backdropTimer.start();
+                    if (presenter != null) {
+                        presenter.onViewShown();
+                    }
                 } else {
                     backdropTimer.stop();
                 }
