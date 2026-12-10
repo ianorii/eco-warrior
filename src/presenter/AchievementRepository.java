@@ -50,4 +50,11 @@ public interface AchievementRepository {
      * @return true jika berhasil diperbarui
      */
     boolean update(String username, Tachievement tachievement);
+
+    /**
+     * Menghapus seluruh data skor/achievement yang tersimpan.
+     *
+     * @return true jika berhasil dihapus
+     */
+    boolean deleteAll();
 }
