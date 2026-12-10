@@ -28,8 +28,8 @@ import java.awt.image.BufferedImage;
 public class SpriteButton extends JButton {
     private static final Color TEXT_SHADOW = new Color(20, 26, 34); // Warna bayangan teks/ikon tombol
 
-    private final BufferedImage regularSheet; // Sprite sheet kondisi tombol normal
-    private final BufferedImage pressedSheet; // Sprite sheet kondisi tombol ditekan
+    private BufferedImage regularSheet; // Sprite sheet kondisi tombol normal
+    private BufferedImage pressedSheet; // Sprite sheet kondisi tombol ditekan
     private final boolean roundButton;        // Penanda varian tombol bulat (true) atau 9-slice (false)
 
     private BufferedImage iconImg;            // Gambar ikon opsional di sisi kiri atau tengah tombol
@@ -81,6 +81,19 @@ public class SpriteButton extends JButton {
     public void setIconImg(BufferedImage iconImg) {
         if (this.iconImg != iconImg) {
             this.iconImg = iconImg;
+            repaint();
+        }
+    }
+
+    /**
+     * Mengganti sprite latar tombol secara dinamis (misal untuk status ON/OFF).
+     */
+    public void setBackgroundSprites(BufferedImage regularSheet, BufferedImage pressedSheet) {
+        if (this.regularSheet != regularSheet || this.pressedSheet != pressedSheet) {
+            this.regularSheet = regularSheet;
+            this.pressedSheet = pressedSheet;
+            this.bakedW = -1;
+            this.bakedH = -1;
             repaint();
         }
     }
