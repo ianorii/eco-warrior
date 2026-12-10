@@ -65,6 +65,11 @@ public interface GameContract {
         void onViewShown();
 
         /**
+         * Dipanggil saat halaman permainan tidak lagi tampil di layar.
+         */
+        void onViewHidden();
+
+        /**
          * Mengulang permainan dari awal dengan mereset state, efek, dan entitas awal.
          */
         void restartGame();
@@ -247,5 +252,29 @@ public interface GameContract {
          * @return teks alasan Game Over
          */
         String getGameOverReason();
+
+        /**
+         * Kembali ke layar Menu utama dari layar Game (Pause atau Game Over).
+         */
+        void onBackToMenuClicked();
+
+        /**
+         * Mengubah volume master audio dari Pause Menu.
+         *
+         * @param volume nilai volume 0..100
+         */
+        void onMasterVolumeChanged(int volume);
+
+        /**
+         * Mengaktifkan/mematikan BGM dari Pause Menu.
+         */
+        void onToggleBgmClicked();
+
+        int getMasterVolume();
+        boolean isBgmEnabled();
+        boolean isShowFps();
+        int getFireCount();
+        int getDestroyerCount();
+        int getSessionAchievement();
     }
 }
