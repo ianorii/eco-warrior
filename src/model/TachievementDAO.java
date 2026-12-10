@@ -48,6 +48,7 @@ public class TachievementDAO implements AchievementRepository {
      * @return true jika berhasil, false jika gagal
      */
     public boolean insert(Tachievement tachievement) {
+        if (database == null || database.getConnection() == null) return false;
         // Query insert dengan 4 parameter sesuai jumlah kolom tabel
         String query = "INSERT INTO tachievement VALUES (?, ?, ?, ?)";
 
@@ -78,6 +79,7 @@ public class TachievementDAO implements AchievementRepository {
     public List<Tachievement> read() {
         // List yang akan menampung data
         List<Tachievement> dTachievements = new ArrayList<>();
+        if (database == null || database.getConnection() == null) return dTachievements;
 
         // Query select untuk mengambil data
         String query = "SELECT * FROM tachievement";
@@ -113,6 +115,7 @@ public class TachievementDAO implements AchievementRepository {
      * @return Optional berisi data jika ditemukan, atau Optional kosong jika tidak ada
      */
     public Optional<Tachievement> readByUsername(String username) {
+        if (database == null || database.getConnection() == null) return Optional.empty();
         // Query select by username
         String query = "SELECT * FROM tachievement WHERE username = ?";
 
@@ -150,6 +153,7 @@ public class TachievementDAO implements AchievementRepository {
      * @return true jika berhasil, false jika gagal
      */
     public boolean update(String username, Tachievement tachievement) {
+        if (database == null || database.getConnection() == null) return false;
         // Query update, parameter terakhir adalah username lama (klausa WHERE)
         String query = "UPDATE tachievement SET username = ?, destroyer = ?, fire = ?, achievement = ? WHERE username = ?";
 
@@ -181,6 +185,7 @@ public class TachievementDAO implements AchievementRepository {
      * @return true jika berhasil, false jika gagal
      */
     public boolean delete(String username) {
+        if (database == null || database.getConnection() == null) return false;
         // Query delete
         String query = "DELETE FROM tachievement WHERE username = ?";
 
@@ -196,6 +201,24 @@ public class TachievementDAO implements AchievementRepository {
             return false;
         }
 
+        return true;
+    }
+
+    /**
+     * Menghapus seluruh data achievement dari tabel.
+     *
+     * @return true jika berhasil, false jika gagal
+     */
+    @Override
+    public boolean deleteAll() {
+        if (database == null || database.getConnection() == null) return false;
+        String query = "DELETE FROM tachievement";
+        try (PreparedStatement stmt = database.getConnection().prepareStatement(query)) {
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("Failed deleteAll : " + e.getMessage());
+            return false;
+        }
         return true;
     }
 }
