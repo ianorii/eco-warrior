@@ -50,6 +50,18 @@ public class CombatResolver {
     /** Tick animasi saat Monk memicu penyembuhan domba. */
     private static final int MONK_HEAL_TRIGGER_TICK = 5;
 
+    /** Pengelola pemutaran audio game (opsional). */
+    private SoundManager soundManager;
+
+    /**
+     * Menghubungkan pengelola audio untuk memicu sound effect combat.
+     *
+     * @param soundManager instance {@link SoundManager}
+     */
+    public void setSoundManager(SoundManager soundManager) {
+        this.soundManager = soundManager;
+    }
+
     /**
      * Menentukan tick keberapa aksi utama unit memicu dampak (serangan, lemparan, atau heal).
      *
@@ -250,6 +262,9 @@ public class CombatResolver {
 
             if (reachedTicks || closeOnDescent) {
                 p.setFinished(true);
+                if (soundManager != null) {
+                    soundManager.playSfx(SoundType.BOMB);
+                }
                 if (target.isNormal()) {
                     igniteSheep(target, burnDurationMs, effectManager);
                 }
@@ -267,6 +282,9 @@ public class CombatResolver {
     public void igniteSheep(Sheep sheep, int burnDurationMs, EffectManager effectManager) {
         if (sheep == null || !sheep.isNormal()) return;
         sheep.ignite(burnDurationMs);
+        if (soundManager != null) {
+            soundManager.playSfx(SoundType.FIRE);
+        }
 
         if (effectManager != null && sheep.getFireEffect() == null) {
             String firePath = GameConfig.get("game.fire2");
@@ -292,6 +310,9 @@ public class CombatResolver {
     public void healSheep(Sheep sheep, GameState state, EffectManager effectManager, ScoreService scoreService) {
         if (sheep == null || !sheep.isBurning()) return;
         sheep.extinguishAndHeal();
+        if (soundManager != null) {
+            soundManager.playSfx(SoundType.HEAL);
+        }
         if (state != null) {
             state.clearSheepReferences(sheep);
         }
