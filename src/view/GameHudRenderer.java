@@ -54,10 +54,10 @@ public class GameHudRenderer {
     public static final int SPAWN_BTN_GAP      = 14;
 
     // Dimensi kartu overlay Pause dan Game Over di tengah layar
-    public static final int PAUSE_CARD_W    = 390;
-    public static final int PAUSE_CARD_H    = 236;
-    public static final int GAMEOVER_CARD_W = 440;
-    public static final int GAMEOVER_CARD_H = 276;
+    public static final int PAUSE_CARD_W    = 450;
+    public static final int PAUSE_CARD_H    = 340;
+    public static final int GAMEOVER_CARD_W = 480;
+    public static final int GAMEOVER_CARD_H = 350;
 
     // Warna interior panel
     private static final Color PANEL_INNER_BG    = new Color(28, 38, 48, 224);
@@ -574,7 +574,7 @@ public class GameHudRenderer {
      * @param panelH       tinggi panel permainan
      * @param currentScore skor pemain saat permainan dijeda
      */
-    public void drawPauseOverlay(Graphics2D g2d, int panelW, int panelH, int currentScore) {
+    public void drawPauseOverlay(Graphics2D g2d, int panelW, int panelH, int currentScore, int masterVolume) {
         Graphics2D pg = (Graphics2D) g2d.create();
         pg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
@@ -611,14 +611,8 @@ public class GameHudRenderer {
             pg.drawString(title, (panelW - fm.stringWidth(title)) / 2, ribbonY + 32);
         }
 
-        pg.setFont(new Font("Monospaced", Font.PLAIN, 13));
-        pg.setColor(LABEL_CREAM);
-        String sub = "Permainan dijeda (P / ESC)";
-        FontMetrics subFm = pg.getFontMetrics();
-        pg.drawString(sub, (panelW - subFm.stringWidth(sub)) / 2, cy + 66);
-
         int barX = (panelW - 250) / 2;
-        int barY = cy + 80;
+        int barY = cy + 62;
         if (bakedPauseScoreBar != null) {
             pg.drawImage(bakedPauseScoreBar, barX, barY, null);
         }
@@ -627,19 +621,21 @@ public class GameHudRenderer {
         }
         drawNumberCentered(pg, String.valueOf(Math.max(0, currentScore)), barX + 44, barY + 8, 186, 21);
 
+        // Label Volume & BGM untuk kontrol slider & toggle di GamePanel
+        pg.setFont(new Font("Monospaced", Font.BOLD, 14));
+        pg.setColor(LABEL_CREAM);
+        pg.drawString("VOLUME (" + masterVolume + "%)", cx + 36, cy + 150);
+        pg.drawString("BACKSOUND (BGM)", cx + 36, cy + 198);
+
         pg.dispose();
     }
 
     /**
-     * Menggambar layar Game Over beserta pita merah, alasan kekalahan, dan skor akhir.
-     *
-     * @param g2d        objek grafis tujuan
-     * @param panelW     lebar panel permainan
-     * @param panelH     tinggi panel permainan
-     * @param finalScore skor akhir permainan
-     * @param reason     teks alasan kekalahan (fallback jika kosong)
+     * Menggambar layar Game Over beserta pita merah, alasan kekalahan, skor akhir,
+     * serta rincian Fire, Destroyer, dan Achievement.
      */
-    public void drawGameOverOverlay(Graphics2D g2d, int panelW, int panelH, int finalScore, String reason) {
+    public void drawGameOverOverlay(Graphics2D g2d, int panelW, int panelH, int finalScore,
+                                    String reason, int fireCount, int destroyerCount, int achievement) {
         Graphics2D og = (Graphics2D) g2d.create();
         og.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
@@ -677,20 +673,14 @@ public class GameHudRenderer {
             og.drawString(title, (panelW - fm.stringWidth(title)) / 2, ribbonY + 34);
         }
 
-        og.setFont(new Font("Monospaced", Font.PLAIN, 14));
-        og.setColor(LABEL_CREAM);
-        String sub = (reason != null && !reason.isBlank()) ? reason : "Semua domba telah habis!";
-        FontMetrics subFm = og.getFontMetrics();
-        og.drawString(sub, (panelW - subFm.stringWidth(sub)) / 2, cy + 72);
-
         og.setFont(new Font("Monospaced", Font.BOLD, 13));
         og.setColor(LABEL_GOLD);
         String scoreTitle = "SKOR AKHIR";
         FontMetrics stFm = og.getFontMetrics();
-        og.drawString(scoreTitle, (panelW - stFm.stringWidth(scoreTitle)) / 2, cy + 104);
+        og.drawString(scoreTitle, (panelW - stFm.stringWidth(scoreTitle)) / 2, cy + 76);
 
         int barX = (panelW - 290) / 2;
-        int barY = cy + 112;
+        int barY = cy + 86;
         if (bakedGameOverScoreBar != null) {
             og.drawImage(bakedGameOverScoreBar, barX, barY, null);
         }
@@ -698,6 +688,18 @@ public class GameHudRenderer {
             og.drawImage(coinIcon, barX + 18, barY + 10, 24, 24, null);
         }
         drawNumberCentered(og, String.valueOf(Math.max(0, finalScore)), barX + 52, barY + 9, 212, 24);
+
+        // Rincian Fire, Destroyer, dan Achievement
+        og.setFont(new Font("Monospaced", Font.BOLD, 14));
+        og.setColor(LABEL_CREAM);
+        String statsLine = String.format("FIRE: %d   |   DESTROYER: %d", fireCount, destroyerCount);
+        FontMetrics statsFm = og.getFontMetrics();
+        og.drawString(statsLine, (panelW - statsFm.stringWidth(statsLine)) / 2, cy + 182);
+
+        og.setColor(LABEL_GOLD);
+        String achLine = "ACHIEVEMENT: +" + achievement;
+        FontMetrics achFm = og.getFontMetrics();
+        og.drawString(achLine, (panelW - achFm.stringWidth(achLine)) / 2, cy + 208);
 
         og.dispose();
     }
