@@ -62,11 +62,24 @@ public class GamePanel extends JPanel implements GameView {
     private SpriteButton pauseButton;          // Tombol pause di pojok kanan atas
     private SpriteButton resumeButton;         // Tombol lanjut pada overlay Pause
     private SpriteButton pauseRestartButton;   // Tombol restart pada overlay Pause
+    private SpriteButton pauseMenuButton;      // Tombol kembali ke menu pada overlay Pause
+    private SpriteSlider pauseVolumeSlider;    // Slider volume pada overlay Pause
+    private SpriteButton pauseBgmToggleBtn;    // Tombol toggle BGM ON/OFF pada overlay Pause
     private SpriteButton restartButton;        // Tombol restart pada layar Game Over
+    private SpriteButton gameOverMenuButton;   // Tombol kembali ke menu pada layar Game Over
     private SpawnAvatarButton warriorSpawnBtn; // Tombol manual spawn Warrior
     private SpawnAvatarButton monkSpawnBtn;    // Tombol manual spawn Monk
     private Timer hudAnimTimer;                // Timer repaint halus efek getar/kilau tombol
     private BufferedImage playIcon;            // Ikon play untuk tombol Resume/Restart
+    private BufferedImage smallRedSqReg;
+    private BufferedImage smallRedSqPres;
+    private BufferedImage smallBlueSqReg;
+    private BufferedImage smallBlueSqPres;
+
+    // Penghitung FPS opsional untuk HUD
+    private long fpsLastSampleNs = System.nanoTime();
+    private int fpsFrameCount = 0;
+    private int currentFps = 0;
 
     // State drag-and-drop penempatan unit dari tombol spawn ke tile map
     private static final int DRAG_THRESHOLD_PX = 6; // Jarak minimum seret mouse sebelum mode drag aktif
@@ -119,6 +132,14 @@ public class GamePanel extends JPanel implements GameView {
         BufferedImage bluePres       = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/BigBlueButton_Pressed.png");
         BufferedImage redReg         = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/BigRedButton_Regular.png");
         BufferedImage redPres        = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/BigRedButton_Pressed.png");
+        smallBlueSqReg               = blueReg;
+        smallBlueSqPres              = bluePres;
+        smallRedSqReg                = redReg;
+        smallRedSqPres               = redPres;
+        BufferedImage barBase        = UiSpriteRenderer.loadImage(UI_BASE + "Bars/BigBar_Base.png");
+        BufferedImage barFill        = UiSpriteRenderer.loadImage(UI_BASE + "Bars/BigBar_Fill.png");
+        BufferedImage knobImg        = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/TinyRoundBlueButton.png");
+        BufferedImage menuIcon       = UiSpriteRenderer.loadImage(UI_BASE + "Icons/Icon_09.png");
         playIcon                     = UiSpriteRenderer.loadImage(UI_BASE + "Icons/Icon_07.png");
 
         BufferedImage warriorAvatar  = UiSpriteRenderer.loadImage(
@@ -134,7 +155,7 @@ public class GamePanel extends JPanel implements GameView {
             GameHudRenderer.PAUSE_BTN_SIZE, GameHudRenderer.PAUSE_BTN_SIZE
         );
         pauseButton.setPauseSymbol(true);
-        pauseButton.setToolTipText("Pause / Lanjut (P atau ESC)");
+        pauseButton.setToolTipText("Pause / Lanjut (SPACE)");
         pauseButton.setFocusable(false);
         pauseButton.addActionListener(e -> {
             if (presenter != null) {
@@ -158,8 +179,8 @@ public class GamePanel extends JPanel implements GameView {
         add(resumeButton);
 
         // Tombol Restart di layar Pause
-        pauseRestartButton = new SpriteButton("RESTART", null, redReg, redPres, false, 152, 48);
-        pauseRestartButton.setFont(new Font("Monospaced", Font.BOLD, 16));
+        pauseRestartButton = new SpriteButton("RESTART", null, blueReg, bluePres, false, 124, 46);
+        pauseRestartButton.setFont(new Font("Monospaced", Font.BOLD, 14));
         pauseRestartButton.setFocusable(false);
         pauseRestartButton.setVisible(false);
         pauseRestartButton.addActionListener(e -> {
@@ -170,8 +191,44 @@ public class GamePanel extends JPanel implements GameView {
         });
         add(pauseRestartButton);
 
+        // Tombol Menu di layar Pause
+        pauseMenuButton = new SpriteButton("MENU", menuIcon, redReg, redPres, false, 124, 46);
+        pauseMenuButton.setFont(new Font("Monospaced", Font.BOLD, 14));
+        pauseMenuButton.setFocusable(false);
+        pauseMenuButton.setVisible(false);
+        pauseMenuButton.addActionListener(e -> {
+            if (presenter != null) {
+                presenter.onBackToMenuClicked();
+            }
+        });
+        add(pauseMenuButton);
+
+        // Slider Volume di layar Pause
+        pauseVolumeSlider = new SpriteSlider(barBase, barFill, knobImg, 210, 30);
+        pauseVolumeSlider.setVisible(false);
+        pauseVolumeSlider.setOnValueChanged(val -> {
+            if (presenter != null) {
+                presenter.onMasterVolumeChanged(val);
+            }
+        });
+        add(pauseVolumeSlider);
+
+        // Toggle BGM ON/OFF di layar Pause
+        pauseBgmToggleBtn = new SpriteButton("ON", null, blueReg, bluePres, false, 92, 38);
+        pauseBgmToggleBtn.setFont(new Font("Monospaced", Font.BOLD, 13));
+        pauseBgmToggleBtn.setFocusable(false);
+        pauseBgmToggleBtn.setVisible(false);
+        pauseBgmToggleBtn.addActionListener(e -> {
+            if (presenter != null) {
+                presenter.onToggleBgmClicked();
+                requestFocusInWindow();
+            }
+        });
+        add(pauseBgmToggleBtn);
+
         // Tombol Restart di layar Game Over
-        restartButton = new SpriteButton("RESTART", playIcon, blueReg, bluePres, false, 184, 56);
+        restartButton = new SpriteButton("RESTART", playIcon, blueReg, bluePres, false, 176, 54);
+        restartButton.setFont(new Font("Monospaced", Font.BOLD, 16));
         restartButton.setFocusable(false);
         restartButton.setVisible(false);
         restartButton.addActionListener(e -> {
@@ -181,6 +238,18 @@ public class GamePanel extends JPanel implements GameView {
             }
         });
         add(restartButton);
+
+        // Tombol Menu di layar Game Over
+        gameOverMenuButton = new SpriteButton("MENU", menuIcon, redReg, redPres, false, 176, 54);
+        gameOverMenuButton.setFont(new Font("Monospaced", Font.BOLD, 16));
+        gameOverMenuButton.setFocusable(false);
+        gameOverMenuButton.setVisible(false);
+        gameOverMenuButton.addActionListener(e -> {
+            if (presenter != null) {
+                presenter.onBackToMenuClicked();
+            }
+        });
+        add(gameOverMenuButton);
 
         // Dua tombol spawn manual (Warrior & Monk) di dock tengah bawah (klik atau drag & drop ke map)
         warriorSpawnBtn = new SpawnAvatarButton(
@@ -229,8 +298,13 @@ public class GamePanel extends JPanel implements GameView {
                     if (presenter != null) {
                         presenter.onViewShown();
                     }
-                } else if (hudAnimTimer != null && hudAnimTimer.isRunning()) {
-                    hudAnimTimer.stop();
+                } else {
+                    if (hudAnimTimer != null && hudAnimTimer.isRunning()) {
+                        hudAnimTimer.stop();
+                    }
+                    if (presenter != null) {
+                        presenter.onViewHidden();
+                    }
                 }
             }
         });
@@ -305,7 +379,7 @@ public class GamePanel extends JPanel implements GameView {
         });
 
         // Key Bindings level window (Pause + Hotkey Spawn)
-        bindKey("PAUSE_P", KeyEvent.VK_P);
+        bindKey("PAUSE_SPACE", KeyEvent.VK_SPACE);
         bindKey("PAUSE_ESC", KeyEvent.VK_ESCAPE);
 
         bindSpawnKey("SPAWN_WARRIOR_1", KeyEvent.VK_1, UnitRole.WARRIOR);
@@ -575,7 +649,24 @@ public class GamePanel extends JPanel implements GameView {
             } else if (paused) {
                 drawPauseOverlay(g2d);
             }
+
+            if (presenter.isShowFps()) {
+                drawFpsCounter(g2d);
+            }
         }
+    }
+
+    private void drawFpsCounter(Graphics2D g2d) {
+        fpsFrameCount++;
+        long now = System.nanoTime();
+        if (now - fpsLastSampleNs >= 1_000_000_000L) {
+            currentFps = fpsFrameCount;
+            fpsFrameCount = 0;
+            fpsLastSampleNs = now;
+        }
+        g2d.setFont(new Font("Monospaced", Font.BOLD, 13));
+        g2d.setColor(new java.awt.Color(242, 201, 76));
+        g2d.drawString("FPS: " + currentFps, 14, 22);
     }
 
     /**
@@ -621,7 +712,7 @@ public class GamePanel extends JPanel implements GameView {
      */
     private void drawPauseOverlay(Graphics2D g2d) {
         if (hudRenderer == null || presenter == null) return;
-        hudRenderer.drawPauseOverlay(g2d, getWidth(), getHeight(), presenter.getScore());
+        hudRenderer.drawPauseOverlay(g2d, getWidth(), getHeight(), presenter.getScore(), presenter.getMasterVolume());
     }
 
     /**
@@ -634,7 +725,10 @@ public class GamePanel extends JPanel implements GameView {
         hudRenderer.drawGameOverOverlay(
             g2d, getWidth(), getHeight(),
             presenter.getScore(),
-            presenter.getGameOverReason()
+            presenter.getGameOverReason(),
+            presenter.getFireCount(),
+            presenter.getDestroyerCount(),
+            presenter.getSessionAchievement()
         );
     }
 
@@ -669,23 +763,62 @@ public class GamePanel extends JPanel implements GameView {
             syncButtonBoundsAndVisibility(monkSpawnBtn, hudRenderer.getMonkButtonX(panelW), spawnY, btnSz, btnSz, showDock);
         }
 
-        // Tombol Resume & Restart pada overlay Pause
+        // Kontrol & Tombol pada overlay Pause
+        int pauseCx = (panelW - GameHudRenderer.PAUSE_CARD_W) / 2;
         int pauseCy = (panelH - GameHudRenderer.PAUSE_CARD_H) / 2 - 6;
-        int pauseBtnY = Math.max(0, pauseCy + 144);
-        int gap = 16;
-        int pauseBtnW = 152;
-        int pauseBtnH = 48;
-        int startX = (panelW - (pauseBtnW * 2 + gap)) / 2;
-        syncButtonBoundsAndVisibility(resumeButton, Math.max(0, startX), pauseBtnY, pauseBtnW, pauseBtnH, paused && !gameOver);
-        syncButtonBoundsAndVisibility(pauseRestartButton, Math.max(0, startX + pauseBtnW + gap), pauseBtnY, pauseBtnW, pauseBtnH, paused && !gameOver);
+        boolean showPauseControls = paused && !gameOver;
 
-        // Tombol Restart pada overlay Game Over
-        int goBtnW = 184;
-        int goBtnH = 56;
-        int goBx = Math.max(0, (panelW - goBtnW) / 2);
+        if (pauseVolumeSlider != null) {
+            if (presenter != null && showPauseControls) {
+                pauseVolumeSlider.setValue(presenter.getMasterVolume());
+            }
+            int sliderX = Math.max(0, pauseCx + GameHudRenderer.PAUSE_CARD_W - 242);
+            int sliderY = Math.max(0, pauseCy + 130);
+            syncComponentBoundsAndVisibility(pauseVolumeSlider, sliderX, sliderY, 210, 30, showPauseControls);
+        }
+
+        if (pauseBgmToggleBtn != null) {
+            if (presenter != null && showPauseControls) {
+                boolean bgmOn = presenter.isBgmEnabled();
+                pauseBgmToggleBtn.setText(bgmOn ? "ON" : "OFF");
+                pauseBgmToggleBtn.setBackgroundSprites(
+                    bgmOn ? smallBlueSqReg : smallRedSqReg,
+                    bgmOn ? smallBlueSqPres : smallRedSqPres
+                );
+            }
+            int bgmX = Math.max(0, pauseCx + GameHudRenderer.PAUSE_CARD_W - 126);
+            int bgmY = Math.max(0, pauseCy + 174);
+            syncButtonBoundsAndVisibility(pauseBgmToggleBtn, bgmX, bgmY, 92, 38, showPauseControls);
+        }
+
+        int pauseBtnY = Math.max(0, pauseCy + 242);
+        int gap = 10;
+        int pauseBtnW = 124;
+        int pauseBtnH = 46;
+        int startX = (panelW - (pauseBtnW * 3 + gap * 2)) / 2;
+        syncButtonBoundsAndVisibility(resumeButton, Math.max(0, startX), pauseBtnY, pauseBtnW, pauseBtnH, showPauseControls);
+        syncButtonBoundsAndVisibility(pauseRestartButton, Math.max(0, startX + pauseBtnW + gap), pauseBtnY, pauseBtnW, pauseBtnH, showPauseControls);
+        syncButtonBoundsAndVisibility(pauseMenuButton, Math.max(0, startX + (pauseBtnW + gap) * 2), pauseBtnY, pauseBtnW, pauseBtnH, showPauseControls);
+
+        // Tombol Restart & Menu pada overlay Game Over
+        int goBtnW = 176;
+        int goBtnH = 54;
+        int goGap = 18;
+        int goStartX = Math.max(0, (panelW - (goBtnW * 2 + goGap)) / 2);
         int goCy = (panelH - GameHudRenderer.GAMEOVER_CARD_H) / 2 - 6;
-        int goBy = Math.max(0, goCy + 178);
-        syncButtonBoundsAndVisibility(restartButton, goBx, goBy, goBtnW, goBtnH, gameOver);
+        int goBy = Math.max(0, goCy + 242);
+        syncButtonBoundsAndVisibility(restartButton, goStartX, goBy, goBtnW, goBtnH, gameOver);
+        syncButtonBoundsAndVisibility(gameOverMenuButton, goStartX + goBtnW + goGap, goBy, goBtnW, goBtnH, gameOver);
+    }
+
+    private void syncComponentBoundsAndVisibility(java.awt.Component comp, int x, int y, int w, int h, boolean visible) {
+        if (comp == null) return;
+        if (comp.getX() != x || comp.getY() != y || comp.getWidth() != w || comp.getHeight() != h) {
+            SwingUtilities.invokeLater(() -> comp.setBounds(x, y, w, h));
+        }
+        if (comp.isVisible() != visible) {
+            SwingUtilities.invokeLater(() -> comp.setVisible(visible));
+        }
     }
 
     /**
