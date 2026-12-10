@@ -29,6 +29,17 @@ import java.util.Set;
  * state machine ({@code IDLE -> MOVE_TO_TARGET -> ATTACK/HEAL}).
  */
 public class EnemyAI {
+    /** Pengelola pemutaran audio game (opsional). */
+    private SoundManager soundManager;
+
+    /**
+     * Menghubungkan pengelola audio untuk memicu sound effect saat unit mengayunkan serangan.
+     *
+     * @param soundManager instance {@link SoundManager}
+     */
+    public void setSoundManager(SoundManager soundManager) {
+        this.soundManager = soundManager;
+    }
 
     /**
      * Mengevaluasi target dan menjalankan state machine seluruh unit hidup setiap tick.
@@ -48,7 +59,7 @@ public class EnemyAI {
 
         int tw = (map.getTileWidth() > 0) ? map.getTileWidth() : 32;
         int th = (map.getTileHeight() > 0) ? map.getTileHeight() : 32;
-        int moveSpeed = GameConfig.getInt("rts.unit.moveSpeedPx", 6);
+        int baseMoveSpeed = Math.max(1, GameConfig.getInt("rts.unit.moveSpeedPx", 6) / 2);
         int attackCooldown = GameConfig.getInt("rts.unit.attackCooldownMs", 1000);
         int healCooldown = GameConfig.getInt("rts.unit.healCooldownMs", 1200);
         int archerRange = GameConfig.getInt("rts.unit.archerRangeTiles", 3);
@@ -76,7 +87,10 @@ public class EnemyAI {
             // Jalankan perilaku sesuai state unit saat ini
             UnitState unitState = unit.getUnitState();
             if (unitState == UnitState.MOVE_TO_TARGET) {
-                handleMoveState(unit, allUnits, pathfinder, tw, th, moveSpeed,
+                int unitSpeed = (unit.getRole() == UnitRole.WARRIOR && unit.getFaction() == Faction.PLAYER)
+                    ? baseMoveSpeed + 1
+                    : baseMoveSpeed;
+                handleMoveState(unit, allUnits, pathfinder, tw, th, unitSpeed,
                     archerRange, warriorRange, monkRange, meleeReachPx);
             } else if (unitState == UnitState.ATTACK || unitState == UnitState.HEAL) {
                 handleActionState(unit, state, map, combatResolver, effectManager, scoreService,
@@ -427,6 +441,17 @@ public class EnemyAI {
      */
     private void startUnitAction(Unit unit) {
         unit.performPrimaryAction();
+        if (soundManager != null && unit.getRole() == UnitRole.WARRIOR) {
+            if (unit.getFaction() == Faction.PLAYER) {
+                if ("ATTACK1".equals(unit.getActionName())) {
+                    soundManager.playSfx(SoundType.SWORD_SLICE_1);
+                } else if ("ATTACK2".equals(unit.getActionName())) {
+                    soundManager.playSfx(SoundType.SWORD_SLICE_2);
+                }
+            } else if (unit.getFaction() == Faction.ENEMY) {
+                soundManager.playSfx(SoundType.FIRE_SLICE);
+            }
+        }
         unit.setActionTicks(0);
         unit.setHitAppliedThisAction(false);
         unit.setUnitState(unit.getRole() == UnitRole.MONK ? UnitState.HEAL : UnitState.ATTACK);
