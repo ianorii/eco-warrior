@@ -11,6 +11,7 @@ package presenter;
 
 import java.util.List;  // Interface untuk menampung hasil read() berupa kumpulan data
 
+import model.PlayerSession;
 import model.Tachievement;      // Model data achievement pemain
 
 /**
@@ -21,6 +22,7 @@ public class MenuPresenter implements MenuContract.Presenter {
     private PageNavigator frame;        // Navigator untuk perpindahan antar halaman
     private MenuContract.View view;     // Kontrak view menu yang ditangani
     private AchievementRepository repo; // Kontrak akses data achievement
+    private PlayerSession session;      // Penyimpan username pemain aktif
 
     /**
      * Constructor : menghubungkan presenter dengan view dan sumber data melalui kontrak interface.
@@ -30,9 +32,17 @@ public class MenuPresenter implements MenuContract.Presenter {
      * @param repo  kontrak repositori untuk membaca/menyimpan data achievement
      */
     public MenuPresenter(PageNavigator frame, MenuContract.View view, AchievementRepository repo) {
+        this(frame, view, repo, null);
+    }
+
+    /**
+     * Constructor dengan {@link PlayerSession} untuk meneruskan username aktif ke sesi game.
+     */
+    public MenuPresenter(PageNavigator frame, MenuContract.View view, AchievementRepository repo, PlayerSession session) {
         this.frame = frame;
         this.view = view;
         this.repo = repo;
+        this.session = session;
 
         if (view != null) {
             view.setPresenter(this);
@@ -46,6 +56,11 @@ public class MenuPresenter implements MenuContract.Presenter {
     public void loadTable() {
         Object[] cols = {"username", "destroyer", "fire", "achievement"};
         view.setTable(cols, repo.read());
+    }
+
+    @Override
+    public void onViewShown() {
+        loadTable();
     }
 
     /**
@@ -75,6 +90,10 @@ public class MenuPresenter implements MenuContract.Presenter {
         if (isNewPlayer) {
             repo.insert(new Tachievement(username, 0, 0, 0));
             loadTable();
+        }
+
+        if (session != null) {
+            session.setActiveUsername(username);
         }
 
         frame.showPage("GAME");
