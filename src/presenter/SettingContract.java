@@ -25,12 +25,31 @@ public interface SettingContract {
          * @param presenter presenter halaman pengaturan
          */
         void setPresenter(Presenter presenter);
+
+        /**
+         * Memperbarui seluruh kontrol pengaturan di UI sesuai nilai terbaru.
+         */
+        void renderSettings(int masterVol, int bgmVol, int sfxVol,
+                            boolean bgmOn, boolean sfxOn, boolean showFps);
+
+        /**
+         * Menampilkan pesan status singkat di halaman pengaturan.
+         */
+        void showStatusMessage(String message);
     }
 
     /**
      * Kontrak Presenter halaman pengaturan yang menangani logika pengaturan.
      */
     interface Presenter {
-        // Kontrak aksi presenter halaman pengaturan (siap diperluas sesuai kebutuhan)
+        void onViewShown();
+        void onMasterVolumeChanged(int value);
+        void onBgmVolumeChanged(int value);
+        void onSfxVolumeChanged(int value);
+        void onToggleBgm();
+        void onToggleSfx();
+        void onToggleShowFps();
+        void onResetScoresClicked();
+        void onBackClicked();
     }
 }
