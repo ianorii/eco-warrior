@@ -11,8 +11,10 @@ package presenter;
 
 import model.Faction;
 import model.GameConfig;
+import model.GameSettings;
 import model.GameState;
 import model.GameStatus;
+import model.PlayerSession;
 import model.Sheep;
 import model.SpawnButtonState;
 import model.TiledMap;
@@ -35,7 +37,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class GamePresenter implements GameContract.Presenter {
     /** Frekuensi pembaruan logika & animasi permainan (frame per detik). */
-    private static final int ANIM_FPS = 10;
+    private static final int ANIM_FPS = 20;
     /** Periode antar-tick game loop dalam milidetik. */
     private static final long ANIM_PERIOD_MS = 1000 / ANIM_FPS;
 
@@ -68,9 +70,21 @@ public class GamePresenter implements GameContract.Presenter {
     private final InputResolver inputResolver = new InputResolver();
     /** Generator acak untuk pergerakan wander domba Normal. */
     private final Random wanderRandom = new Random();
+    /** Layanan pemutar BGM dan sound effect non-blocking. */
+    private final SoundManager soundManager = new SoundManager();
+    /** Navigator perpindahan halaman untuk kembali ke Menu utama. */
+    private final PageNavigator navigator;
+    /** Repositori penyimpanan skor ke database. */
+    private final AchievementRepository achievementRepo;
+    /** Sesi pemain aktif (username). */
+    private final PlayerSession playerSession;
+    /** Pengaturan global game (satu sumber kebenaran dengan Settings). */
+    private final GameSettings gameSettings;
 
     /** Penanda apakah halaman permainan sudah tampil dan sesi simulasi aktif. */
     private boolean sessionStarted = false;
+    /** Penanda agar skor sesi hanya disimpan sekali saat Game Over. */
+    private boolean scoreSavedThisSession = false;
     /** Executor tunggal untuk menjalankan game loop terjadwal. */
     private ScheduledExecutorService animScheduler;
     /** Handle task terjadwal game loop agar dapat dihentikan/dimulai ulang. */
@@ -83,9 +97,26 @@ public class GamePresenter implements GameContract.Presenter {
      * @param model peta tile arena permainan
      */
     public GamePresenter(GameContract.View view, TiledMap model) {
+        this(view, model, null, null, null, new GameSettings());
+    }
+
+    /**
+     * Constructor lengkap dengan navigator, repositori skor, sesi pemain, dan pengaturan global.
+     */
+    public GamePresenter(GameContract.View view, TiledMap model, PageNavigator navigator,
+                         AchievementRepository achievementRepo, PlayerSession playerSession,
+                         GameSettings gameSettings) {
         this.view = view;
         this.model = model;
+        this.navigator = navigator;
+        this.achievementRepo = achievementRepo;
+        this.playerSession = playerSession;
+        this.gameSettings = (gameSettings != null) ? gameSettings : new GameSettings();
         this.pathfindingService = new PathfindingService(model);
+        this.combatResolver.setSoundManager(this.soundManager);
+        this.enemyAI.setSoundManager(this.soundManager);
+        this.soundManager.applySettings(this.gameSettings);
+        this.gameSettings.addChangeListener(() -> this.soundManager.applySettings(this.gameSettings));
         this.spawner.spawnInitialEntities(this.gameState, model);
 
         if (view != null) {
@@ -156,14 +187,32 @@ public class GamePresenter implements GameContract.Presenter {
         if (gameState.countActiveSheep() == 0) {
             gameState.setGameOverReason("Semua domba telah habis!");
             gameState.setStatus(GameStatus.GAME_OVER);
+            onGameOverEntered();
             return true;
         }
         if (gameState.countUnitsByFaction(Faction.PLAYER) == 0) {
             gameState.setGameOverReason("Semua karakter player telah habis!");
             gameState.setStatus(GameStatus.GAME_OVER);
+            onGameOverEntered();
             return true;
         }
         return false;
+    }
+
+    private void onGameOverEntered() {
+        soundManager.stopBgm();
+        if (!scoreSavedThisSession && achievementRepo != null && playerSession != null) {
+            scoreSavedThisSession = true;
+            final String user = playerSession.getActiveUsername();
+            final int fire = gameState.getHealsCount();
+            final int destroyer = gameState.getKillsCount();
+            Thread dbThread = new Thread(
+                () -> scoreService.saveSessionAchievement(achievementRepo, user, fire, destroyer),
+                "save-score-db"
+            );
+            dbThread.setDaemon(true);
+            dbThread.start();
+        }
     }
 
     /**
@@ -178,8 +227,8 @@ public class GamePresenter implements GameContract.Presenter {
         int tw = (model.getTileWidth() > 0) ? model.getTileWidth() : 32;
         int th = (model.getTileHeight() > 0) ? model.getTileHeight() : 32;
         int wanderIntervalMs = GameConfig.getInt("rts.sheep.wanderIntervalMs", 800);
-        int moveSpeedPx = GameConfig.getInt("rts.sheep.moveSpeedPx", 3);
-        int burningSpeedPx = GameConfig.getInt("rts.sheep.burningSpeedPx", 4);
+        int moveSpeedPx = Math.max(1, GameConfig.getInt("rts.sheep.moveSpeedPx", 3) / 2);
+        int burningSpeedPx = Math.max(2, GameConfig.getInt("rts.sheep.burningSpeedPx", 4) / 2);
 
         for (Sheep sheep : gameState.getSheepList()) {
             if (sheep == null || sheep.isGone()) continue;
@@ -419,7 +468,7 @@ public class GamePresenter implements GameContract.Presenter {
      */
     @Override
     public void handleKeyPressed(int keyCode) {
-        if (keyCode == KeyEvent.VK_ESCAPE || keyCode == KeyEvent.VK_P) {
+        if (keyCode == KeyEvent.VK_SPACE || keyCode == KeyEvent.VK_ESCAPE) {
             togglePause();
             return;
         }
@@ -456,10 +505,21 @@ public class GamePresenter implements GameContract.Presenter {
     public void onViewShown() {
         if (!sessionStarted) {
             sessionStarted = true;
+            soundManager.startBgm();
             if (view != null) {
                 view.refresh();
             }
+        } else if (gameState.isRunning()) {
+            soundManager.startBgm();
         }
+    }
+
+    /**
+     * Menghentikan BGM saat halaman game disembunyikan dari layar.
+     */
+    @Override
+    public void onViewHidden() {
+        soundManager.stopBgm();
     }
 
     /**
@@ -471,6 +531,8 @@ public class GamePresenter implements GameContract.Presenter {
         gameState.reset();
         spawner.spawnInitialEntities(gameState, model);
         sessionStarted = true;
+        scoreSavedThisSession = false;
+        soundManager.restartBgm();
         if (view != null) {
             view.refresh();
         }
@@ -565,6 +627,11 @@ public class GamePresenter implements GameContract.Presenter {
     public void togglePause() {
         if (isGameOver()) return;
         gameState.setStatus(gameState.isPaused() ? GameStatus.RUNNING : GameStatus.PAUSED);
+        if (gameState.isPaused()) {
+            soundManager.pauseBgm();
+        } else {
+            soundManager.resumeBgm();
+        }
         if (view != null) {
             view.refresh();
         }
@@ -577,6 +644,7 @@ public class GamePresenter implements GameContract.Presenter {
     public void resumeGame() {
         if (gameState.isPaused()) {
             gameState.setStatus(GameStatus.RUNNING);
+            soundManager.resumeBgm();
             if (view != null) {
                 view.refresh();
             }
@@ -668,6 +736,64 @@ public class GamePresenter implements GameContract.Presenter {
     /** {@inheritDoc} */
     @Override
     public String getGameOverReason() { return gameState.getGameOverReason(); }
+
+    /** {@inheritDoc} */
+    @Override
+    public void onBackToMenuClicked() {
+        soundManager.stopBgm();
+        effectManager.clear();
+        gameState.reset();
+        spawner.spawnInitialEntities(gameState, model);
+        sessionStarted = false;
+        scoreSavedThisSession = false;
+        if (navigator != null) {
+            navigator.showPage("MENU");
+        }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void onMasterVolumeChanged(int volume) {
+        gameSettings.setMasterVolume(volume);
+        if (view != null) {
+            view.refresh();
+        }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void onToggleBgmClicked() {
+        gameSettings.setBgmEnabled(!gameSettings.isBgmEnabled());
+        if (view != null) {
+            view.refresh();
+        }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public int getMasterVolume() { return gameSettings.getMasterVolume(); }
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean isBgmEnabled() { return gameSettings.isBgmEnabled(); }
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean isShowFps() { return gameSettings.isShowFps(); }
+
+    /** {@inheritDoc} */
+    @Override
+    public int getFireCount() { return gameState.getHealsCount(); }
+
+    /** {@inheritDoc} */
+    @Override
+    public int getDestroyerCount() { return gameState.getKillsCount(); }
+
+    /** {@inheritDoc} */
+    @Override
+    public int getSessionAchievement() {
+        return scoreService.calculateAchievement(gameState.getHealsCount(), gameState.getKillsCount());
+    }
 
     /**
      * Mengambil objek {@link GameState} internal (berguna untuk integrasi dan pengujian).
