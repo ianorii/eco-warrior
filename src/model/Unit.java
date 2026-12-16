@@ -32,8 +32,12 @@ public class Unit extends Character {
     private Unit targetUnit;
     private Sheep targetSheep;
 
+    // Durasi perlambatan gerak setelah terkena hit (ms)
+    private static final int HIT_SLOW_DURATION_MS = 2000;
+
     // Timer aksi tempur/heal dan penanda variasi animasi serangan
     private int cooldownTimerMs = 0;              // Sisa jeda antar serangan/penyembuhan (ms)
+    private int hitSlowTimerMs = 0;               // Sisa durasi perlambatan gerak saat terkena hit (ms)
     private int actionTicks = 0;                  // Penghitung tick sejak aksi dimulai untuk sinkronisasi hit
     private boolean hitAppliedThisAction = false; // Penanda apakah dampak serangan sudah diterapkan pada siklus aksi ini
     private int attackComboVariant = 1;           // Variasi kombo serangan Warrior: 1 = ATTACK1, 2 = ATTACK2
@@ -170,7 +174,8 @@ public class Unit extends Character {
     }
 
     /**
-     * Mengurangi HP unit sebesar damage yang diterima; menandai DEAD jika HP habis.
+     * Mengurangi HP unit sebesar damage yang diterima; menandai DEAD jika HP habis,
+     * atau memperlambat kecepatan gerak selama 2 detik jika unit masih hidup.
      *
      * @param damage besar damage yang masuk (diabaikan jika <= 0 atau unit sudah mati)
      */
@@ -179,6 +184,8 @@ public class Unit extends Character {
         hp = Math.max(0, hp - damage);
         if (hp == 0) {
             markDead();
+        } else {
+            hitSlowTimerMs = HIT_SLOW_DURATION_MS;
         }
     }
 
@@ -187,9 +194,18 @@ public class Unit extends Character {
      */
     public void markDead() {
         unitState = UnitState.DEAD;
+        hitSlowTimerMs = 0;
         targetUnit = null;
         targetSheep = null;
         clearNavigation();
+    }
+
+    @Override
+    public void update(int deltaMs) {
+        super.update(deltaMs);
+        if (hitSlowTimerMs > 0 && deltaMs > 0) {
+            hitSlowTimerMs = Math.max(0, hitSlowTimerMs - deltaMs);
+        }
     }
 
     /**
@@ -266,6 +282,9 @@ public class Unit extends Character {
     public int getCooldownTimerMs() { return cooldownTimerMs; }
     // Setter sisa cooldown aksi (minimum 0 ms)
     public void setCooldownTimerMs(int cooldownTimerMs) { this.cooldownTimerMs = Math.max(0, cooldownTimerMs); }
+
+    // Mengecek apakah unit sedang dalam durasi perlambatan gerak akibat terkena hit
+    public boolean isHitSlowed() { return hitSlowTimerMs > 0; }
 
     // Getter jumlah tick sejak animasi aksi aktif dimulai
     public int getActionTicks() { return actionTicks; }

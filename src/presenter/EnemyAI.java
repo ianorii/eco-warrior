@@ -90,6 +90,9 @@ public class EnemyAI {
                 int unitSpeed = (unit.getRole() == UnitRole.WARRIOR && unit.getFaction() == Faction.PLAYER)
                     ? baseMoveSpeed + 1
                     : baseMoveSpeed;
+                if (unit.isHitSlowed()) {
+                    unitSpeed = Math.max(1, unitSpeed / 2);
+                }
                 handleMoveState(unit, allUnits, pathfinder, tw, th, unitSpeed,
                     archerRange, warriorRange, monkRange, meleeReachPx);
             } else if (unitState == UnitState.ATTACK || unitState == UnitState.HEAL) {
