@@ -100,15 +100,6 @@ public class PathfindingService {
     }
 
     /**
-     * Memperbarui referensi peta tile yang digunakan pathfinder.
-     *
-     * @param map peta tile baru
-     */
-    public void setMap(TiledMap map) {
-        this.map = map;
-    }
-
-    /**
      * Jarak Chebyshev dalam satuan tile antara dua koordinat.
      */
     public int chebyshevDistance(int c1, int r1, int c2, int r2) {
@@ -210,13 +201,6 @@ public class PathfindingService {
             return false;
         }
         return !isTileOccupiedByOther(col, row, self, units);
-    }
-
-    /**
-     * Mencari jalur A* tepat menuju tile (goalCol, goalRow).
-     */
-    public List<int[]> findPath(Unit mover, int startCol, int startRow, int goalCol, int goalRow, List<Unit> units) {
-        return searchPath(mover, startCol, startRow, goalCol, goalRow, 0, false, false, units);
     }
 
     /**

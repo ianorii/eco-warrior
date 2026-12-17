@@ -177,48 +177,4 @@ public class TachievementDAO implements AchievementRepository {
 
         return true;
     }
-
-    /**
-     * Menghapus data achievement berdasarkan username.
-     *
-     * @param username nama pemain yang datanya akan dihapus
-     * @return true jika berhasil, false jika gagal
-     */
-    public boolean delete(String username) {
-        if (database == null || database.getConnection() == null) return false;
-        // Query delete
-        String query = "DELETE FROM tachievement WHERE username = ?";
-
-        try (PreparedStatement stmt = database.getConnection().prepareStatement(query)) {
-            // Menentukan baris yang akan dihapus
-            stmt.setString(1, username);
-
-            // Eksekusi query
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            // Proses delete gagal
-            System.err.println("Failed delete : " + e.getMessage());
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Menghapus seluruh data achievement dari tabel.
-     *
-     * @return true jika berhasil, false jika gagal
-     */
-    @Override
-    public boolean deleteAll() {
-        if (database == null || database.getConnection() == null) return false;
-        String query = "DELETE FROM tachievement";
-        try (PreparedStatement stmt = database.getConnection().prepareStatement(query)) {
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            System.err.println("Failed deleteAll : " + e.getMessage());
-            return false;
-        }
-        return true;
-    }
 }

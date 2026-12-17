@@ -34,15 +34,6 @@ public class EffectManager {
     }
 
     /**
-     * Menghapus efek visual tertentu secara manual.
-     *
-     * @param effect objek efek visual yang akan dihapus
-     */
-    public void removeEffect(VisualEffect effect) {
-        effects.remove(effect);
-    }
-
-    /**
      * Menghapus seluruh efek visual aktif (misalnya saat restart permainan).
      */
     public void clear() {

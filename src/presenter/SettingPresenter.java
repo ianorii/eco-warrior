@@ -21,25 +21,17 @@ public class SettingPresenter implements SettingPresenterContract {
     private final SettingViewContract view;
     private final PageNavigator navigator;
     private final GameSettings settings;
-    private final AchievementRepository achievementRepo;
     private final SoundManager soundManager;
 
     public SettingPresenter(SettingViewContract view) {
-        this(view, null, new GameSettings(), null, null);
+        this(view, null, new GameSettings(), null);
     }
 
     public SettingPresenter(SettingViewContract view, PageNavigator navigator,
-                            GameSettings settings, AchievementRepository achievementRepo) {
-        this(view, navigator, settings, achievementRepo, null);
-    }
-
-    public SettingPresenter(SettingViewContract view, PageNavigator navigator,
-                            GameSettings settings, AchievementRepository achievementRepo,
-                            SoundManager soundManager) {
+                            GameSettings settings, SoundManager soundManager) {
         this.view = view;
         this.navigator = navigator;
         this.settings = (settings != null) ? settings : new GameSettings();
-        this.achievementRepo = achievementRepo;
         this.soundManager = (soundManager != null) ? soundManager : new SoundManager();
 
         if (view != null) {
@@ -53,9 +45,6 @@ public class SettingPresenter implements SettingPresenterContract {
         syncView();
         soundManager.applySettings(settings);
         soundManager.startBgm();
-        if (view != null) {
-            view.showStatusMessage("");
-        }
     }
 
     @Override
@@ -97,20 +86,6 @@ public class SettingPresenter implements SettingPresenterContract {
     public void onToggleShowFps() {
         settings.setShowFps(!settings.isShowFps());
         syncView();
-    }
-
-    @Override
-    public void onResetScoresClicked() {
-        if (achievementRepo == null) {
-            if (view != null) {
-                view.showStatusMessage("Database tidak terhubung.");
-            }
-            return;
-        }
-        boolean ok = achievementRepo.deleteAll();
-        if (view != null) {
-            view.showStatusMessage(ok ? "Data skor berhasil direset." : "Gagal mereset data skor.");
-        }
     }
 
     @Override

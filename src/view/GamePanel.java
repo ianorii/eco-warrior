@@ -137,7 +137,6 @@ public class GamePanel extends JPanel implements GameView {
         smallRedSqReg                = redReg;
         smallRedSqPres               = redPres;
         BufferedImage barBase        = UiSpriteRenderer.loadImage(UI_BASE + "Bars/BigBar_Base.png");
-        BufferedImage barFill        = UiSpriteRenderer.loadImage(UI_BASE + "Bars/BigBar_Fill.png");
         BufferedImage knobImg        = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/TinyRoundBlueButton.png");
         BufferedImage menuIcon       = UiSpriteRenderer.loadImage(UI_BASE + "Icons/Icon_09.png");
         playIcon                     = UiSpriteRenderer.loadImage(UI_BASE + "Icons/Icon_07.png");
@@ -204,7 +203,7 @@ public class GamePanel extends JPanel implements GameView {
         add(pauseMenuButton);
 
         // Slider Volume di layar Pause
-        pauseVolumeSlider = new SpriteSlider(barBase, barFill, knobImg, 210, 30);
+        pauseVolumeSlider = new SpriteSlider(barBase, knobImg, 210, 30);
         pauseVolumeSlider.setVisible(false);
         pauseVolumeSlider.setOnValueChanged(val -> {
             if (presenter != null) {

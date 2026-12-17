@@ -47,7 +47,7 @@ public class Main {
             System.err.println("WARNING : Koneksi database gagal, berjalan dalam mode offline (" + e.getMessage() + ")");
         }
 
-        // Inisialisasi DAO achievement, settings persisten, sesi pemain, dan model peta permainan
+        // Instansiasi DAO achievement, settings persisten, sesi pemain, dan model peta permainan
         TachievementDAO dao = new TachievementDAO(db);
         GameSettings settings = new GameSettings();
         PlayerSession session = new PlayerSession();
@@ -55,7 +55,7 @@ public class Main {
         SoundManager menuSoundManager = new SoundManager();
         menuSoundManager.applySettings(settings);
 
-        // Inisialisasi panel-panel tampilan (Menu, Setting, Character Guide, dan Game)
+        // Instansiasi panel-panel tampilan (Menu, Setting, Character Guide, dan Game)
         MenuPanel menu = new MenuPanel();
         SettingPanel setting = new SettingPanel();
         GamePanel game = new GamePanel(tiledMap);
@@ -75,7 +75,7 @@ public class Main {
         menuPresenter.loadTable();
 
         // Menginisialisasi dan menghubungkan Presenter untuk halaman Setting, Panduan Karakter, Kredit, dan Game
-        new SettingPresenter(setting, mainFrame, settings, dao, menuSoundManager);
+        new SettingPresenter(setting, mainFrame, settings, menuSoundManager);
         new CharacterGuidePresenter(characterGuide, mainFrame);
         new CreditsPresenter(creditsPanel, mainFrame);
         new GamePresenter(game, tiledMap, mainFrame, dao, session, settings);

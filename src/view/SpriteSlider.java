@@ -30,13 +30,11 @@ public class SpriteSlider extends JComponent {
      * Membuat slider sprite dengan ukuran tertentu.
      *
      * @param trackBaseImg sprite dasar bar
-     * @param trackFillImg sprite isi bar
      * @param knobImg      sprite tombol knob
      * @param width        lebar total komponen
      * @param height       tinggi total komponen
      */
-    public SpriteSlider(BufferedImage trackBaseImg, BufferedImage trackFillImg,
-                        BufferedImage knobImg, int width, int height) {
+    public SpriteSlider(BufferedImage trackBaseImg, BufferedImage knobImg, int width, int height) {
         this.knobImage = knobImg;
         this.trackHeight = Math.max(18, height - 10);
         this.knobSize = Math.max(22, height - 2);

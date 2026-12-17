@@ -8,3 +8,7 @@ bin/
 
 # Abaikan run
 run
+
+# Abaikan catatan/script lokal
+docs/script_presentasi_6_menit.md
+sistem_poin.txt

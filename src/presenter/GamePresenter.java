@@ -454,16 +454,6 @@ public class GamePresenter implements GamePresenterContract {
     }
 
     /**
-     * Menghentikan sementara task game loop terjadwal.
-     */
-    public void stopAnimation() {
-        if (animTask != null) {
-            animTask.cancel(false);
-            animTask = null;
-        }
-    }
-
-    /**
      * Menangani tombol pintasan keyboard: ESC/P untuk jeda, dan 1/2 untuk spawn cepat Warrior/Monk.
      *
      * @param keyCode kode tombol dari {@link KeyEvent}
@@ -653,20 +643,6 @@ public class GamePresenter implements GamePresenterContract {
         }
     }
 
-    /**
-     * Mengambil instance view yang terhubung dengan presenter ini.
-     *
-     * @return objek {@link GameViewContract}
-     */
-    public GameViewContract getView() { return view; }
-
-    /**
-     * Mengubah/menghubungkan instance view untuk presenter ini.
-     *
-     * @param view objek {@link GameViewContract} baru
-     */
-    public void setView(GameViewContract view) { this.view = view; }
-
     /** {@inheritDoc} */
     @Override
     public TiledMap getModel() { return model; }
@@ -796,53 +772,4 @@ public class GamePresenter implements GamePresenterContract {
     public int getSessionAchievement() {
         return scoreService.calculateAchievement(gameState.getHealsCount(), gameState.getKillsCount());
     }
-
-    /**
-     * Mengambil objek {@link GameState} internal (berguna untuk integrasi dan pengujian).
-     *
-     * @return state permainan aktif
-     */
-    public GameState getGameState() { return gameState; }
-
-    /**
-     * Mengambil layanan {@link PathfindingService} yang digunakan presenter.
-     *
-     * @return instance PathfindingService
-     */
-    public PathfindingService getPathfindingService() { return pathfindingService; }
-
-    /**
-     * Mengambil layanan {@link Spawner} yang digunakan presenter.
-     *
-     * @return instance Spawner
-     */
-    public Spawner getSpawner() { return spawner; }
-
-    /**
-     * Mengambil layanan {@link CombatResolver} yang digunakan presenter.
-     *
-     * @return instance CombatResolver
-     */
-    public CombatResolver getCombatResolver() { return combatResolver; }
-
-    /**
-     * Mengambil layanan {@link EnemyAI} yang digunakan presenter.
-     *
-     * @return instance EnemyAI
-     */
-    public EnemyAI getEnemyAI() { return enemyAI; }
-
-    /**
-     * Mengambil layanan {@link EffectManager} yang digunakan presenter.
-     *
-     * @return instance EffectManager
-     */
-    public EffectManager getEffectManager() { return effectManager; }
-
-    /**
-     * Mengambil layanan {@link ScoreService} yang digunakan presenter.
-     *
-     * @return instance ScoreService
-     */
-    public ScoreService getScoreService() { return scoreService; }
 }

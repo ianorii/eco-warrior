@@ -116,15 +116,6 @@ public class MenuPanel extends JPanel implements MenuViewContract {
     }
 
     /**
-     * Mengembalikan komponen input teks username pada halaman menu.
-     *
-     * @return objek JTextField untuk input username
-     */
-    public JTextField getUsernameField() {
-        return usernameField;
-    }
-
-    /**
      * Mengisi teks pada kolom input username melalui kontrak View.
      *
      * @param username teks username yang akan ditampilkan

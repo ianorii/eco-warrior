@@ -19,7 +19,6 @@ public interface SettingPresenterContract {
     void onToggleBgm();
     void onToggleSfx();
     void onToggleShowFps();
-    void onResetScoresClicked();
     void onCharactersClicked();
     void onBackClicked();
 }

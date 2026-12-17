@@ -677,43 +677,6 @@ public class TiledMap {
         return currentActiveRegion;
     }
 
-    /**
-     * Mencari posisi berdiri terdekat yang valid jika karakter awalnya berada di area tidak walkable.
-     */
-    public int[] findNearestWalkablePosition(int targetX, int targetY) {
-        if (!hasWalkableLayer || isCharacterWalkable(targetX, targetY)) {
-            return new int[]{targetX, targetY};
-        }
-
-        int bestX = targetX;
-        int bestY = targetY;
-        double minDistance = Double.MAX_VALUE;
-
-        for (int r = 0; r < mapHeight; r++) {
-            for (int c = 0; c < mapWidth; c++) {
-                if (regionGrid != null && regionGrid[r * mapWidth + c] > 0) {
-                    int testX = c * tileWidth + (tileWidth / 2) - 48;
-                    int testY = r * tileHeight + (tileHeight / 2) - 64;
-
-                    if (isCharacterWalkable(testX, testY)) {
-                        double dist = Math.hypot(testX - targetX, testY - targetY);
-                        if (dist < minDistance) {
-                            minDistance = dist;
-                            bestX = testX;
-                            bestY = testY;
-                        }
-                    }
-                }
-            }
-        }
-        return new int[]{bestX, bestY};
-    }
-
-    // Getter array grid region navigasi
-    public int[] getRegionGrid() {
-        return regionGrid;
-    }
-
     // Getter lebar total area layar peta dalam satuan piksel
     public int getScreenWidth() {
         return mapWidth * tileWidth;
@@ -762,11 +725,6 @@ public class TiledMap {
     // Getter daftar state sprite busa air yang aktif
     public List<WaterFoam> getWaterFoamSprites() {
         return waterFoamSprites;
-    }
-
-    // Setter daftar state sprite busa air
-    public void setWaterFoamSprites(List<WaterFoam> waterFoamSprites) {
-        this.waterFoamSprites = waterFoamSprites;
     }
 
     /**
@@ -924,18 +882,8 @@ public class TiledMap {
         return castleRegion;
     }
 
-    // Getter ID region dominan di area Pemukiman
-    public int getSettlementRegion() {
-        return settlementRegion;
-    }
-
     // Getter daftar state sprite pohon yang aktif
     public List<Tree> getTreeSprites() {
         return treeSprites;
-    }
-
-    // Setter daftar state sprite pohon
-    public void setTreeSprites(List<Tree> treeSprites) {
-        this.treeSprites = treeSprites;
     }
 }

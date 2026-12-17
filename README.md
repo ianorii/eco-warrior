@@ -62,7 +62,7 @@ Saya Muhammad Rian Anugrah dengan NIM 2507241 mengerjakan Tugas Masa Depan pada 
 - **Efek Hit & Slow**: Setiap unit tempur yang terkena serangan akan mengalami perlambatan gerak selama 2 detik (tidak berlaku bagi domba).
 - **Papan Skor & Akumulasi Achievement**: Mencatat jumlah domba yang berhasil diselamatkan (**Fire**), musuh yang dikalahkan (**Destroyer**), serta akumulasi poin **Achievement** saat permainan mencapai Game Over.
 - **Audio & Efek Suara**: Dilengkapi musik latar (*BGM*) di Menu, Settings, dan Gameplay serta efek suara pertarungan, ledakan, api, dan penyembuhan.
-- **Settings, Units Guide & Credits**: Atur volume Master, BGM, dan SFX, tampilkan FPS, reset data skor, serta pelajari detail setiap karakter beserta kredit aset game.
+- **Settings, Units Guide & Credits**: Atur volume Master, BGM, dan SFX, tampilkan FPS, serta pelajari detail setiap karakter beserta kredit aset game.
 
 ---
 

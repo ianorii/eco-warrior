@@ -17,7 +17,6 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
@@ -53,7 +52,6 @@ public class SettingPanel extends JPanel implements SettingViewContract {
     private BufferedImage bigRibbonsSheet;
     private BufferedImage fontSetSheet;
     private BufferedImage barBaseSheet;
-    private BufferedImage barFillSheet;
     private BufferedImage knobSheet;
     private BufferedImage bigBlueReg;
     private BufferedImage bigBluePres;
@@ -71,10 +69,8 @@ public class SettingPanel extends JPanel implements SettingViewContract {
     private SpriteButton bgmToggleBtn;
     private SpriteButton sfxToggleBtn;
     private SpriteButton fpsToggleBtn;
-    private SpriteButton resetScoreBtn;
     private SpriteButton charactersBtn;
     private SpriteButton backBtn;
-    private JLabel statusLabel;
 
     public SettingPanel() {
         loadUiAssets();
@@ -104,13 +100,6 @@ public class SettingPanel extends JPanel implements SettingViewContract {
         repaint();
     }
 
-    @Override
-    public void showStatusMessage(String message) {
-        if (statusLabel != null) {
-            statusLabel.setText(message != null ? message : "");
-        }
-    }
-
     private void updateToggleVisual(SpriteButton btn, boolean enabled) {
         if (btn == null) return;
         btn.setText(enabled ? "ON" : "OFF");
@@ -125,7 +114,6 @@ public class SettingPanel extends JPanel implements SettingViewContract {
         bigRibbonsSheet = UiSpriteRenderer.loadImage(UI_BASE + "Ribbons/BigRibbons.png");
         fontSetSheet    = UiSpriteRenderer.loadImage(UI_BASE + "FontSet/Gemini_Generated_Image_rhxcfjrhxcfjrhxc.png");
         barBaseSheet    = UiSpriteRenderer.loadImage(UI_BASE + "Bars/BigBar_Base.png");
-        barFillSheet    = UiSpriteRenderer.loadImage(UI_BASE + "Bars/BigBar_Fill.png");
         knobSheet       = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/TinyRoundBlueButton.png");
 
         bigBlueReg      = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/BigBlueButton_Regular.png");
@@ -204,7 +192,7 @@ public class SettingPanel extends JPanel implements SettingViewContract {
 
         // Sliders
         masterValLabel = createValueLabel();
-        masterSlider = new SpriteSlider(barBaseSheet, barFillSheet, knobSheet, 260, 32);
+        masterSlider = new SpriteSlider(barBaseSheet, knobSheet, 260, 32);
         masterSlider.setOnValueChanged(val -> {
             if (presenter != null) presenter.onMasterVolumeChanged(val);
         });
@@ -212,7 +200,7 @@ public class SettingPanel extends JPanel implements SettingViewContract {
         cardPanel.add(Box.createRigidArea(new Dimension(0, 12)));
 
         bgmValLabel = createValueLabel();
-        bgmSlider = new SpriteSlider(barBaseSheet, barFillSheet, knobSheet, 260, 32);
+        bgmSlider = new SpriteSlider(barBaseSheet, knobSheet, 260, 32);
         bgmSlider.setOnValueChanged(val -> {
             if (presenter != null) presenter.onBgmVolumeChanged(val);
         });
@@ -220,7 +208,7 @@ public class SettingPanel extends JPanel implements SettingViewContract {
         cardPanel.add(Box.createRigidArea(new Dimension(0, 12)));
 
         sfxValLabel = createValueLabel();
-        sfxSlider = new SpriteSlider(barBaseSheet, barFillSheet, knobSheet, 260, 32);
+        sfxSlider = new SpriteSlider(barBaseSheet, knobSheet, 260, 32);
         sfxSlider.setOnValueChanged(val -> {
             if (presenter != null) presenter.onSfxVolumeChanged(val);
         });
@@ -250,47 +238,25 @@ public class SettingPanel extends JPanel implements SettingViewContract {
             if (presenter != null) presenter.onToggleShowFps();
         });
         cardPanel.add(createToggleRow("Tampilkan FPS", fpsToggleBtn));
-        cardPanel.add(Box.createRigidArea(new Dimension(0, 14)));
-
-        statusLabel = new JLabel("", SwingConstants.CENTER);
-        statusLabel.setForeground(LABEL_GOLD);
-        statusLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
-        statusLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        cardPanel.add(statusLabel);
         cardPanel.add(Box.createVerticalGlue());
 
-        // Bottom Buttons: RESET SCORE, KARAKTER & BACK
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
+        // Bottom Buttons: KARAKTER & BACK
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
         btnRow.setOpaque(false);
         btnRow.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        resetScoreBtn = new SpriteButton("RESET SCORE", null, bigRedReg, bigRedPres, false, 176, 54);
-        resetScoreBtn.setFont(new Font("Monospaced", Font.BOLD, 14));
-        resetScoreBtn.addActionListener(e -> {
-            int res = JOptionPane.showConfirmDialog(
-                SettingPanel.this,
-                "Hapus seluruh data skor di database?",
-                "Konfirmasi Reset Score",
-                JOptionPane.YES_NO_OPTION
-            );
-            if (res == JOptionPane.YES_OPTION && presenter != null) {
-                presenter.onResetScoresClicked();
-            }
-        });
-
-        charactersBtn = new SpriteButton("KARAKTER", null, bigBlueReg, bigBluePres, false, 156, 54);
+        charactersBtn = new SpriteButton("KARAKTER", null, bigBlueReg, bigBluePres, false, 184, 54);
         charactersBtn.setFont(new Font("Monospaced", Font.BOLD, 15));
         charactersBtn.addActionListener(e -> {
             if (presenter != null) presenter.onCharactersClicked();
         });
 
-        backBtn = new SpriteButton("BACK", backIcon, bigBlueReg, bigBluePres, false, 156, 54);
+        backBtn = new SpriteButton("BACK", backIcon, bigBlueReg, bigBluePres, false, 184, 54);
         backBtn.setFont(new Font("Monospaced", Font.BOLD, 15));
         backBtn.addActionListener(e -> {
             if (presenter != null) presenter.onBackClicked();
         });
 
-        btnRow.add(resetScoreBtn);
         btnRow.add(charactersBtn);
         btnRow.add(backBtn);
         cardPanel.add(btnRow);

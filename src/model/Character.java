@@ -198,40 +198,10 @@ public class Character {
         }
     }
 
-    /**
-     * Enum aksi dasar universal (disediakan untuk kompatibilitas ke belakang).
-     */
-    public enum Animation {
-        IDLE(8, 100), // Animasi diam default
-        RUN(6, 100);  // Animasi berlari default
-
-        private final int totalFrames;     // Jumlah frame dalam siklus animasi
-        private final int frameDurationMs; // Durasi tampil per frame (ms)
-
-        /**
-         * Constructor enum Animation.
-         *
-         * @param totalFrames     total frame
-         * @param frameDurationMs durasi per frame (ms)
-         */
-        Animation(int totalFrames, int frameDurationMs) {
-            this.totalFrames = totalFrames;
-            this.frameDurationMs = frameDurationMs;
-        }
-
-        // Getter jumlah total frame animasi
-        public int getTotalFrames() {
-            return totalFrames;
-        }
-
-        // Getter durasi per frame (ms)
-        public int getFrameDurationMs() {
-            return frameDurationMs;
-        }
-    }
-
     /** Interval pergantian fase tampak/transparan saat efek kedip hit aktif (ms). */
     private static final int DEFAULT_BLINK_INTERVAL_MS = 100;
+    private static final int DEFAULT_FRAME_DURATION_MS = 100;
+    private static final int DEFAULT_TOTAL_FRAMES = 8;
 
     protected int x, y;                             // Posisi koordinat karakter di layar
     protected boolean facingLeft = false;           // Status arah hadap kiri (di-mirror saat render)
@@ -241,14 +211,6 @@ public class Character {
 
     protected final Map<String, Action> actions = new LinkedHashMap<>(); // Registri aksi karakter
     protected Action currentAction;                 // Aksi aktif saat ini
-    protected Animation animation = Animation.IDLE; // Enum animasi (kompatibilitas)
-
-    /**
-     * Constructor default : inisialisasi karakter pada koordinat (0, 0).
-     */
-    public Character() {
-        this(0, 0);
-    }
 
     /**
      * Constructor dengan posisi awal.
@@ -260,31 +222,6 @@ public class Character {
         this.x = x;
         this.y = y;
         initDefaultActions();
-    }
-
-    /**
-     * Constructor dengan posisi dan animasi awal.
-     *
-     * @param x         posisi X awal di layar
-     * @param y         posisi Y awal di layar
-     * @param animation jenis animasi awal
-     */
-    public Character(int x, int y, Animation animation) {
-        this(x, y);
-        setAnimation(animation);
-    }
-
-    /**
-     * Constructor dengan posisi, animasi, dan arah hadap awal.
-     *
-     * @param x          posisi X awal di layar
-     * @param y          posisi Y awal di layar
-     * @param animation  jenis animasi awal
-     * @param facingLeft arah hadap awal
-     */
-    public Character(int x, int y, Animation animation, boolean facingLeft) {
-        this(x, y, animation);
-        this.facingLeft = facingLeft;
     }
 
     /**
@@ -310,16 +247,6 @@ public class Character {
                 currentAction = action;
             }
         }
-    }
-
-    /**
-     * Memeriksa apakah karakter memiliki aksi dengan nama tertentu.
-     *
-     * @param name nama aksi
-     * @return true jika aksi terdaftar
-     */
-    public boolean hasAction(String name) {
-        return name != null && actions.containsKey(name.toUpperCase());
     }
 
     /**
@@ -367,50 +294,15 @@ public class Character {
         currentAction = target;
         frameIdx = 0;
         frameTimerMs = 0;
-        try {
-            this.animation = Animation.valueOf(target.getName().toUpperCase());
-        } catch (IllegalArgumentException ignored) {
-            // Aksi kustom di luar enum Animation
-        }
-    }
-
-    /**
-     * Mengganti animasi aktif (kompatibilitas enum).
-     *
-     * @param animation jenis animasi baru
-     */
-    public void setAnimation(Animation animation) {
-        if (animation != null) {
-            this.animation = animation;
-            setAction(animation.name());
-        }
     }
 
     /**
      * Menjalankan aksi utama karakter (misalnya menyerang / menembak / menyembuhkan).
      * Di kelas induk (Character) dibiarkan kosong (no-op) karena tidak semua karakter memiliki
-     * aksi serang. Subclass (seperti Warrior, Archer, Monk) meng-override metode ini.
+     * aksi serang. Subclass (seperti Warrior, TNT, Monk) meng-override metode ini.
      */
     public void performPrimaryAction() {
         // No-op secara default untuk karakter dasar tanpa aksi khusus
-    }
-
-    /**
-     * Memperbarui frame animasi karakter untuk satu siklus tick default.
-     */
-    public void update() {
-        int duration = (currentAction != null) ? currentAction.getFrameDurationMs() : animation.getFrameDurationMs();
-        update(duration);
-    }
-
-    /**
-     * Hook opsional untuk logika perilaku otonom karakter (misalnya AI/algoritma NPC).
-     * Secara default kosong; dapat di-override oleh subclass NPC seperti Monk.
-     *
-     * @param deltaMs waktu berlalu sejak tick terakhir (ms)
-     */
-    public void updateBehavior(int deltaMs) {
-        // Default kosong; di-override jika karakter memiliki algoritma perilaku mandiri
     }
 
     /**
@@ -421,8 +313,8 @@ public class Character {
     public void update(int deltaMs) {
         updateHitBlink(deltaMs);
 
-        int duration = (currentAction != null) ? currentAction.getFrameDurationMs() : animation.getFrameDurationMs();
-        int total = (currentAction != null) ? currentAction.getTotalFrames() : animation.getTotalFrames();
+        int duration = getFrameDurationMs();
+        int total = getTotalFrames();
         boolean loop = (currentAction == null || currentAction.isLoop());
 
         frameTimerMs += deltaMs;
@@ -438,11 +330,6 @@ public class Character {
         }
     }
 
-    // Getter jenis animasi aktif saat ini
-    public Animation getAnimation() {
-        return animation;
-    }
-
     // Getter aksi aktif saat ini
     public Action getCurrentAction() {
         return currentAction;
@@ -450,7 +337,7 @@ public class Character {
 
     // Getter nama aksi aktif saat ini
     public String getActionName() {
-        return (currentAction != null) ? currentAction.getName() : animation.name();
+        return (currentAction != null) ? currentAction.getName() : "IDLE";
     }
 
     // Getter seluruh registri aksi yang dimiliki karakter ini
@@ -468,15 +355,6 @@ public class Character {
         return (currentAction != null) ? currentAction.getSpriteSheet() : null;
     }
 
-    // Menghubungkan sprite sheet ke aksi tertentu
-    public void setActionSpriteSheet(String actionName, BufferedImage sheet) {
-        if (actionName == null) return;
-        Action a = actions.get(actionName.toUpperCase());
-        if (a != null) {
-            a.setSpriteSheet(sheet);
-        }
-    }
-
     // Getter indeks frame animasi aktif saat ini
     public int getFrameIdx() {
         return frameIdx;
@@ -490,12 +368,12 @@ public class Character {
 
     // Getter jumlah total frame pada animasi aktif saat ini
     public int getTotalFrames() {
-        return (currentAction != null) ? currentAction.getTotalFrames() : animation.getTotalFrames();
+        return (currentAction != null) ? currentAction.getTotalFrames() : DEFAULT_TOTAL_FRAMES;
     }
 
     // Getter durasi tiap frame (ms)
     public int getFrameDurationMs() {
-        return (currentAction != null) ? currentAction.getFrameDurationMs() : animation.getFrameDurationMs();
+        return (currentAction != null) ? currentAction.getFrameDurationMs() : DEFAULT_FRAME_DURATION_MS;
     }
 
     // Getter posisi koordinat X karakter di layar
@@ -550,11 +428,6 @@ public class Character {
         }
     }
 
-    // Getter status apakah karakter sedang dalam durasi kedap-kedip terkena hit
-    public boolean isHitBlinking() {
-        return hitBlinkTimerMs > 0;
-    }
-
     // Getter fase kedip transparan saat ini (bergantian setiap 100 ms)
     public boolean isBlinkPhase() {
         return hitBlinkTimerMs > 0 && ((hitBlinkTimerMs / DEFAULT_BLINK_INTERVAL_MS) % 2 == 1);
@@ -565,16 +438,5 @@ public class Character {
         return currentAction != null && !currentAction.isLoop()
             && !currentAction.getName().equals("IDLE")
             && !currentAction.getName().equals("RUN");
-    }
-
-    /**
-     * Memindahkan posisi karakter sebesar dx dan dy.
-     *
-     * @param dx pergeseran horizontal (pixel)
-     * @param dy pergeseran vertikal (pixel)
-     */
-    public void move(int dx, int dy) {
-        x += dx;
-        y += dy;
     }
 }
