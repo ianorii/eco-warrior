@@ -21,6 +21,8 @@ import model.TiledMap;
 import model.Unit;
 import model.UnitRole;
 import model.VisualEffect;
+import presenter.contract.GamePresenterContract;
+import view.contract.GameViewContract;
 
 import java.awt.event.KeyEvent;
 import java.util.Collections;
@@ -35,7 +37,7 @@ import java.util.concurrent.TimeUnit;
  * Presenter utama halaman permainan yang menjalankan game loop 10 FPS serta mengorkestrasi
  * AI unit, perilaku domba, input tap/keyboard pemain, spawner, combat, skor, dan status jeda/Game Over.
  */
-public class GamePresenter implements GameContract.Presenter {
+public class GamePresenter implements GamePresenterContract {
     /** Frekuensi pembaruan logika & animasi permainan (frame per detik). */
     private static final int ANIM_FPS = 20;
     /** Periode antar-tick game loop dalam milidetik. */
@@ -48,7 +50,7 @@ public class GamePresenter implements GameContract.Presenter {
     };
 
     /** Kontrak view permainan yang menerima permintaan render ulang. */
-    private GameContract.View view;
+    private GameViewContract view;
     /** Model peta tile arena permainan. */
     private final TiledMap model;
 
@@ -96,14 +98,14 @@ public class GamePresenter implements GameContract.Presenter {
      * @param view  kontrak view permainan yang akan dihubungkan
      * @param model peta tile arena permainan
      */
-    public GamePresenter(GameContract.View view, TiledMap model) {
+    public GamePresenter(GameViewContract view, TiledMap model) {
         this(view, model, null, null, null, new GameSettings());
     }
 
     /**
      * Constructor lengkap dengan navigator, repositori skor, sesi pemain, dan pengaturan global.
      */
-    public GamePresenter(GameContract.View view, TiledMap model, PageNavigator navigator,
+    public GamePresenter(GameViewContract view, TiledMap model, PageNavigator navigator,
                          AchievementRepository achievementRepo, PlayerSession playerSession,
                          GameSettings gameSettings) {
         this.view = view;
@@ -654,16 +656,16 @@ public class GamePresenter implements GameContract.Presenter {
     /**
      * Mengambil instance view yang terhubung dengan presenter ini.
      *
-     * @return objek {@link GameContract.View}
+     * @return objek {@link GameViewContract}
      */
-    public GameContract.View getView() { return view; }
+    public GameViewContract getView() { return view; }
 
     /**
      * Mengubah/menghubungkan instance view untuk presenter ini.
      *
-     * @param view objek {@link GameContract.View} baru
+     * @param view objek {@link GameViewContract} baru
      */
-    public void setView(GameContract.View view) { this.view = view; }
+    public void setView(GameViewContract view) { this.view = view; }
 
     /** {@inheritDoc} */
     @Override

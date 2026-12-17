@@ -9,9 +9,11 @@ Description: Interface (port) view halaman permainan yang mewarisi kontrak
 
 package presenter;
 
+import view.contract.GameViewContract;
+
 /**
- * Port antarmuka View untuk halaman permainan yang mewarisi {@link GameContract.View}
+ * Port antarmuka View untuk halaman permainan yang mewarisi {@link GameViewContract}
  * agar Presenter tetap independen dari implementasi UI Swing.
  */
-public interface GameView extends GameContract.View {
+public interface GameView extends GameViewContract {
 }

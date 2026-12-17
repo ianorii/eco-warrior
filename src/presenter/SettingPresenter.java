@@ -10,22 +10,25 @@ Description: Class presenter untuk menangani logika pada halaman
 package presenter;
 
 import model.GameSettings;
+import presenter.contract.SettingPresenterContract;
+import view.contract.SettingViewContract;
 
 /**
  * Presenter halaman pengaturan (Setting) yang mengelola logika dan interaksi
  * pada layar pengaturan aplikasi, tersinkronisasi dengan {@link GameSettings}.
  */
-public class SettingPresenter implements SettingContract.Presenter {
-    private final SettingContract.View view;
+public class SettingPresenter implements SettingPresenterContract {
+    private final SettingViewContract view;
     private final PageNavigator navigator;
     private final GameSettings settings;
     private final AchievementRepository achievementRepo;
+    private final SoundManager soundManager = new SoundManager();
 
-    public SettingPresenter(SettingContract.View view) {
+    public SettingPresenter(SettingViewContract view) {
         this(view, null, new GameSettings(), null);
     }
 
-    public SettingPresenter(SettingContract.View view, PageNavigator navigator,
+    public SettingPresenter(SettingViewContract view, PageNavigator navigator,
                             GameSettings settings, AchievementRepository achievementRepo) {
         this.view = view;
         this.navigator = navigator;
@@ -41,6 +44,8 @@ public class SettingPresenter implements SettingContract.Presenter {
     @Override
     public void onViewShown() {
         syncView();
+        soundManager.applySettings(settings);
+        soundManager.startBgm();
         if (view != null) {
             view.showStatusMessage("");
         }
@@ -49,30 +54,35 @@ public class SettingPresenter implements SettingContract.Presenter {
     @Override
     public void onMasterVolumeChanged(int value) {
         settings.setMasterVolume(value);
+        soundManager.applySettings(settings);
         syncView();
     }
 
     @Override
     public void onBgmVolumeChanged(int value) {
         settings.setBgmVolume(value);
+        soundManager.applySettings(settings);
         syncView();
     }
 
     @Override
     public void onSfxVolumeChanged(int value) {
         settings.setSfxVolume(value);
+        soundManager.applySettings(settings);
         syncView();
     }
 
     @Override
     public void onToggleBgm() {
         settings.setBgmEnabled(!settings.isBgmEnabled());
+        soundManager.applySettings(settings);
         syncView();
     }
 
     @Override
     public void onToggleSfx() {
         settings.setSfxEnabled(!settings.isSfxEnabled());
+        soundManager.applySettings(settings);
         syncView();
     }
 
@@ -97,7 +107,15 @@ public class SettingPresenter implements SettingContract.Presenter {
     }
 
     @Override
+    public void onCharactersClicked() {
+        if (navigator != null) {
+            navigator.showPage("CHARACTERS");
+        }
+    }
+
+    @Override
     public void onBackClicked() {
+        soundManager.stopBgm();
         if (navigator != null) {
             navigator.showPage("MENU");
         }

@@ -10,8 +10,8 @@ Description: Class panel untuk menampilkan dan menggambar peta serta
 
 package view;
 
-import presenter.GameContract;
 import presenter.GameView;
+import presenter.contract.GamePresenterContract;
 
 import model.GameConfig;
 import model.Sheep;
@@ -54,7 +54,7 @@ import java.util.List;
 public class GamePanel extends JPanel implements GameView {
     private static final String UI_BASE = "assets/image/UI Elements/UI Elements/"; // Direktori dasar aset UI
 
-    private GameContract.Presenter presenter;  // Kontrak presenter pengatur logika & render
+    private GamePresenterContract presenter;  // Kontrak presenter pengatur logika & render
     private TiledMap tiledMap;                 // Referensi peta (fallback jika presenter belum diset)
     private MapRenderer mapRenderer;           // Renderer peta di sisi view
     private GameHudRenderer hudRenderer;       // Renderer HUD scoring, Pause, & Game Over
@@ -571,7 +571,7 @@ public class GamePanel extends JPanel implements GameView {
      * @param presenter kontrak presenter permainan
      */
     @Override
-    public void setPresenter(GameContract.Presenter presenter) {
+    public void setPresenter(GamePresenterContract presenter) {
         this.presenter = presenter;
         this.mapRenderer = null;
         if (presenter != null && presenter.getModel() != null) {

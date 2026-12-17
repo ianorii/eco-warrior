@@ -1,0 +1,14 @@
+Game assets
+Tiny sword (itch.io) : https://pixelfrog-assets.itch.io/tiny-swords
+
+Sound
+Pixabay
+bom : Bom Explosion 1 (u_xg7ssi08yr)
+fire : Fire Sound Effect (Alice_soundz)
+fireSlice : FireBreath (freesound_community)
+gameloop : Game Music Loop 1 (XtremeFreddy)
+heal : Fantasy Healing Spell Soft Magic Chime #1 (Vadim_Makes_Sound)
+swordSlice1 : Sword Slice(DRAGON-STUDIO)
+swordSlice2 : Sword Slice 2(DRAGON-STUDIO)
+
+font : ianorii

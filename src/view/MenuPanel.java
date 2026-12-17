@@ -12,7 +12,8 @@ package view;
 
 import model.GameConfig;
 import model.Tachievement;
-import presenter.MenuContract;
+import presenter.contract.MenuPresenterContract;
+import view.contract.MenuViewContract;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -62,7 +63,7 @@ import java.util.List;
  * logo judul FontSet, kolom input username, tabel achievement berbingkai kayu 9-slice,
  * serta tombol navigasi Play, Setting, dan Exit.
  */
-public class MenuPanel extends JPanel implements MenuContract.View {
+public class MenuPanel extends JPanel implements MenuViewContract {
     private static final String UI_BASE = "assets/image/UI Elements/UI Elements/"; // Direktori dasar aset UI
 
     // Warna tema tampilan menu agar serasi dengan bingkai kayu dan latar pemandangan
@@ -80,7 +81,7 @@ public class MenuPanel extends JPanel implements MenuContract.View {
     private JButton settingButton;              // Tombol membuka pengaturan
     private JButton exitButton;                 // Tombol keluar aplikasi
 
-    private MenuContract.Presenter presenter;   // Kontrak presenter sebagai pengatur logika
+    private MenuPresenterContract presenter;   // Kontrak presenter sebagai pengatur logika
 
     // Aset gambar UI (FontSet, bingkai kayu, bar input, sprite tombol, dan ikon)
     private BufferedImage fontSetSheet;
@@ -139,7 +140,7 @@ public class MenuPanel extends JPanel implements MenuContract.View {
      * @param presenter kontrak presenter halaman menu
      */
     @Override
-    public void setPresenter(MenuContract.Presenter presenter) {
+    public void setPresenter(MenuPresenterContract presenter) {
         this.presenter = presenter;
     }
 

@@ -10,7 +10,8 @@ Description: Class panel untuk menampilkan halaman pengaturan (setting)
 package view;
 
 import model.GameConfig;
-import presenter.SettingContract;
+import presenter.contract.SettingPresenterContract;
+import view.contract.SettingViewContract;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -36,14 +37,14 @@ import java.awt.image.BufferedImage;
 /**
  * Panel halaman pengaturan (Setting) pada sisi view (strict passive view).
  */
-public class SettingPanel extends JPanel implements SettingContract.View {
+public class SettingPanel extends JPanel implements SettingViewContract {
     private static final String UI_BASE = "assets/image/UI Elements/UI Elements/";
     private static final Color CARD_INNER_BG = new Color(30, 40, 50, 238);
     private static final Color CARD_BORDER = new Color(18, 24, 32);
     private static final Color LABEL_GOLD = new Color(242, 201, 76);
     private static final Color LABEL_CREAM = new Color(236, 241, 246);
 
-    private SettingContract.Presenter presenter;
+    private SettingPresenterContract presenter;
 
     private MenuBackdropRenderer backdropRenderer;
     private Timer backdropTimer;
@@ -75,6 +76,7 @@ public class SettingPanel extends JPanel implements SettingContract.View {
     private SpriteButton sfxToggleBtn;
     private SpriteButton fpsToggleBtn;
     private SpriteButton resetScoreBtn;
+    private SpriteButton charactersBtn;
     private SpriteButton backBtn;
     private JLabel statusLabel;
 
@@ -85,7 +87,7 @@ public class SettingPanel extends JPanel implements SettingContract.View {
     }
 
     @Override
-    public void setPresenter(SettingContract.Presenter presenter) {
+    public void setPresenter(SettingPresenterContract presenter) {
         this.presenter = presenter;
     }
 
@@ -265,13 +267,13 @@ public class SettingPanel extends JPanel implements SettingContract.View {
         cardPanel.add(statusLabel);
         cardPanel.add(Box.createVerticalGlue());
 
-        // Bottom Buttons: RESET SCORE & BACK
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        // Bottom Buttons: RESET SCORE, KARAKTER & BACK
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
         btnRow.setOpaque(false);
         btnRow.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        resetScoreBtn = new SpriteButton("RESET SCORE", null, bigRedReg, bigRedPres, false, 196, 54);
-        resetScoreBtn.setFont(new Font("Monospaced", Font.BOLD, 15));
+        resetScoreBtn = new SpriteButton("RESET SCORE", null, bigRedReg, bigRedPres, false, 176, 54);
+        resetScoreBtn.setFont(new Font("Monospaced", Font.BOLD, 14));
         resetScoreBtn.addActionListener(e -> {
             int res = JOptionPane.showConfirmDialog(
                 SettingPanel.this,
@@ -284,13 +286,20 @@ public class SettingPanel extends JPanel implements SettingContract.View {
             }
         });
 
-        backBtn = new SpriteButton("BACK", backIcon, bigBlueReg, bigBluePres, false, 184, 54);
-        backBtn.setFont(new Font("Monospaced", Font.BOLD, 16));
+        charactersBtn = new SpriteButton("KARAKTER", null, bigBlueReg, bigBluePres, false, 156, 54);
+        charactersBtn.setFont(new Font("Monospaced", Font.BOLD, 15));
+        charactersBtn.addActionListener(e -> {
+            if (presenter != null) presenter.onCharactersClicked();
+        });
+
+        backBtn = new SpriteButton("BACK", backIcon, bigBlueReg, bigBluePres, false, 156, 54);
+        backBtn.setFont(new Font("Monospaced", Font.BOLD, 15));
         backBtn.addActionListener(e -> {
             if (presenter != null) presenter.onBackClicked();
         });
 
         btnRow.add(resetScoreBtn);
+        btnRow.add(charactersBtn);
         btnRow.add(backBtn);
         cardPanel.add(btnRow);
 

@@ -12,9 +12,13 @@ import model.GameSettings;
 import model.PlayerSession;
 import model.TachievementDAO;
 import model.TiledMap;
+import presenter.CharacterGuidePresenter;
+import presenter.CreditsPresenter;
 import presenter.GamePresenter;
 import presenter.MenuPresenter;
 import presenter.SettingPresenter;
+import view.CharacterGuidePanel;
+import view.CreditsPanel;
 import view.GamePanel;
 import view.MainFrame;
 import view.MenuPanel;
@@ -48,15 +52,19 @@ public class Main {
         PlayerSession session = new PlayerSession();
         TiledMap tiledMap = new TiledMap();
 
-        // Inisialisasi panel-panel tampilan (Menu, Setting, dan Game)
+        // Inisialisasi panel-panel tampilan (Menu, Setting, Character Guide, dan Game)
         MenuPanel menu = new MenuPanel();
         SettingPanel setting = new SettingPanel();
         GamePanel game = new GamePanel(tiledMap);
 
         // Mendaftarkan seluruh halaman ke frame utama berbasis CardLayout
         MainFrame mainFrame = new MainFrame();
+        CharacterGuidePanel characterGuide = new CharacterGuidePanel();
+        CreditsPanel creditsPanel = new CreditsPanel();
         mainFrame.addPage(menu, "MENU");
         mainFrame.addPage(setting, "SETTING");
+        mainFrame.addPage(characterGuide, "CHARACTERS");
+        mainFrame.addPage(creditsPanel, "CREDITS");
         mainFrame.addPage(game, "GAME");
 
         // Menghubungkan View dengan Presenter masing-masing dan memuat data tabel skor
@@ -64,6 +72,8 @@ public class Main {
         menuPresenter.loadTable();
 
         new SettingPresenter(setting, mainFrame, settings, dao);
+        new CharacterGuidePresenter(characterGuide, mainFrame);
+        new CreditsPresenter(creditsPanel, mainFrame);
         new GamePresenter(game, tiledMap, mainFrame, dao, session, settings);
 
         // Menampilkan halaman menu awal lalu memunculkan jendela aplikasi
