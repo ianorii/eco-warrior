@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : CombatResolver.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
@@ -70,7 +70,7 @@ public class CombatResolver {
      */
     public int getActionTriggerTick(Unit unit) {
         if (unit == null) return 0;
-        if (unit.getRole() == UnitRole.ARCHER) {
+        if (unit.getRole() == UnitRole.TNT) {
             return Math.min(THROW_RELEASE_TICK, Math.max(0, unit.getTotalFrames() - 2));
         }
         if (unit.getRole() == UnitRole.MONK) {
@@ -99,7 +99,7 @@ public class CombatResolver {
         int th = (map.getTileHeight() > 0) ? map.getTileHeight() : 32;
 
         // Archer Musuh: meluncurkan proyektil parabola ke domba NORMAL dalam jangkauan & layer yang sama
-        if (actor.getRole() == UnitRole.ARCHER) {
+        if (actor.getRole() == UnitRole.TNT) {
             Sheep target = actor.getTargetSheep();
             int archerRange = GameConfig.getInt("rts.unit.archerRangeTiles", 3);
             if (target != null && target.isNormal()

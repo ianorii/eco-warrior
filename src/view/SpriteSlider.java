@@ -113,18 +113,6 @@ public class SpriteSlider extends JComponent {
             g2d.drawImage(bakedTrackBase, trackX, trackY, trackW, trackHeight, null);
         }
 
-        if (bakedTrackFill != null && value > 0) {
-            int fillW = (int) Math.round(trackW * (value / 100.0));
-            if (fillW > 0) {
-                g2d.drawImage(
-                    bakedTrackFill,
-                    trackX, trackY, trackX + fillW, trackY + trackHeight,
-                    0, 0, Math.min(bakedTrackFill.getWidth(), fillW), bakedTrackFill.getHeight(),
-                    null
-                );
-            }
-        }
-
         if (knobImage != null) {
             int knobX = trackX + (int) Math.round(trackW * (value / 100.0)) - (knobSize / 2);
             knobX = Math.max(0, Math.min(w - knobSize, knobX));

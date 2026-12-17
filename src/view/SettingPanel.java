@@ -1,10 +1,10 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : SettingPanel.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
 Description: Class panel untuk menampilkan halaman pengaturan (setting)
-             dengan aset UI Eco Warrior (WoodTable, BigRibbons, SpriteSlider, SpriteButton).
+             dengan aset UI Eco Island (WoodTable, BigRibbons, SpriteSlider, SpriteButton).
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package view;

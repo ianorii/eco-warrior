@@ -1,10 +1,10 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : CreditsPanel.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
 Description: Class panel untuk menampilkan halaman kredit aset game
-             (Tiny Swords, Pixabay Sound & Music, dan Font) sesuai tema Eco Warrior.
+             (Tiny Swords, Pixabay Sound & Music, dan Font) sesuai tema Eco Island.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package view;

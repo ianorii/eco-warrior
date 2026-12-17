@@ -1,9 +1,9 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : Main.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Entry point program Eco Warrior, menginisialisasi database,
+Description: Entry point program Eco Island, menginisialisasi database,
              view, dan presenter.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
@@ -17,6 +17,7 @@ import presenter.CreditsPresenter;
 import presenter.GamePresenter;
 import presenter.MenuPresenter;
 import presenter.SettingPresenter;
+import presenter.SoundManager;
 import view.CharacterGuidePanel;
 import view.CreditsPanel;
 import view.GamePanel;
@@ -27,7 +28,7 @@ import view.SettingPanel;
 import java.sql.SQLException;
 
 /**
- * Class utama (entry point) aplikasi Eco Warrior.
+ * Class utama (entry point) aplikasi Eco Island.
  * Bertugas menginisialisasi koneksi database, DAO, model peta, seluruh panel view,
  * serta menghubungkannya melalui presenter sesuai arsitektur MVP.
  */
@@ -51,6 +52,8 @@ public class Main {
         GameSettings settings = new GameSettings();
         PlayerSession session = new PlayerSession();
         TiledMap tiledMap = new TiledMap();
+        SoundManager menuSoundManager = new SoundManager();
+        menuSoundManager.applySettings(settings);
 
         // Inisialisasi panel-panel tampilan (Menu, Setting, Character Guide, dan Game)
         MenuPanel menu = new MenuPanel();
@@ -68,10 +71,10 @@ public class Main {
         mainFrame.addPage(game, "GAME");
 
         // Menghubungkan View dengan Presenter masing-masing dan memuat data tabel skor
-        MenuPresenter menuPresenter = new MenuPresenter(mainFrame, menu, dao, session);
+        MenuPresenter menuPresenter = new MenuPresenter(mainFrame, menu, dao, session, menuSoundManager);
         menuPresenter.loadTable();
 
-        new SettingPresenter(setting, mainFrame, settings, dao);
+        new SettingPresenter(setting, mainFrame, settings, dao, menuSoundManager);
         new CharacterGuidePresenter(characterGuide, mainFrame);
         new CreditsPresenter(creditsPanel, mainFrame);
         new GamePresenter(game, tiledMap, mainFrame, dao, session, settings);

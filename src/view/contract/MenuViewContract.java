@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : MenuViewContract.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu

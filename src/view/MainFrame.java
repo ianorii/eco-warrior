@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : MainFrame.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
@@ -17,7 +17,7 @@ import model.GameConfig;
 import presenter.PageNavigator;
 
 /**
- * Frame utama aplikasi Eco Warrior yang mengelola perpindahan halaman
+ * Frame utama aplikasi Eco Island yang mengelola perpindahan halaman
  * antarmuka (Menu, Setting, dan Game) menggunakan {@link CardLayout}.
  */
 public class MainFrame extends JFrame implements PageNavigator {

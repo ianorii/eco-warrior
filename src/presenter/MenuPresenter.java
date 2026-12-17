@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : MenuPresenter.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
@@ -26,6 +26,7 @@ public class MenuPresenter implements MenuPresenterContract {
     private MenuViewContract view;     // Kontrak view menu yang ditangani
     private AchievementRepository repo; // Kontrak akses data achievement
     private PlayerSession session;      // Penyimpan username pemain aktif
+    private SoundManager soundManager;  // Pengelola BGM untuk halaman Menu & Settings
 
     /**
      * Constructor : menghubungkan presenter dengan view dan sumber data melalui kontrak interface.
@@ -35,17 +36,26 @@ public class MenuPresenter implements MenuPresenterContract {
      * @param repo  kontrak repositori untuk membaca/menyimpan data achievement
      */
     public MenuPresenter(PageNavigator frame, MenuViewContract view, AchievementRepository repo) {
-        this(frame, view, repo, null);
+        this(frame, view, repo, null, null);
     }
 
     /**
      * Constructor dengan {@link PlayerSession} untuk meneruskan username aktif ke sesi game.
      */
     public MenuPresenter(PageNavigator frame, MenuViewContract view, AchievementRepository repo, PlayerSession session) {
+        this(frame, view, repo, session, null);
+    }
+
+    /**
+     * Constructor lengkap dengan {@link SoundManager} bersama untuk memutar BGM di Menu.
+     */
+    public MenuPresenter(PageNavigator frame, MenuViewContract view, AchievementRepository repo,
+                         PlayerSession session, SoundManager soundManager) {
         this.frame = frame;
         this.view = view;
         this.repo = repo;
         this.session = session;
+        this.soundManager = (soundManager != null) ? soundManager : new SoundManager();
 
         if (view != null) {
             view.setPresenter(this);
@@ -64,6 +74,9 @@ public class MenuPresenter implements MenuPresenterContract {
     @Override
     public void onViewShown() {
         loadTable();
+        if (soundManager != null) {
+            soundManager.startBgm();
+        }
     }
 
     /**
@@ -99,6 +112,9 @@ public class MenuPresenter implements MenuPresenterContract {
             session.setActiveUsername(username);
         }
 
+        if (soundManager != null) {
+            soundManager.stopBgm();
+        }
         frame.showPage("GAME");
     }
 
@@ -115,6 +131,9 @@ public class MenuPresenter implements MenuPresenterContract {
      */
     @Override
     public void onExitClicked() {
+        if (soundManager != null) {
+            soundManager.dispose();
+        }
         System.exit(0);
     }
 

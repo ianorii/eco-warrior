@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : EnemyAI.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
@@ -84,6 +84,16 @@ public class EnemyAI {
                 assignIdleDecision(unit, state, pathfinder, tw, th, meleeReachPx);
             }
 
+            // Torch (Warrior musuh) selalu menargetkan unit Player terdekat (Warrior atau Monk)
+            if (unit.getFaction() == Faction.ENEMY && unit.getRole() == UnitRole.WARRIOR
+                    && unit.getUnitState() == UnitState.MOVE_TO_TARGET) {
+                Unit nearestPlayer = findTargetForEnemyWarrior(unit, allUnits, tw, th);
+                if (nearestPlayer != null && nearestPlayer != unit.getTargetUnit()) {
+                    unit.setTargetUnit(nearestPlayer);
+                    unit.clearNavigation();
+                }
+            }
+
             // Jalankan perilaku sesuai state unit saat ini
             UnitState unitState = unit.getUnitState();
             if (unitState == UnitState.MOVE_TO_TARGET) {
@@ -115,7 +125,7 @@ public class EnemyAI {
     private void validateUnitTarget(Unit unit) {
         if (unit.getUnitState() == UnitState.IDLE) return;
 
-        if (unit.getRole() == UnitRole.ARCHER && unit.getFaction() == Faction.ENEMY) {
+        if (unit.getRole() == UnitRole.TNT && unit.getFaction() == Faction.ENEMY) {
             Sheep s = unit.getTargetSheep();
             if (s == null || !s.isNormal()) {
                 unit.clearTargetsAndReturnIdle();
@@ -151,7 +161,7 @@ public class EnemyAI {
      */
     private void assignIdleDecision(Unit unit, GameState state, PathfindingService pathfinder, int tw, int th, int meleeReachPx) {
         if (unit.getFaction() == Faction.ENEMY) {
-            if (unit.getRole() == UnitRole.ARCHER) {
+            if (unit.getRole() == UnitRole.TNT) {
                 // Beri masa tenggang awal sebelum Archer musuh mulai membidik domba
                 int initialGraceMs = GameConfig.getInt("rts.enemy.initialGraceMs", 4000);
                 if (state.getElapsedTimeMs() < initialGraceMs) {
@@ -198,7 +208,7 @@ public class EnemyAI {
         Set<Sheep> targetedByOtherArchers = new HashSet<>();
         for (Unit u : state.getUnits()) {
             if (u != null && u != archer && u.isAlive()
-                    && u.getFaction() == Faction.ENEMY && u.getRole() == UnitRole.ARCHER
+                    && u.getFaction() == Faction.ENEMY && u.getRole() == UnitRole.TNT
                     && u.getTargetSheep() != null) {
                 targetedByOtherArchers.add(u.getTargetSheep());
             }
@@ -228,36 +238,29 @@ public class EnemyAI {
     }
 
     /**
-     * Mencari target default untuk Warrior musuh: prioritaskan Monk Player terdekat,
-     * dan jika tidak ada Monk hidup barulah memilih unit Player terdekat lainnya.
+     * Mencari unit Player hidup terdekat (Warrior atau Monk) untuk diserang oleh Torch (Warrior musuh).
      *
-     * @param self  unit Warrior musuh pencari target
+     * @param self  unit Torch musuh pencari target
      * @param units daftar seluruh unit di arena
      * @param tw    lebar tile dalam piksel
      * @param th    tinggi tile dalam piksel
-     * @return unit target terbaik, atau {@code null} jika tidak ada unit Player hidup
+     * @return unit Player terdekat, atau {@code null} jika tidak ada unit Player hidup
      */
     private Unit findTargetForEnemyWarrior(Unit self, List<Unit> units, int tw, int th) {
         int sc = self.getTileCol(tw);
         int sr = self.getTileRow(th);
-        Unit nearestMonk = null;
-        int bestMonkDist = Integer.MAX_VALUE;
-        Unit nearestAny = null;
-        int bestAnyDist = Integer.MAX_VALUE;
+        Unit nearestPlayer = null;
+        int bestDist = Integer.MAX_VALUE;
 
         for (Unit other : units) {
             if (other == null || !other.isAlive() || other.getFaction() != Faction.PLAYER) continue;
             int dist = Math.abs(other.getTileCol(tw) - sc) + Math.abs(other.getTileRow(th) - sr);
-            if (other.getRole() == UnitRole.MONK && dist < bestMonkDist) {
-                bestMonkDist = dist;
-                nearestMonk = other;
-            }
-            if (dist < bestAnyDist) {
-                bestAnyDist = dist;
-                nearestAny = other;
+            if (dist < bestDist) {
+                bestDist = dist;
+                nearestPlayer = other;
             }
         }
-        return (nearestMonk != null) ? nearestMonk : nearestAny;
+        return nearestPlayer;
     }
 
     /**
@@ -488,7 +491,7 @@ public class EnemyAI {
      * @return jarak aksi unit dalam satuan tile
      */
     private int getRangeForUnit(Unit unit, int archerRange, int warriorRange, int monkRange) {
-        if (unit.getRole() == UnitRole.ARCHER) return archerRange;
+        if (unit.getRole() == UnitRole.TNT) return archerRange;
         if (unit.getRole() == UnitRole.MONK) return monkRange;
         return warriorRange;
     }

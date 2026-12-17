@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : Spawner.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
@@ -73,7 +73,7 @@ public class Spawner {
 
         int initialEnemies = GameConfig.getInt("rts.enemy.initialCount", 2);
         for (int i = 0; i < initialEnemies; i++) {
-            UnitRole role = (i % 2 == 0) ? UnitRole.ARCHER : UnitRole.WARRIOR;
+            UnitRole role = (i % 2 == 0) ? UnitRole.TNT : UnitRole.WARRIOR;
             spawnUnit(state, map, Faction.ENEMY, role);
         }
 
@@ -376,7 +376,7 @@ public class Spawner {
     }
 
     /**
-     * Mengundi peran unit musuh berikutnya (ARCHER atau WARRIOR) sesuai bobot peluang di konfigurasi.
+     * Mengundi peran unit musuh berikutnya (TNT atau WARRIOR) sesuai bobot peluang di konfigurasi.
      *
      * @return {@link UnitRole} terpilih untuk unit musuh
      */
@@ -384,8 +384,8 @@ public class Spawner {
         int archerChance = Math.max(0, GameConfig.getInt("rts.enemy.archerChance", 50));
         int warriorChance = Math.max(0, GameConfig.getInt("rts.enemy.warriorChance", 50));
         int total = archerChance + warriorChance;
-        if (total <= 0) return UnitRole.ARCHER;
-        return (random.nextInt(total) < archerChance) ? UnitRole.ARCHER : UnitRole.WARRIOR;
+        if (total <= 0) return UnitRole.TNT;
+        return (random.nextInt(total) < archerChance) ? UnitRole.TNT : UnitRole.WARRIOR;
     }
 
     /**

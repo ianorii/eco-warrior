@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : UiSpriteRenderer.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
@@ -31,6 +31,9 @@ import java.util.Map;
 public final class UiSpriteRenderer {
     private static final int NUMBER_LINE_HEIGHT = 257; // Tinggi baris acuan angka pada FontSet
     private static BufferedImage cachedCursorBorderSheet;
+    private static BufferedImage cachedGlyphL;
+    private static BufferedImage cachedGlyphLSource;
+    private static final Rectangle GLYPH_L_BOUNDS = new Rectangle(0, 0, 115, 158);
 
     // Peta koordinat tight bounding box huruf A-Z dan angka 0-9 (+ - x) pada FontSet
     private static final Map<Character, Rectangle> LETTER_GLYPHS = createLetterGlyphMap();
@@ -370,7 +373,7 @@ public final class UiSpriteRenderer {
             if (ch == ' ') {
                 totalWidth += spaceWidth;
             } else {
-                Rectangle glyph = LETTER_GLYPHS.get(ch);
+                Rectangle glyph = (ch == 'L') ? GLYPH_L_BOUNDS : LETTER_GLYPHS.get(ch);
                 if (glyph != null) {
                     int gw = Math.round(glyph.width * ((float) letterHeight / glyph.height));
                     totalWidth += gw;
@@ -392,23 +395,24 @@ public final class UiSpriteRenderer {
                 continue;
             }
 
-            Rectangle glyph = LETTER_GLYPHS.get(ch);
+            Rectangle glyph = (ch == 'L') ? GLYPH_L_BOUNDS : LETTER_GLYPHS.get(ch);
             if (glyph == null) continue;
 
+            BufferedImage srcImg = (ch == 'L') ? getOrBuildLGlyph(fontSheet) : fontSheet;
             int gw = Math.round(glyph.width * ((float) letterHeight / glyph.height));
 
             // Gambar bayangan tipis di bawah huruf agar menyatu dengan latar gelap
             Composite oldComp = g2d.getComposite();
             g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
             drawPart(
-                g2d, fontSheet,
+                g2d, srcImg,
                 cursorX + 3, topY + 4, cursorX + gw + 3, topY + letterHeight + 4,
                 glyph.x, glyph.y, glyph.x + glyph.width, glyph.y + glyph.height
             );
             g2d.setComposite(oldComp);
 
             drawPart(
-                g2d, fontSheet,
+                g2d, srcImg,
                 cursorX, topY, cursorX + gw, topY + letterHeight,
                 glyph.x, glyph.y, glyph.x + glyph.width, glyph.y + glyph.height
             );
@@ -483,6 +487,34 @@ public final class UiSpriteRenderer {
             g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
         }
         return cursorX - x;
+    }
+
+    /**
+     * Mensintesis glyph huruf 'L' dari batang vertikal 'I' dan lengan bawah 'E'
+     * karena sprite sheet FontSet tidak menyertakan huruf 'L'.
+     */
+    private static BufferedImage getOrBuildLGlyph(BufferedImage fontSheet) {
+        if (cachedGlyphL != null && cachedGlyphLSource == fontSheet) {
+            return cachedGlyphL;
+        }
+        Rectangle rI = LETTER_GLYPHS.get('I');
+        Rectangle rE = LETTER_GLYPHS.get('E');
+        BufferedImage out = new BufferedImage(GLYPH_L_BOUNDS.width, GLYPH_L_BOUNDS.height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = out.createGraphics();
+        if (rI != null) {
+            g.drawImage(fontSheet, 0, 0, rI.width, rI.height,
+                rI.x, rI.y, rI.x + rI.width, rI.y + rI.height, null);
+        }
+        if (rE != null) {
+            int armX = 34;
+            int armY = 114;
+            g.drawImage(fontSheet, armX, armY, rE.width, rE.height,
+                rE.x + armX, rE.y + armY, rE.x + rE.width, rE.y + rE.height, null);
+        }
+        g.dispose();
+        cachedGlyphLSource = fontSheet;
+        cachedGlyphL = out;
+        return out;
     }
 
     /**

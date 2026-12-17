@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : MenuPanel.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
@@ -58,7 +58,7 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 
 /**
- * Panel halaman menu utama Eco Warrior pada sisi view.
+ * Panel halaman menu utama Eco Island pada sisi view.
  * Menampilkan latar pemandangan beranimasi ({@link MenuBackdropRenderer}),
  * logo judul FontSet, kolom input username, tabel achievement berbingkai kayu 9-slice,
  * serta tombol navigasi Play, Setting, dan Exit.
@@ -236,7 +236,7 @@ public class MenuPanel extends JPanel implements MenuViewContract {
         contentStack.setLayout(new BoxLayout(contentStack, BoxLayout.Y_AXIS));
         contentStack.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
-        // 1. Logo judul "ECO WARRIOR" menggunakan FontSet
+        // 1. Logo judul "ECO ISLAND" menggunakan FontSet
         JPanel logoPanel = createLogoPanel();
         logoPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
         contentStack.add(logoPanel);
@@ -263,7 +263,7 @@ public class MenuPanel extends JPanel implements MenuViewContract {
     }
 
     /**
-     * Membuat panel judul "ECO WARRIOR" dari sprite sheet FontSet.
+     * Membuat panel judul "ECO ISLAND" dari sprite sheet FontSet.
      *
      * @return panel judul logo
      */
@@ -275,14 +275,14 @@ public class MenuPanel extends JPanel implements MenuViewContract {
                 Graphics2D g2d = (Graphics2D) g;
                 if (fontSetSheet != null) {
                     UiSpriteRenderer.drawBitmapText(
-                        g2d, fontSetSheet, "ECO WARRIOR",
+                        g2d, fontSetSheet, "ECO ISLAND",
                         getWidth() / 2, 4, 70, 3
                     );
                 } else {
                     g2d.setFont(new Font("SansSerif", Font.BOLD, 48));
                     g2d.setColor(TEXT_HEADER_GOLD);
                     FontMetrics fm = g2d.getFontMetrics();
-                    String title = "ECO WARRIOR";
+                    String title = "ECO ISLAND";
                     g2d.drawString(title, (getWidth() - fm.stringWidth(title)) / 2, 56);
                 }
             }

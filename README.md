@@ -1,6 +1,6 @@
-# Eco Warrior
+# Eco Island
 
-**Eco Warrior** adalah game strategi (*Real-Time Strategy*) bernuansa fantasi di mana kamu bertugas melindungi kawasan pemukiman dan kawanan domba dari serangan pasukan musuh. Pertahankan domba-domba agar tidak habis terbakar sambil bertahan selama mungkin melewati gelombang (*wave*) musuh yang semakin menantang!
+**Eco Island** adalah game strategi (*Real-Time Strategy*) bernuansa fantasi di mana kamu bertugas melindungi kawasan pemukiman dan kawanan domba dari serangan pasukan musuh. Pertahankan domba-domba agar tidak habis terbakar sambil bertahan selama mungkin melewati gelombang (*wave*) musuh yang semakin menantang!
 
 ---
 

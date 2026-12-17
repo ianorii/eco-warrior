@@ -71,7 +71,7 @@ public class GameSettings {
         props.setProperty("audio.sfxEnabled", String.valueOf(sfxEnabled));
         props.setProperty("display.showFps", String.valueOf(showFps));
         try (FileOutputStream fos = new FileOutputStream(file)) {
-            props.store(fos, "Eco Warrior Settings");
+            props.store(fos, "Eco Island Settings");
         } catch (IOException e) {
             System.err.println("WARNING: Gagal menyimpan settings.properties: " + e.getMessage());
         }

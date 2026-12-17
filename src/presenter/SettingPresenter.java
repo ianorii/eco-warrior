@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : SettingPresenter.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
@@ -22,18 +22,25 @@ public class SettingPresenter implements SettingPresenterContract {
     private final PageNavigator navigator;
     private final GameSettings settings;
     private final AchievementRepository achievementRepo;
-    private final SoundManager soundManager = new SoundManager();
+    private final SoundManager soundManager;
 
     public SettingPresenter(SettingViewContract view) {
-        this(view, null, new GameSettings(), null);
+        this(view, null, new GameSettings(), null, null);
     }
 
     public SettingPresenter(SettingViewContract view, PageNavigator navigator,
                             GameSettings settings, AchievementRepository achievementRepo) {
+        this(view, navigator, settings, achievementRepo, null);
+    }
+
+    public SettingPresenter(SettingViewContract view, PageNavigator navigator,
+                            GameSettings settings, AchievementRepository achievementRepo,
+                            SoundManager soundManager) {
         this.view = view;
         this.navigator = navigator;
         this.settings = (settings != null) ? settings : new GameSettings();
         this.achievementRepo = achievementRepo;
+        this.soundManager = (soundManager != null) ? soundManager : new SoundManager();
 
         if (view != null) {
             view.setPresenter(this);
@@ -115,7 +122,6 @@ public class SettingPresenter implements SettingPresenterContract {
 
     @Override
     public void onBackClicked() {
-        soundManager.stopBgm();
         if (navigator != null) {
             navigator.showPage("MENU");
         }

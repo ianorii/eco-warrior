@@ -1,11 +1,11 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : CharacterGuidePanel.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
 Description: Class panel untuk menampilkan halaman penjelasan karakter
              (Units Roster, Preview animasi di atas platform Tilemap Tiny Swords,
-             dan Character Attributes) menggunakan aset UI konsisten Eco Warrior.
+             dan Character Attributes) menggunakan aset UI konsisten Eco Island.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 package view;
@@ -248,7 +248,7 @@ public class CharacterGuidePanel extends JPanel implements CharacterGuideViewCon
             unitDmg, 3, "ATK", unitDmg + " DMG (3-Hit)",
             baseUnitSpeed, 4, baseUnitSpeed + " px/tick",
             "Slow 2s saat kena hit",
-            "Petarung jarak dekat milik Enemy. Memburu Monk milik Player agar domba terbakar tidak terselamatkan, dan membalas Warrior yang menyerangnya."
+            "Petarung jarak dekat milik Enemy. Memburu dan menyerang unit Player terdekat (baik Warrior maupun Monk)."
         ));
 
         entries.add(new CharacterEntry(

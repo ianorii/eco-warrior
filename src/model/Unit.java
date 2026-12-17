@@ -1,5 +1,5 @@
 /*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Project    : Eco Warrior
+Project    : Eco Island
 Filename   : Unit.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
@@ -55,7 +55,7 @@ public class Unit extends Character {
      *
      * @param id         ID unik unit
      * @param faction    kubu unit (PLAYER atau ENEMY)
-     * @param role       peran unit (ARCHER, WARRIOR, atau MONK)
+     * @param role       peran unit (TNT, WARRIOR, atau MONK)
      * @param col        kolom tile spawn awal
      * @param row        baris tile spawn awal
      * @param tileWidth  lebar satu tile (piksel)
@@ -87,7 +87,7 @@ public class Unit extends Character {
      */
     private void initRoleActions() {
         actions.clear();
-        if (role == UnitRole.ARCHER) {
+        if (role == UnitRole.TNT) {
             // Enemy penyerang domba: TNT Purple (grid 7 kolom x 3 baris, 192x192 -> render 96x96)
             String tntPath = GameConfig.get("game.tnt");
             addAction(new Action("IDLE", 6, 100, true, tntPath, 7, 3, 0, 96));
@@ -157,7 +157,7 @@ public class Unit extends Character {
      */
     @Override
     public void performPrimaryAction() {
-        if (role == UnitRole.ARCHER) {
+        if (role == UnitRole.TNT) {
             restartAction("SHOOT");
         } else if (role == UnitRole.MONK) {
             restartAction("HEAL");
