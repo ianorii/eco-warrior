@@ -19,7 +19,6 @@ public class SpriteSlider extends JComponent {
     private static final int TRACK_PADDING_X = 12;
 
     private final BufferedImage bakedTrackBase;
-    private final BufferedImage bakedTrackFill;
     private final BufferedImage knobImage;
     private final int trackHeight;
     private final int knobSize;
@@ -44,7 +43,6 @@ public class SpriteSlider extends JComponent {
 
         int trackW = Math.max(40, width - TRACK_PADDING_X * 2);
         this.bakedTrackBase = UiSpriteRenderer.buildThreeSliceBarImage(trackBaseImg, trackW, trackHeight);
-        this.bakedTrackFill = UiSpriteRenderer.buildThreeSliceBarImage(trackFillImg, trackW, trackHeight);
 
         setOpaque(false);
         setFocusable(false);

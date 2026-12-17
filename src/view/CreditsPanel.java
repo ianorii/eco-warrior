@@ -53,7 +53,6 @@ public class CreditsPanel extends JPanel implements CreditsViewContract {
     private BufferedImage bigRibbonsSheet;
     private BufferedImage fontSetSheet;
     private BufferedImage smallRedSqReg;
-    private BufferedImage smallRedSqPres;
 
     public CreditsPanel() {
         loadUiAssets();
@@ -71,7 +70,6 @@ public class CreditsPanel extends JPanel implements CreditsViewContract {
         bigRibbonsSheet = UiSpriteRenderer.loadImage(UI_BASE + "Ribbons/BigRibbons.png");
         fontSetSheet    = UiSpriteRenderer.loadImage(UI_BASE + "FontSet/Gemini_Generated_Image_rhxcfjrhxcfjrhxc.png");
         smallRedSqReg   = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallRedSquareButton_Regular.png");
-        smallRedSqPres  = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallRedSquareButton_Pressed.png");
     }
 
     private void initBackdrop() {

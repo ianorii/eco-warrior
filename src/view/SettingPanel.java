@@ -59,10 +59,6 @@ public class SettingPanel extends JPanel implements SettingViewContract {
     private BufferedImage bigBluePres;
     private BufferedImage bigRedReg;
     private BufferedImage bigRedPres;
-    private BufferedImage smallBlueSqReg;
-    private BufferedImage smallBlueSqPres;
-    private BufferedImage smallRedSqReg;
-    private BufferedImage smallRedSqPres;
     private BufferedImage backIcon;
 
     private SpriteSlider masterSlider;
@@ -136,10 +132,6 @@ public class SettingPanel extends JPanel implements SettingViewContract {
         bigBluePres     = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/BigBlueButton_Pressed.png");
         bigRedReg       = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/BigRedButton_Regular.png");
         bigRedPres      = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/BigRedButton_Pressed.png");
-        smallBlueSqReg  = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallBlueSquareButton_Regular.png");
-        smallBlueSqPres = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallBlueSquareButton_Pressed.png");
-        smallRedSqReg   = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallRedSquareButton_Regular.png");
-        smallRedSqPres  = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallRedSquareButton_Pressed.png");
         backIcon        = UiSpriteRenderer.loadImage(UI_BASE + "Icons/Icon_09.png");
     }
 

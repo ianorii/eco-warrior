@@ -21,8 +21,6 @@ import model.UnitRole;
 import model.UnitState;
 import model.VisualEffect;
 
-import java.util.List;
-
 /**
  * Layanan penyelesaian aksi combat dan status efek di arena, mencakup penentuan tick
  * pemicu aksi, serangan melee Warrior (3 hit kill), lemparan dinamit parabola Archer

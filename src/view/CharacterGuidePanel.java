@@ -27,7 +27,6 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridBagLayout;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.HierarchyEvent;
@@ -74,9 +73,7 @@ public class CharacterGuidePanel extends JPanel implements CharacterGuideViewCon
     private BufferedImage bigRibbonsSheet;
     private BufferedImage fontSetSheet;
     private BufferedImage smallRedSqReg;
-    private BufferedImage smallRedSqPres;
     private BufferedImage smallBlueRdReg;
-    private BufferedImage smallBlueRdPres;
     private BufferedImage cursorBorderSheet;
     private BufferedImage terrainTilemap;
     private BufferedImage shadowImg;
@@ -172,9 +169,7 @@ public class CharacterGuidePanel extends JPanel implements CharacterGuideViewCon
         bigRibbonsSheet   = UiSpriteRenderer.loadImage(UI_BASE + "Ribbons/BigRibbons.png");
         fontSetSheet      = UiSpriteRenderer.loadImage(UI_BASE + "FontSet/Gemini_Generated_Image_rhxcfjrhxcfjrhxc.png");
         smallRedSqReg     = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallRedSquareButton_Regular.png");
-        smallRedSqPres    = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallRedSquareButton_Pressed.png");
         smallBlueRdReg    = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallBlueRoundButton_Regular.png");
-        smallBlueRdPres   = UiSpriteRenderer.loadImage(UI_BASE + "Buttons/SmallBlueRoundButton_Pressed.png");
         cursorBorderSheet = UiSpriteRenderer.getCursorBorderImage();
         terrainTilemap    = UiSpriteRenderer.loadImage(TERRAIN_BASE + "Tileset/Tilemap_color1.png");
         shadowImg         = UiSpriteRenderer.loadImage(TERRAIN_BASE + "Tileset/Shadow.png");
