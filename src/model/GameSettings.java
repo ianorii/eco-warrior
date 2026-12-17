@@ -1,3 +1,12 @@
+/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Project    : Eco Island
+Filename   : GameSettings.java
+Programmer : Muhammad Rian Anugrah
+Email      : rian22anugrah@student.upi.edu
+Description: Pengelola pengaturan audio persisten (Master, BGM, SFX)
+             yang dimuat dan disimpan ke file config/settings.properties.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+
 package model;
 
 import java.io.File;
