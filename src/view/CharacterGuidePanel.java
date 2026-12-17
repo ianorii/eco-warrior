@@ -223,7 +223,7 @@ public class CharacterGuidePanel extends JPanel implements CharacterGuideViewCon
         entries.add(new CharacterEntry(
             "TNT",
             "PURPLE TNT",
-            "Ranged Arsonist / Archer",
+            "Ranged Arsonist / Bomber",
             "ENEMY", FACTION_ENEMY,
             tntSheet, 7, 3, 0, 6, 192, 0.67f,
             unitMaxHp, 3, unitMaxHp + " / " + unitMaxHp,

@@ -4,7 +4,7 @@ Filename   : CombatResolver.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
 Description: Layanan presenter untuk menyelesaikan aksi combat (3 hit kill),
-             tembakan panah parabola Archer -> Domba Burning + efek api Fire_02,
+             lemparan dinamit parabola TNT -> Domba Burning + efek api Fire_02,
              heal Monk -> Domba Normal + efek Heal, serta pembaruan siklus terbakar.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
@@ -23,7 +23,7 @@ import model.VisualEffect;
 
 /**
  * Layanan penyelesaian aksi combat dan status efek di arena, mencakup penentuan tick
- * pemicu aksi, serangan melee Warrior (3 hit kill), lemparan dinamit parabola Archer
+ * pemicu aksi, serangan melee Warrior (3 hit kill), lemparan dinamit parabola TNT
  * yang membakar domba, penyembuhan domba oleh Monk, serta hitung mundur durasi terbakar.
  */
 public class CombatResolver {
@@ -41,7 +41,7 @@ public class CombatResolver {
     private static final int DEATH_FX_FRAMES = 4;
     /** Durasi kedipan putih default saat unit terkena serangan (ms). */
     private static final int DEFAULT_HIT_BLINK_MS = 600;
-    /** Tick animasi saat Archer melepaskan lemparan dinamit. */
+    /** Tick animasi saat TNT melepaskan lemparan dinamit. */
     private static final int THROW_RELEASE_TICK = 2;
     /** Tick animasi saat Warrior musuh memukul dengan obor. */
     private static final int TORCH_STRIKE_TICK = 3;
@@ -96,13 +96,13 @@ public class CombatResolver {
         int tw = (map.getTileWidth() > 0) ? map.getTileWidth() : 32;
         int th = (map.getTileHeight() > 0) ? map.getTileHeight() : 32;
 
-        // Archer Musuh: meluncurkan proyektil parabola ke domba NORMAL dalam jangkauan & layer yang sama
+        // TNT Musuh: meluncurkan proyektil parabola ke domba NORMAL dalam jangkauan & layer yang sama
         if (actor.getRole() == UnitRole.TNT) {
             Sheep target = actor.getTargetSheep();
-            int archerRange = GameConfig.getInt("rts.unit.archerRangeTiles", 3);
+            int tntRange = GameConfig.getInt("rts.unit.tntRangeTiles", 3);
             if (target != null && target.isNormal()
                     && isSameLayer(map, actor.getTileCol(tw), actor.getTileRow(th), target.getTileCol(), target.getTileRow())
-                    && isWithinRange(actor.getTileCol(tw), actor.getTileRow(th), target.getTileCol(), target.getTileRow(), archerRange)) {
+                    && isWithinRange(actor.getTileCol(tw), actor.getTileRow(th), target.getTileCol(), target.getTileRow(), tntRange)) {
                 spawnTargetedArrow(actor, target, effectManager);
             }
             return;
@@ -180,7 +180,7 @@ public class CombatResolver {
      * Memunculkan proyektil panah dengan lintasan parabola jarak pendek dari busur {@code shooter}
      * tepat menuju domba {@code target}.
      *
-     * @param shooter       unit Archer penembak
+     * @param shooter       unit TNT pelempar dinamit
      * @param target        domba target tembakan
      * @param effectManager pengelola efek visual aktif
      * @return objek {@link Projectile} yang di-spawn, atau {@code null} jika parameter tidak valid
@@ -200,7 +200,7 @@ public class CombatResolver {
         double dx = targetAimX - spawnX;
         double dy = targetAimY - spawnY;
         double dist = Math.hypot(dx, dy);
-        int maxArrowDistPx = GameConfig.getInt("rts.unit.archerArrowMaxDistancePx", 128);
+        int maxArrowDistPx = GameConfig.getInt("rts.unit.tntDynamiteMaxDistancePx", 128);
         int flightTicks = (int) Math.max(4, Math.min(8, Math.round(dist / 16.0)));
         double gravity = 1.25;
         double vx = dx / flightTicks;

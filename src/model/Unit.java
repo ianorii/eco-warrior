@@ -273,7 +273,7 @@ public class Unit extends Character {
     // Setter unit target serangan/penyembuhan
     public void setTargetUnit(Unit targetUnit) { this.targetUnit = targetUnit; }
 
-    // Getter domba target saat ini (untuk TNT Archer atau Monk)
+    // Getter domba target saat ini (untuk TNT atau Monk)
     public Sheep getTargetSheep() { return targetSheep; }
     // Setter domba target saat ini
     public void setTargetSheep(Sheep targetSheep) { this.targetSheep = targetSheep; }

@@ -173,7 +173,7 @@ public class PathfindingService {
         if (rangeTiles <= 1) {
             return Math.max(dc, dr) <= rangeTiles;
         }
-        // Untuk unit jarak jauh (Archer), gunakan radius Euclidean agar jarak diagonal tidak melampaui range
+        // Untuk unit jarak jauh (TNT), gunakan radius Euclidean agar jarak diagonal tidak melampaui range
         return (dc * dc + dr * dr) <= (rangeTiles * rangeTiles);
     }
 

@@ -7,6 +7,12 @@ Description: Entry point program Eco Island, menginisialisasi database,
              view, dan presenter.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
+/**
+ * Saya Muhammad Rian Anugrah dengan NIM 2507241 mengerjakan Tugas Masa Depan pada Mata Kuliah 
+ * Desain dan Pemrograman Berorientasi Objek (DPBO) untuk keberkahan-Nya maka saya tidak melakukan 
+ * kecurangan seperti yang telah dispesifikasikan. Aamiin
+ */
+
 import model.Database;
 import model.GameSettings;
 import model.PlayerSession;

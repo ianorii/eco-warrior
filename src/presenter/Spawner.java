@@ -381,11 +381,11 @@ public class Spawner {
      * @return {@link UnitRole} terpilih untuk unit musuh
      */
     public UnitRole rollEnemyRole() {
-        int archerChance = Math.max(0, GameConfig.getInt("rts.enemy.archerChance", 50));
+        int tntChance = Math.max(0, GameConfig.getInt("rts.enemy.tntChance", 50));
         int warriorChance = Math.max(0, GameConfig.getInt("rts.enemy.warriorChance", 50));
-        int total = archerChance + warriorChance;
+        int total = tntChance + warriorChance;
         if (total <= 0) return UnitRole.TNT;
-        return (random.nextInt(total) < archerChance) ? UnitRole.TNT : UnitRole.WARRIOR;
+        return (random.nextInt(total) < tntChance) ? UnitRole.TNT : UnitRole.WARRIOR;
     }
 
     /**

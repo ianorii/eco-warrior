@@ -456,7 +456,7 @@ public class MapRenderer {
     /**
      * Memuat dan meng-cache seluruh sprite sheet yang terdaftar pada objek karakter tertentu.
      *
-     * @param character model karakter (Warrior, Archer, Monk, dll.)
+     * @param character model karakter (Warrior, TNT, Monk, dll.)
      */
     public void preloadCharacterImages(Character character) {
         if (character == null) return;

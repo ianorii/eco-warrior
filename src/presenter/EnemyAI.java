@@ -3,7 +3,7 @@ Project    : Eco Island
 Filename   : EnemyAI.java
 Programmer : Muhammad Rian Anugrah
 Email      : rian22anugrah@student.upi.edu
-Description: Layanan presenter yang mengendalikan AI kubu Musuh (Archer & Warrior),
+Description: Layanan presenter yang mengendalikan AI kubu Musuh (TNT & Warrior),
              auto-attack Warrior Player yang idle pada musuh bersebelahan,
              serta eksekusi state machine unit (Idle -> MoveToTarget -> Attack/Heal).
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Pengendali AI seluruh unit kubu Musuh (Archer & Warrior) serta respons otomatis
+ * Pengendali AI seluruh unit kubu Musuh (TNT & Warrior) serta respons otomatis
  * Warrior Player yang idle saat bersebelahan dengan musuh, menggunakan siklus
  * state machine ({@code IDLE -> MOVE_TO_TARGET -> ATTACK/HEAL}).
  */
@@ -62,7 +62,7 @@ public class EnemyAI {
         int baseMoveSpeed = Math.max(1, GameConfig.getInt("rts.unit.moveSpeedPx", 6) / 2);
         int attackCooldown = GameConfig.getInt("rts.unit.attackCooldownMs", 1000);
         int healCooldown = GameConfig.getInt("rts.unit.healCooldownMs", 1200);
-        int archerRange = GameConfig.getInt("rts.unit.archerRangeTiles", 3);
+        int tntRange = GameConfig.getInt("rts.unit.tntRangeTiles", 3);
         int warriorRange = GameConfig.getInt("rts.unit.warriorRangeTiles", 1);
         int monkRange = GameConfig.getInt("rts.unit.monkRangeTiles", 1);
         int meleeReachPx = GameConfig.getInt("rts.unit.meleeReachPx", 40);
@@ -104,10 +104,10 @@ public class EnemyAI {
                     unitSpeed = Math.max(1, unitSpeed / 2);
                 }
                 handleMoveState(unit, allUnits, pathfinder, tw, th, unitSpeed,
-                    archerRange, warriorRange, monkRange, meleeReachPx);
+                    tntRange, warriorRange, monkRange, meleeReachPx);
             } else if (unitState == UnitState.ATTACK || unitState == UnitState.HEAL) {
                 handleActionState(unit, state, map, combatResolver, effectManager, scoreService,
-                    tw, th, attackCooldown, healCooldown, archerRange, warriorRange, monkRange);
+                    tw, th, attackCooldown, healCooldown, tntRange, warriorRange, monkRange);
             } else {
                 unit.setAction("IDLE");
             }
@@ -117,7 +117,7 @@ public class EnemyAI {
     }
 
     /**
-     * Memvalidasi bahwa target yang sedang dikunci unit masih layak (domba Normal untuk Archer,
+     * Memvalidasi bahwa target yang sedang dikunci unit masih layak (domba Normal untuk TNT,
      * domba Burning untuk Monk, atau unit hidup untuk Warrior); jika tidak, kembalikan ke IDLE.
      *
      * @param unit unit yang diperiksa targetnya
@@ -149,7 +149,7 @@ public class EnemyAI {
 
     /**
      * Menetapkan keputusan target otomatis untuk unit yang sedang IDLE:
-     * Archer musuh membidik domba Normal (setelah masa tenggang awal),
+     * TNT musuh membidik domba Normal (setelah masa tenggang awal),
      * Warrior musuh mengejar unit Player terdekat, dan Warrior Player menyerang musuh bersebelahan.
      *
      * @param unit         unit yang berstatus IDLE
@@ -162,12 +162,12 @@ public class EnemyAI {
     private void assignIdleDecision(Unit unit, GameState state, PathfindingService pathfinder, int tw, int th, int meleeReachPx) {
         if (unit.getFaction() == Faction.ENEMY) {
             if (unit.getRole() == UnitRole.TNT) {
-                // Beri masa tenggang awal sebelum Archer musuh mulai membidik domba
+                // Beri masa tenggang awal sebelum TNT musuh mulai membidik domba
                 int initialGraceMs = GameConfig.getInt("rts.enemy.initialGraceMs", 4000);
                 if (state.getElapsedTimeMs() < initialGraceMs) {
                     return;
                 }
-                Sheep target = findBestNormalSheepForArcher(unit, state, tw, th);
+                Sheep target = findBestNormalSheepForTnt(unit, state, tw, th);
                 if (target != null) {
                     unit.setTargetSheep(target);
                     unit.setUnitState(UnitState.MOVE_TO_TARGET);
@@ -194,28 +194,28 @@ public class EnemyAI {
     }
 
     /**
-     * Memilih domba berstatus NORMAL terdekat untuk Archer musuh dengan memprioritaskan
-     * domba yang belum dibidik oleh Archer lain agar serangan tersebar merata.
+     * Memilih domba berstatus NORMAL terdekat untuk TNT musuh dengan memprioritaskan
+     * domba yang belum dibidik oleh TNT lain agar serangan tersebar merata.
      *
-     * @param archer unit Archer musuh pencari target
+     * @param tnt unit TNT musuh pencari target
      * @param state  state permainan aktif
      * @param tw     lebar tile dalam piksel
      * @param th     tinggi tile dalam piksel
      * @return domba target terbaik, atau {@code null} jika tidak ada domba Normal
      */
-    private Sheep findBestNormalSheepForArcher(Unit archer, GameState state, int tw, int th) {
-        // Kumpulkan domba yang sudah menjadi target Archer lain agar tidak menumpuk di satu domba
-        Set<Sheep> targetedByOtherArchers = new HashSet<>();
+    private Sheep findBestNormalSheepForTnt(Unit tnt, GameState state, int tw, int th) {
+        // Kumpulkan domba yang sudah menjadi target TNT lain agar tidak menumpuk di satu domba
+        Set<Sheep> targetedByOtherTnts = new HashSet<>();
         for (Unit u : state.getUnits()) {
-            if (u != null && u != archer && u.isAlive()
+            if (u != null && u != tnt && u.isAlive()
                     && u.getFaction() == Faction.ENEMY && u.getRole() == UnitRole.TNT
                     && u.getTargetSheep() != null) {
-                targetedByOtherArchers.add(u.getTargetSheep());
+                targetedByOtherTnts.add(u.getTargetSheep());
             }
         }
 
-        int ac = archer.getTileCol(tw);
-        int ar = archer.getTileRow(th);
+        int ac = tnt.getTileCol(tw);
+        int ar = tnt.getTileRow(th);
 
         Sheep bestUntargeted = null;
         int bestUntargetedDist = Integer.MAX_VALUE;
@@ -225,7 +225,7 @@ public class EnemyAI {
         for (Sheep s : state.getSheepList()) {
             if (s == null || !s.isNormal()) continue;
             int dist = Math.abs(s.getTileCol() - ac) + Math.abs(s.getTileRow() - ar);
-            if (!targetedByOtherArchers.contains(s) && dist < bestUntargetedDist) {
+            if (!targetedByOtherTnts.contains(s) && dist < bestUntargetedDist) {
                 bestUntargetedDist = dist;
                 bestUntargeted = s;
             }
@@ -295,21 +295,21 @@ public class EnemyAI {
      * @param tw           lebar tile dalam piksel
      * @param th           tinggi tile dalam piksel
      * @param moveSpeed    kecepatan gerak per tick (piksel)
-     * @param archerRange  jarak aksi Archer (tile)
+     * @param tntRange  jarak aksi TNT (tile)
      * @param warriorRange jarak aksi Warrior (tile)
      * @param monkRange    jarak aksi Monk (tile)
      * @param meleeReachPx jangkauan pukul melee Warrior (piksel)
      */
     private void handleMoveState(Unit unit, List<Unit> allUnits, PathfindingService pathfinder,
                                  int tw, int th, int moveSpeed,
-                                 int archerRange, int warriorRange, int monkRange, int meleeReachPx) {
+                                 int tntRange, int warriorRange, int monkRange, int meleeReachPx) {
         int[] targetTile = resolveTargetTile(unit, tw, th);
         if (targetTile == null) {
             unit.clearTargetsAndReturnIdle();
             return;
         }
 
-        int range = getRangeForUnit(unit, archerRange, warriorRange, monkRange);
+        int range = getRangeForUnit(unit, tntRange, warriorRange, monkRange);
         int curCol = unit.getTileCol(tw);
         int curRow = unit.getTileRow(th);
 
@@ -393,7 +393,7 @@ public class EnemyAI {
      * @param th             tinggi tile dalam piksel
      * @param attackCooldown durasi cooldown serangan (ms)
      * @param healCooldown   durasi cooldown penyembuhan (ms)
-     * @param archerRange    jarak aksi Archer (tile)
+     * @param tntRange    jarak aksi TNT (tile)
      * @param warriorRange   jarak aksi Warrior (tile)
      * @param monkRange      jarak aksi Monk (tile)
      */
@@ -401,7 +401,7 @@ public class EnemyAI {
                                    CombatResolver combatResolver, EffectManager effectManager,
                                    ScoreService scoreService, int tw, int th,
                                    int attackCooldown, int healCooldown,
-                                   int archerRange, int warriorRange, int monkRange) {
+                                   int tntRange, int warriorRange, int monkRange) {
         int[] targetTile = resolveTargetTile(unit, tw, th);
         if (targetTile == null) {
             unit.clearTargetsAndReturnIdle();
@@ -430,7 +430,7 @@ public class EnemyAI {
             if (unit.getUnitState() == UnitState.IDLE) {
                 return;
             }
-            // Warrior tetap mengejar/menyerang target yang sama sampai mati; Archer/Monk kembali evaluasi
+            // Warrior tetap mengejar/menyerang target yang sama sampai mati; TNT/Monk kembali evaluasi
             if (unit.getRole() == UnitRole.WARRIOR) {
                 unit.setUnitState(UnitState.MOVE_TO_TARGET);
                 unit.setAction("IDLE");
@@ -485,13 +485,13 @@ public class EnemyAI {
      * Mengembalikan jarak aksi (dalam tile) sesuai peran unit.
      *
      * @param unit         unit yang diperiksa
-     * @param archerRange  jangkauan Archer
+     * @param tntRange  jangkauan TNT
      * @param warriorRange jangkauan Warrior
      * @param monkRange    jangkauan Monk
      * @return jarak aksi unit dalam satuan tile
      */
-    private int getRangeForUnit(Unit unit, int archerRange, int warriorRange, int monkRange) {
-        if (unit.getRole() == UnitRole.TNT) return archerRange;
+    private int getRangeForUnit(Unit unit, int tntRange, int warriorRange, int monkRange) {
+        if (unit.getRole() == UnitRole.TNT) return tntRange;
         if (unit.getRole() == UnitRole.MONK) return monkRange;
         return warriorRange;
     }

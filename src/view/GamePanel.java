@@ -10,8 +10,8 @@ Description: Class panel untuk menampilkan dan menggambar peta serta
 
 package view;
 
-import presenter.GameView;
 import presenter.contract.GamePresenterContract;
+import view.contract.GameViewContract;
 
 import model.GameConfig;
 import model.Sheep;
@@ -51,7 +51,7 @@ import java.util.List;
  * {@link GameHudRenderer}, mengelola tombol overlay/dock spawn beserta interaksi
  * drag-and-drop unit ke tile, serta meneruskan input mouse dan hotkey ke presenter.
  */
-public class GamePanel extends JPanel implements GameView {
+public class GamePanel extends JPanel implements GameViewContract {
     private static final String UI_BASE = "assets/image/UI Elements/UI Elements/"; // Direktori dasar aset UI
 
     private GamePresenterContract presenter;  // Kontrak presenter pengatur logika & render
