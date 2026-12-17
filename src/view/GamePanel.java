@@ -76,11 +76,6 @@ public class GamePanel extends JPanel implements GameView {
     private BufferedImage smallBlueSqReg;
     private BufferedImage smallBlueSqPres;
 
-    // Penghitung FPS opsional untuk HUD
-    private long fpsLastSampleNs = System.nanoTime();
-    private int fpsFrameCount = 0;
-    private int currentFps = 0;
-
     // State drag-and-drop penempatan unit dari tombol spawn ke tile map
     private static final int DRAG_THRESHOLD_PX = 6; // Jarak minimum seret mouse sebelum mode drag aktif
     private UnitRole pendingDragRole;               // Role unit yang tombolnya sedang ditekan
@@ -648,24 +643,7 @@ public class GamePanel extends JPanel implements GameView {
             } else if (paused) {
                 drawPauseOverlay(g2d);
             }
-
-            if (presenter.isShowFps()) {
-                drawFpsCounter(g2d);
-            }
         }
-    }
-
-    private void drawFpsCounter(Graphics2D g2d) {
-        fpsFrameCount++;
-        long now = System.nanoTime();
-        if (now - fpsLastSampleNs >= 1_000_000_000L) {
-            currentFps = fpsFrameCount;
-            fpsFrameCount = 0;
-            fpsLastSampleNs = now;
-        }
-        g2d.setFont(new Font("Monospaced", Font.BOLD, 13));
-        g2d.setColor(new java.awt.Color(242, 201, 76));
-        g2d.drawString("FPS: " + currentFps, 14, 22);
     }
 
     /**

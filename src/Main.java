@@ -83,5 +83,6 @@ public class Main {
         // Menampilkan halaman menu awal lalu memunculkan jendela aplikasi
         mainFrame.showPage("MENU");
         mainFrame.setVisible(true);
+        menuSoundManager.startBgm();
     }
 }

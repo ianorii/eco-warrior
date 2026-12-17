@@ -68,7 +68,6 @@ public class SettingPanel extends JPanel implements SettingViewContract {
 
     private SpriteButton bgmToggleBtn;
     private SpriteButton sfxToggleBtn;
-    private SpriteButton fpsToggleBtn;
     private SpriteButton charactersBtn;
     private SpriteButton backBtn;
 
@@ -85,7 +84,7 @@ public class SettingPanel extends JPanel implements SettingViewContract {
 
     @Override
     public void renderSettings(int masterVol, int bgmVol, int sfxVol,
-                               boolean bgmOn, boolean sfxOn, boolean showFps) {
+                               boolean bgmOn, boolean sfxOn) {
         if (masterSlider != null) masterSlider.setValue(masterVol);
         if (bgmSlider != null) bgmSlider.setValue(bgmVol);
         if (sfxSlider != null) sfxSlider.setValue(sfxVol);
@@ -96,7 +95,6 @@ public class SettingPanel extends JPanel implements SettingViewContract {
 
         updateToggleVisual(bgmToggleBtn, bgmOn);
         updateToggleVisual(sfxToggleBtn, sfxOn);
-        updateToggleVisual(fpsToggleBtn, showFps);
         repaint();
     }
 
@@ -230,14 +228,6 @@ public class SettingPanel extends JPanel implements SettingViewContract {
             if (presenter != null) presenter.onToggleSfx();
         });
         cardPanel.add(createToggleRow("Sound Effect (SFX)", sfxToggleBtn));
-        cardPanel.add(Box.createRigidArea(new Dimension(0, 10)));
-
-        fpsToggleBtn = new SpriteButton("OFF", null, bigRedReg, bigRedPres, false, 96, 42);
-        fpsToggleBtn.setFont(new Font("Monospaced", Font.BOLD, 14));
-        fpsToggleBtn.addActionListener(e -> {
-            if (presenter != null) presenter.onToggleShowFps();
-        });
-        cardPanel.add(createToggleRow("Tampilkan FPS", fpsToggleBtn));
         cardPanel.add(Box.createVerticalGlue());
 
         // Bottom Buttons: KARAKTER & BACK

@@ -757,10 +757,6 @@ public class GamePresenter implements GamePresenterContract {
 
     /** {@inheritDoc} */
     @Override
-    public boolean isShowFps() { return gameSettings.isShowFps(); }
-
-    /** {@inheritDoc} */
-    @Override
     public int getFireCount() { return gameState.getHealsCount(); }
 
     /** {@inheritDoc} */

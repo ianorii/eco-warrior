@@ -16,5 +16,5 @@ import presenter.contract.SettingPresenterContract;
 public interface SettingViewContract {
     void setPresenter(SettingPresenterContract presenter);
     void renderSettings(int masterVol, int bgmVol, int sfxVol,
-                        boolean bgmOn, boolean sfxOn, boolean showFps);
+                        boolean bgmOn, boolean sfxOn);
 }

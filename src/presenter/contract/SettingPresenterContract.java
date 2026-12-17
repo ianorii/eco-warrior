@@ -18,7 +18,6 @@ public interface SettingPresenterContract {
     void onSfxVolumeChanged(int value);
     void onToggleBgm();
     void onToggleSfx();
-    void onToggleShowFps();
     void onCharactersClicked();
     void onBackClicked();
 }

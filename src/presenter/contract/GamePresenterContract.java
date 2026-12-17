@@ -57,7 +57,6 @@ public interface GamePresenterContract {
     void onToggleBgmClicked();
     int getMasterVolume();
     boolean isBgmEnabled();
-    boolean isShowFps();
     int getFireCount();
     int getDestroyerCount();
     int getSessionAchievement();

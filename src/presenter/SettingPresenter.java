@@ -72,6 +72,9 @@ public class SettingPresenter implements SettingPresenterContract {
     public void onToggleBgm() {
         settings.setBgmEnabled(!settings.isBgmEnabled());
         soundManager.applySettings(settings);
+        if (settings.isBgmEnabled()) {
+            soundManager.startBgm();
+        }
         syncView();
     }
 
@@ -79,12 +82,6 @@ public class SettingPresenter implements SettingPresenterContract {
     public void onToggleSfx() {
         settings.setSfxEnabled(!settings.isSfxEnabled());
         soundManager.applySettings(settings);
-        syncView();
-    }
-
-    @Override
-    public void onToggleShowFps() {
-        settings.setShowFps(!settings.isShowFps());
         syncView();
     }
 
@@ -109,8 +106,7 @@ public class SettingPresenter implements SettingPresenterContract {
                 settings.getBgmVolume(),
                 settings.getSfxVolume(),
                 settings.isBgmEnabled(),
-                settings.isSfxEnabled(),
-                settings.isShowFps()
+                settings.isSfxEnabled()
             );
         }
     }

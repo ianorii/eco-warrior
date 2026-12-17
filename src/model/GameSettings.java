@@ -20,7 +20,6 @@ public class GameSettings {
     private int sfxVolume = 90;
     private boolean bgmEnabled = true;
     private boolean sfxEnabled = true;
-    private boolean showFps = false;
 
     private final List<Runnable> listeners = new ArrayList<>();
 
@@ -48,7 +47,6 @@ public class GameSettings {
             sfxVolume = parseClampedInt(props.getProperty("audio.sfxVolume"), 90);
             bgmEnabled = parseBoolean(props.getProperty("audio.bgmEnabled"), true);
             sfxEnabled = parseBoolean(props.getProperty("audio.sfxEnabled"), true);
-            showFps = parseBoolean(props.getProperty("display.showFps"), false);
         } catch (IOException e) {
             System.err.println("WARNING: Gagal memuat settings.properties: " + e.getMessage());
         }
@@ -69,7 +67,6 @@ public class GameSettings {
         props.setProperty("audio.sfxVolume", String.valueOf(sfxVolume));
         props.setProperty("audio.bgmEnabled", String.valueOf(bgmEnabled));
         props.setProperty("audio.sfxEnabled", String.valueOf(sfxEnabled));
-        props.setProperty("display.showFps", String.valueOf(showFps));
         try (FileOutputStream fos = new FileOutputStream(file)) {
             props.store(fos, "Eco Island Settings");
         } catch (IOException e) {
@@ -98,7 +95,6 @@ public class GameSettings {
     public synchronized int getSfxVolume() { return sfxVolume; }
     public synchronized boolean isBgmEnabled() { return bgmEnabled; }
     public synchronized boolean isSfxEnabled() { return sfxEnabled; }
-    public synchronized boolean isShowFps() { return showFps; }
 
     public void setMasterVolume(int value) {
         synchronized (this) {
@@ -135,14 +131,6 @@ public class GameSettings {
     public void setSfxEnabled(boolean enabled) {
         synchronized (this) {
             this.sfxEnabled = enabled;
-        }
-        save();
-        notifyListeners();
-    }
-
-    public void setShowFps(boolean showFps) {
-        synchronized (this) {
-            this.showFps = showFps;
         }
         save();
         notifyListeners();
