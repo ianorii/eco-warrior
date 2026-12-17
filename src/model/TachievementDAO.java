@@ -16,7 +16,7 @@ import java.util.List;             // Interface untuk kumpulan data (hasil read)
 import java.util.Optional;         // Wrapper nilai yang mungkin kosong (hasil readByUsername)
 import java.util.ArrayList;        // Implementasi List berupa array dinamis
 
-import presenter.AchievementRepository; // Kontrak repositori achievement untuk MVP
+import presenter.contract.AchievementRepository; // Kontrak repositori achievement untuk MVP
 
 /**
  * Class DAO (Data Access Object) untuk menangani operasi CRUD tabel {@code tachievement}
