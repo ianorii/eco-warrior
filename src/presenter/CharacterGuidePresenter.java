@@ -10,6 +10,7 @@ Description: Presenter untuk menangani interaksi dan navigasi pada halaman
 package presenter;
 
 import presenter.contract.CharacterGuidePresenterContract;
+import presenter.contract.PageNavigator;
 import view.contract.CharacterGuideViewContract;
 
 /**

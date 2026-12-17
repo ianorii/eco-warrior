@@ -9,6 +9,7 @@ Description: Presenter untuk menangani navigasi pada halaman Kredit (CreditsPane
 package presenter;
 
 import presenter.contract.CreditsPresenterContract;
+import presenter.contract.PageNavigator;
 import view.contract.CreditsViewContract;
 
 /**

@@ -1,3 +1,12 @@
+/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Project    : Eco Island
+Filename   : SoundManager.java
+Programmer : Muhammad Rian Anugrah
+Email      : rian22anugrah@student.upi.edu
+Description: Pengelola pemutaran Background Music (BGM) dan Sound Effect (SFX)
+             secara non-blocking menggunakan Java Sound API.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+
 package presenter;
 
 import model.GameSettings;

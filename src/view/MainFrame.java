@@ -14,7 +14,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 
 import model.GameConfig;
-import presenter.PageNavigator;
+import presenter.contract.PageNavigator;
 
 /**
  * Frame utama aplikasi Eco Island yang mengelola perpindahan halaman

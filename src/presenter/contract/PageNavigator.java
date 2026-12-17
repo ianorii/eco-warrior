@@ -7,7 +7,7 @@ Description: Kontrak antarmuka navigasi antarhalaman agar Presenter dapat
              berpindah layar tanpa bergantung langsung pada implementasi Frame/Swing.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
-package presenter;
+package presenter.contract;
 
 /**
  * Kontrak navigasi antarhalaman aplikasi sehingga Presenter dapat meminta

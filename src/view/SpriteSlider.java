@@ -1,3 +1,12 @@
+/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Project    : Eco Island
+Filename   : SpriteSlider.java
+Programmer : Muhammad Rian Anugrah
+Email      : rian22anugrah@student.upi.edu
+Description: Komponen slider UI kustom berbasis aset sprite (track kayu
+             dan knob biru) untuk pengaturan volume.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+
 package view;
 
 import javax.swing.JComponent;

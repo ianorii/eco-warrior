@@ -10,6 +10,7 @@ Description: Class presenter untuk menangani logika pada halaman
 package presenter;
 
 import model.GameSettings;
+import presenter.contract.PageNavigator;
 import presenter.contract.SettingPresenterContract;
 import view.contract.SettingViewContract;
 

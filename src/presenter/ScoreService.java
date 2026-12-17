@@ -12,6 +12,7 @@ package presenter;
 import model.GameConfig;
 import model.GameState;
 import model.Tachievement;
+import presenter.contract.AchievementRepository;
 
 import java.util.Optional;
 

@@ -1,3 +1,12 @@
+/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Project    : Eco Island
+Filename   : SoundType.java
+Programmer : Muhammad Rian Anugrah
+Email      : rian22anugrah@student.upi.edu
+Description: Enum daftar jenis audio (BGM dan Sound Effect) beserta
+             path file aset .wav masing-masing.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+
 package presenter;
 
 /**

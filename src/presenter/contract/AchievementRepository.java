@@ -7,7 +7,7 @@ Description: Kontrak repositori data achievement untuk memisahkan Presenter
              dari implementasi konkret akses database (TachievementDAO).
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
-package presenter;
+package presenter.contract;
 
 import java.util.List;
 import java.util.Optional;

@@ -9,7 +9,9 @@ Description: Class presenter untuk menangani logika pada halaman menu
 
 package presenter;
 
+import presenter.contract.AchievementRepository;
 import presenter.contract.MenuPresenterContract;
+import presenter.contract.PageNavigator;
 import view.contract.MenuViewContract;
 
 import java.util.List;  // Interface untuk menampung hasil read() berupa kumpulan data
