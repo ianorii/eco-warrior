@@ -74,6 +74,7 @@ public class Main {
         MenuPresenter menuPresenter = new MenuPresenter(mainFrame, menu, dao, session, menuSoundManager);
         menuPresenter.loadTable();
 
+        // Menginisialisasi dan menghubungkan Presenter untuk halaman Setting, Panduan Karakter, Kredit, dan Game
         new SettingPresenter(setting, mainFrame, settings, dao, menuSoundManager);
         new CharacterGuidePresenter(characterGuide, mainFrame);
         new CreditsPresenter(creditsPanel, mainFrame);

@@ -66,10 +66,18 @@ Saya Muhammad Rian Anugrah dengan NIM 2507241 mengerjakan Tugas Masa Depan pada 
 
 ---
 
-## Cara Menjalankan
+## Cara Compile
 
 Pastikan Java sudah terpasang di perangkatmu, lalu jalankan perintah berikut dari folder utama project:
 
 ```bash
-./run
+javac -d bin -cp "src:lib/*" src/Main.java
+```
+
+## Cara Run
+
+Setelah proses compile selesai, jalankan game dengan perintah berikut:
+
+```bash
+java -cp "bin:lib/*" Main
 ```

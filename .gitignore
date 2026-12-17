@@ -6,5 +6,5 @@ bin/
 .vscode/
 .idea/
 
-# Abaikan file konfigurasi rahasia (password database lokal)
-config/db.properties
+# Abaikan run
+run
